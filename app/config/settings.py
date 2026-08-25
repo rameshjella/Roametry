@@ -23,6 +23,7 @@ class AppSettings:
     debug: bool = False
     log_level: str = "INFO"
     demo_mode: bool = True
+    flight_provider: str = "demo"
     app_title: str = "Roametry"
     tagline: str = "Intelligent travel planning, designed around your journey."
     allowed_origins: tuple[str, ...] = (
@@ -37,6 +38,7 @@ def load_settings() -> AppSettings:
         debug=_to_bool(os.getenv("ROAMETRY_DEBUG"), False),
         log_level=os.getenv("ROAMETRY_LOG_LEVEL", "INFO").upper(),
         demo_mode=_to_bool(os.getenv("ROAMETRY_DEMO_MODE"), True),
+        flight_provider=os.getenv("ROAMETRY_FLIGHT_PROVIDER", "demo").strip().lower(),
         app_title=os.getenv("ROAMETRY_APP_TITLE", "Roametry"),
         tagline=os.getenv(
             "ROAMETRY_TAGLINE",

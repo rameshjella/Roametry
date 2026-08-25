@@ -16,6 +16,19 @@ React UI
 -> Structured response
 -> React rendering
 
+## BUILD-04 Flight Discovery Realization
+BUILD-04 adds the first real travel-domain capability:
+
+React Flight Discovery UI
+-> frontend API client module
+-> `POST /api/v1/flights/search`
+-> `FlightSearchService`
+-> `FlightProvider` boundary
+-> `DemoFlightProvider` (deterministic, offline-safe)
+-> canonical `FlightOption` normalization
+-> source metadata (`DEMO`/`LIVE`)
+-> React flight results
+
 ## Chosen Style
 Roametry remains a modular monolith with strict boundaries:
 
@@ -40,6 +53,7 @@ Frontend UI (React)
 - `GET /health`: process health endpoint.
 - `GET /api/v1/status`: build/architecture status.
 - `POST /api/v1/planning/preview`: BUILD-03 deterministic planning-intent preview.
+- `POST /api/v1/flights/search`: BUILD-04 deterministic flight discovery.
 - `GET /`: backend landing page for quick verification.
 
 ## Current Data/Contract Behavior
@@ -52,6 +66,16 @@ Frontend UI (React)
 - Returns deterministic normalized response for accepted input.
 - Returns structured error contract for validation/application failures.
 - Clearly labels output as foundation slice, not real travel planning.
+- `POST /api/v1/flights/search` accepts:
+  - origin
+  - destination
+  - departure_date
+  - return_date (for round-trip)
+  - travelers
+  - trip_type
+- Validates route/date/traveler constraints in application service.
+- Returns canonical provider-independent flight options and source provenance metadata.
+- Default provider mode is deterministic demo data; live mode is not connected yet.
 
 ## Core Concepts (Planned)
 - Canonical TripState as shared planning state.

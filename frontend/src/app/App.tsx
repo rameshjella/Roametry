@@ -1,3 +1,4 @@
+import { FlightDiscoveryForm } from "../features/flightDiscovery/FlightDiscoveryForm";
 import { PlanningPreviewForm } from "../features/planningPreview/PlanningPreviewForm";
 
 export function App() {
@@ -6,13 +7,14 @@ export function App() {
       <section className="hero-card" aria-labelledby="roametry-title">
         <p className="brand">Roametry</p>
         <h1 id="roametry-title">
-          Plan around your journey, not just your destination.
+          Discover flight options with clear source transparency.
         </h1>
         <p className="subtext">
-          BUILD-03 preview validates your planning intent through the live Roametry
-          architecture slice.
+          BUILD-04 introduces real flight discovery using a normalized provider
+          boundary and deterministic demo data.
         </p>
       </section>
+      <FlightDiscoveryForm />
       <PlanningPreviewForm />
     </main>
   );

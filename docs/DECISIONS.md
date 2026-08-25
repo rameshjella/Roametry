@@ -68,3 +68,13 @@ Scoring scale: 1 (weak) to 5 (strong).
 - First real domain provider interfaces and adapters.
 - Persistence/database implementation strategy.
 - AI/LLM integration details and model policies.
+
+## BUILD-04 Flight Discovery Decisions
+- `POST /api/v1/flights/search` is the first real travel-domain endpoint.
+- Route handlers stay thin and delegate to `FlightSearchService`.
+- Canonical flight contracts are provider-independent and consumed directly by frontend.
+- Provider boundary is introduced as `FlightProvider`; BUILD-04 connects only `DemoFlightProvider`.
+- Demo provider output is deterministic, offline-safe, and explicitly labeled as demo.
+- Source metadata is mandatory (`source.source_mode`, `provider_id`, `provider_name`).
+- Deterministic ordering strategy is locked for BUILD-04: price, duration, then stops.
+

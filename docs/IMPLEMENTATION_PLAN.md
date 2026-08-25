@@ -4,7 +4,7 @@
 1. BUILD-01 Foundation, governance, runnable shell.
 2. BUILD-02 Frontend architecture decision gate and API boundary lock.
 3. BUILD-03 React foundation and first end-to-end planning-preview vertical slice.
-4. BUILD-04 First domain capability slice (provider abstractions + deterministic domain contract).
+4. BUILD-04 First domain capability slice (flight discovery + provider abstraction + deterministic canonical contract).
 5. BUILD-05 Multi-domain aggregation with coordinator and explainability scaffolding.
 6. BUILD-06 Trip Fit/Trip Health, itinerary assembly, and demo booking hardening.
 

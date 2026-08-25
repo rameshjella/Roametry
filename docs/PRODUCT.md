@@ -18,3 +18,8 @@ Roametry helps travelers move from constraints and preferences to an explainable
 - Agent-oriented internal system coordinated by an orchestrator.
 - Demo-ready flow with mock booking in later builds.
 
+## Current Capability (BUILD-04)
+- Flight discovery vertical slice is live in demo mode with deterministic, offline-safe provider behavior.
+- Flight options are normalized into a Roametry canonical contract before reaching the UI.
+- Source provenance is explicit (`DEMO` vs `LIVE`), with truthful customer-facing demo labels.
+

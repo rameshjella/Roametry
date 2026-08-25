@@ -15,6 +15,13 @@ Compact engineering memory for future AI coding agents working on Roametry.
 - Deterministic validation/normalization only; no travel provider integration.
 - Error payload contract must remain consistent (`error.type`, `error.message`, `error.details`).
 
+## BUILD-04 Lock
+- First travel-domain capability is flight discovery (`POST /api/v1/flights/search`).
+- Application service (`FlightSearchService`) validates and normalizes provider results.
+- Provider boundary (`FlightProvider`) is active; default implementation is deterministic `DemoFlightProvider`.
+- Canonical response includes explicit source metadata and demo transparency.
+- BUILD-03 planning preview remains supported and must not regress.
+
 ## Global Working Rules
 1. Inspect before implementing.
 2. Preserve working functionality.

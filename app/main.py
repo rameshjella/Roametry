@@ -1,10 +1,11 @@
-"""Roametry BUILD-03 API entrypoint and vertical slice boundary."""
+"""Roametry BUILD-04 API entrypoint and vertical slice boundary."""
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
 
+from app.api.v1.flights import router as flights_router
 from app.api.v1.planning import router as planning_router
 from app.config import load_settings
 from app.models.api_errors import ApiErrorPayload, ApiErrorResponse
@@ -29,8 +30,8 @@ def create_app() -> FastAPI:
 
     app = FastAPI(
         title=settings.app_title,
-        version="0.3.0",
-        description="Roametry vertical slice foundation with API-first architecture.",
+        version="0.4.0",
+        description="Roametry API-first modular monolith with flight discovery vertical slice.",
     )
 
     app.add_middleware(
@@ -101,7 +102,7 @@ def create_app() -> FastAPI:
     @app.get("/api/v1/status")
     def api_status() -> dict[str, str | bool]:
         return {
-            "build": "BUILD-03",
+            "build": "BUILD-04",
             "architecture": "react_frontend_plus_python_api",
             "demo_mode": settings.demo_mode,
         }
@@ -129,13 +130,14 @@ def create_app() -> FastAPI:
             <main class=\"shell\">
                 <div class=\"brand\">Roametry</div>
                 <h1>Roametry API is running.</h1>
-                <p>BUILD-03 establishes the first real end-to-end vertical slice using React -> FastAPI -> application service -> deterministic response.</p>
-                <div class=\"note\">Try <code>GET /health</code>, <code>GET /api/v1/status</code>, and <code>POST /api/v1/planning/preview</code>.</div>
+                <p>BUILD-04 adds flight discovery with deterministic provider-backed responses via the API-first architecture boundary.</p>
+                <div class=\"note\">Try <code>GET /health</code>, <code>GET /api/v1/status</code>, <code>POST /api/v1/planning/preview</code>, and <code>POST /api/v1/flights/search</code>.</div>
             </main>
         </body>
         </html>
         """
 
+    app.include_router(flights_router)
     app.include_router(planning_router)
 
     logger.info(

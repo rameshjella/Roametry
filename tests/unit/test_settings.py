@@ -18,6 +18,7 @@ def test_to_csv_list_parsing() -> None:
 def test_load_settings_reads_environment(monkeypatch) -> None:
     monkeypatch.setenv("ROAMETRY_ENV", "test")
     monkeypatch.setenv("ROAMETRY_DEMO_MODE", "false")
+    monkeypatch.setenv("ROAMETRY_FLIGHT_PROVIDER", "demo")
     monkeypatch.setenv("ROAMETRY_LOG_LEVEL", "debug")
     monkeypatch.setenv("ROAMETRY_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
 
@@ -25,6 +26,7 @@ def test_load_settings_reads_environment(monkeypatch) -> None:
 
     assert settings.environment == "test"
     assert settings.demo_mode is False
+    assert settings.flight_provider == "demo"
     assert settings.log_level == "DEBUG"
     assert settings.allowed_origins == (
         "http://localhost:5173",

@@ -9,8 +9,8 @@ const runLocalE2e = process.env.ROAMETRY_RUN_LOCAL_E2E === "true";
 
 const maybeDescribe = backendUrl && runLocalE2e ? describe : describe.skip;
 
-maybeDescribe("App local e2e preview", () => {
-  it("submits a real request to FastAPI and renders response", async () => {
+maybeDescribe("App local e2e flight discovery", () => {
+  it("submits a real flight search to FastAPI and renders demo results", async () => {
     if (!backendUrl) {
       return;
     }
@@ -20,18 +20,18 @@ maybeDescribe("App local e2e preview", () => {
     render(<App />);
 
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText(/^destination$/i), "Jaipur");
-    await user.type(screen.getByLabelText(/^start date$/i), "2026-12-10");
-    await user.type(screen.getByLabelText(/^end date$/i), "2026-12-14");
+    await user.type(screen.getByLabelText(/^flight origin$/i), "BLR");
+    await user.type(screen.getByLabelText(/^flight destination$/i), "DEL");
+    await user.type(screen.getByLabelText(/^departure date$/i), "2026-12-10");
+    await user.type(screen.getByLabelText(/^return date$/i), "2026-12-14");
 
-    const travelers = screen.getByLabelText(/^travelers$/i);
+    const travelers = screen.getByLabelText(/^traveler count$/i);
     await user.clear(travelers);
     await user.type(travelers, "2");
 
-    await user.type(screen.getByLabelText(/^budget \(inr\)$/i), "20000");
-    await user.click(screen.getByRole("button", { name: /preview my journey/i }));
+    await user.click(screen.getByRole("button", { name: /search flights/i }));
 
-    expect(await screen.findByText(/request ready for planning workflow/i)).toBeVisible();
-    expect(screen.getByText(/destination: jaipur/i)).toBeVisible();
+    expect(await screen.findByText(/demo flight data/i)).toBeVisible();
+    expect(screen.getAllByText(/blr - del/i).length).toBeGreaterThan(0);
   });
 });
