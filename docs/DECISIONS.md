@@ -78,3 +78,13 @@ Scoring scale: 1 (weak) to 5 (strong).
 - Source metadata is mandatory (`source.source_mode`, `provider_id`, `provider_name`).
 - Deterministic ordering strategy is locked for BUILD-04: price, duration, then stops.
 
+## BUILD-05 Hotel Discovery Decisions
+- `POST /api/v1/hotels/search` is the second real travel-domain endpoint.
+- Hotel domain remains independent from flight domain; no cross-domain aggregation yet.
+- Route handlers stay thin and delegate to `HotelSearchService`.
+- Canonical hotel contracts are provider-independent and consumed directly by frontend.
+- Provider boundary is introduced as `HotelProvider`; BUILD-05 connects only `DemoHotelProvider`.
+- Demo provider output is deterministic, offline-safe, and explicitly labeled as demo.
+- Hotel pricing semantics are explicit: nightly price, nights, total stay price.
+- Deterministic ordering strategy is locked for BUILD-05: total stay price, demo rating, distance.
+

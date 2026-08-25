@@ -8,6 +8,13 @@ from app.models.flights import (
     FlightSourceMetadata,
     NormalizedFlightSearchRequest,
 )
+from app.models.hotels import (
+    HotelOption,
+    HotelSearchRequest,
+    HotelSearchResponse,
+    HotelSourceMetadata,
+    NormalizedHotelSearchRequest,
+)
 from app.models.planning_preview import (
     NormalizedPlanningIntent,
     PlanningPreviewRequest,
@@ -21,6 +28,11 @@ __all__ = [
     "FlightSearchRequest",
     "FlightSearchResponse",
     "FlightSourceMetadata",
+    "HotelOption",
+    "HotelSearchRequest",
+    "HotelSearchResponse",
+    "HotelSourceMetadata",
+    "NormalizedHotelSearchRequest",
     "NormalizedFlightSearchRequest",
     "NormalizedPlanningIntent",
     "PlanningPreviewRequest",

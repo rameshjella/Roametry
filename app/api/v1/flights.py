@@ -10,7 +10,7 @@ from app.models.flights import (
     FlightSearchResponse,
     FlightValidationError,
 )
-from app.providers import build_flight_provider
+from app.providers.provider_registry import build_flight_provider
 
 router = APIRouter(prefix="/api/v1/flights", tags=["flights"])
 

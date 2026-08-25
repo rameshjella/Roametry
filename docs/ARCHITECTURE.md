@@ -29,6 +29,19 @@ React Flight Discovery UI
 -> source metadata (`DEMO`/`LIVE`)
 -> React flight results
 
+## BUILD-05 Hotel Discovery Realization
+BUILD-05 adds a second independent travel-domain capability:
+
+React Hotel Discovery UI
+-> frontend API client module
+-> `POST /api/v1/hotels/search`
+-> `HotelSearchService`
+-> `HotelProvider` boundary
+-> `DemoHotelProvider` (deterministic, offline-safe)
+-> canonical `HotelOption` normalization
+-> source metadata (`DEMO`/`LIVE`)
+-> React hotel results
+
 ## Chosen Style
 Roametry remains a modular monolith with strict boundaries:
 
@@ -54,6 +67,7 @@ Frontend UI (React)
 - `GET /api/v1/status`: build/architecture status.
 - `POST /api/v1/planning/preview`: BUILD-03 deterministic planning-intent preview.
 - `POST /api/v1/flights/search`: BUILD-04 deterministic flight discovery.
+- `POST /api/v1/hotels/search`: BUILD-05 deterministic hotel discovery.
 - `GET /`: backend landing page for quick verification.
 
 ## Current Data/Contract Behavior
@@ -75,6 +89,16 @@ Frontend UI (React)
   - trip_type
 - Validates route/date/traveler constraints in application service.
 - Returns canonical provider-independent flight options and source provenance metadata.
+- Default provider mode is deterministic demo data; live mode is not connected yet.
+- `POST /api/v1/hotels/search` accepts:
+  - destination
+  - check_in_date
+  - check_out_date
+  - guests
+  - rooms
+- Validates stay dates and occupancy constraints in application service.
+- Returns canonical provider-independent hotel options with nightly/total stay pricing.
+- Includes deterministic fit hints and explicit source provenance metadata.
 - Default provider mode is deterministic demo data; live mode is not connected yet.
 
 ## Core Concepts (Planned)

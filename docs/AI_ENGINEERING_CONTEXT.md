@@ -22,6 +22,14 @@ Compact engineering memory for future AI coding agents working on Roametry.
 - Canonical response includes explicit source metadata and demo transparency.
 - BUILD-03 planning preview remains supported and must not regress.
 
+## BUILD-05 Lock
+- Second travel-domain capability is hotel discovery (`POST /api/v1/hotels/search`).
+- Application service (`HotelSearchService`) validates stay input and normalizes provider results.
+- Provider boundary (`HotelProvider`) is active; default implementation is deterministic `DemoHotelProvider`.
+- Canonical response includes nightly/total stay pricing, deterministic fit hints, and source metadata.
+- Hotel domain remains independent from flight domain; no aggregation/coordinator in BUILD-05.
+- BUILD-03 planning preview and BUILD-04 flight discovery remain supported and must not regress.
+
 ## Global Working Rules
 1. Inspect before implementing.
 2. Preserve working functionality.

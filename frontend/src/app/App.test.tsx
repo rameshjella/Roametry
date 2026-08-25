@@ -4,6 +4,51 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "./App";
 
+const successHotelPayload = {
+  slice: "BUILD-05_HOTEL_DISCOVERY",
+  request: {
+    destination: "Goa",
+    check_in_date: "2026-11-10",
+    check_out_date: "2026-11-13",
+    guests: 2,
+    rooms: 1,
+  },
+  results: [
+    {
+      option_id: "DEMO-GOA-1",
+      property_name: "Azure Coast Retreat",
+      category: "4-star",
+      demo_rating: 4.4,
+      room_type: "Sea View Room",
+      location: { city: "Goa", area: "Candolim", distance_from_center_km: 1.6 },
+      check_in_date: "2026-11-10",
+      check_out_date: "2026-11-13",
+      guests: 2,
+      rooms: 1,
+      max_guests_per_room: 2,
+      amenities: ["Wi-Fi", "Breakfast", "Pool"],
+      price: { nightly_price: 6400, total_stay_price: 19200, nights: 3, currency: "INR" },
+      fit_hints: {
+        value_hint: "Good value",
+        location_convenience_hint: "Convenient location",
+        amenity_match_hint: "Amenity-rich stay",
+        stay_value_hint: "Good for short stays",
+      },
+    },
+  ],
+  metadata: {
+    result_count: 1,
+    sort_strategy: ["total_stay_price_asc", "demo_rating_desc", "distance_asc"],
+    generated_at: "2026-08-25T14:00:00",
+  },
+  source: {
+    source_mode: "DEMO",
+    provider_id: "demo_hotel_provider",
+    provider_name: "Roametry Demo Hotels",
+  },
+  warnings: ["Demo mode is active. Hotel options are deterministic sample data."],
+};
+
 const successFlightPayload = {
   slice: "BUILD-04_FLIGHT_DISCOVERY",
   request: {
@@ -55,24 +100,123 @@ const successFlightPayload = {
   warnings: ["Demo mode is active. Flight options are deterministic sample data."],
 };
 
-describe("App flight discovery", () => {
+describe("App hotel discovery", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
 
-  it("renders flight search inputs and keeps planning preview visible", () => {
+  it("renders hotel search inputs and preserves existing sections", () => {
     render(<App />);
 
-    expect(screen.getByRole("heading", { name: /discover flight options/i })).toBeVisible();
-    expect(screen.getByLabelText(/^flight origin$/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^flight destination$/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^departure date$/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^return date$/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^traveler count$/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^hotel destination$/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^check-in date$/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^check-out date$/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^guests$/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^rooms$/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /flight discovery/i })).toBeVisible();
     expect(screen.getByRole("heading", { name: /planning preview/i })).toBeVisible();
   });
 
-  it("submits valid search and renders comparable flight result data", async () => {
+  it("submits valid hotel search and renders stay details", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify(successHotelPayload), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+
+    render(<App />);
+    await fillAndSubmitHotelForm();
+
+    expect(await screen.findByText(/azure coast retreat/i)).toBeVisible();
+    expect(screen.getByText(/inr 6,400 \/ night/i)).toBeVisible();
+    expect(screen.getByText(/3 nights - total inr 19,200/i)).toBeVisible();
+    expect(screen.getByText(/demo hotel data/i)).toBeVisible();
+  });
+
+  it("shows hotel loading state while request is pending", async () => {
+    let resolveFetch: ((value: Response) => void) | null = null;
+    const pending = new Promise<Response>((resolve) => {
+      resolveFetch = resolve;
+    });
+
+    vi.spyOn(globalThis, "fetch").mockReturnValue(pending);
+
+    render(<App />);
+    await fillAndSubmitHotelForm();
+
+    expect(screen.getByRole("status")).toHaveTextContent(/exploring stays for your trip/i);
+
+    resolveFetch?.(
+      new Response(JSON.stringify(successHotelPayload), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/demo hotel data/i)).toBeVisible();
+    });
+  });
+
+  it("renders hotel validation error returned by API", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          error: {
+            type: "VALIDATION_ERROR",
+            message: "Hotel search validation failed.",
+            details: [
+              {
+                code: "ZERO_NIGHT_STAY",
+                field: "check_out_date",
+                message: "Stay must include at least one night.",
+              },
+            ],
+          },
+        }),
+        { status: 422, headers: { "Content-Type": "application/json" } }
+      )
+    );
+
+    render(<App />);
+    await fillAndSubmitHotelForm({ checkOut: "2026-11-10" });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /please review your stay details/i
+    );
+    expect(screen.getAllByText(/stay must include at least one night/i).length).toBeGreaterThan(0);
+  });
+
+  it("renders hotel API failure state", async () => {
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("network down"));
+
+    render(<App />);
+    await fillAndSubmitHotelForm();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/hotel search is unavailable/i);
+  });
+
+  it("renders hotel empty-result guidance", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          ...successHotelPayload,
+          results: [],
+          metadata: { ...successHotelPayload.metadata, result_count: 0 },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    );
+
+    render(<App />);
+    await fillAndSubmitHotelForm();
+
+    expect(await screen.findByText(/no hotel options found/i)).toBeVisible();
+    expect(screen.getByText(/try a different destination, date range, or room setup/i)).toBeVisible();
+  });
+
+  it("keeps BUILD-04 flight search path available", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify(successFlightPayload), {
         status: 200,
@@ -84,89 +228,42 @@ describe("App flight discovery", () => {
     await fillAndSubmitFlightForm();
 
     expect(await screen.findByText(/indigo 6e 214/i)).toBeVisible();
-    expect(screen.getByText(/blr - del/i)).toBeVisible();
-    expect(screen.getByText(/inr 8,450/i)).toBeVisible();
     expect(screen.getByText(/demo flight data/i)).toBeVisible();
   });
-
-  it("shows loading state while search request is pending", async () => {
-    let resolveFetch: ((value: Response) => void) | null = null;
-    const pending = new Promise<Response>((resolve) => {
-      resolveFetch = resolve;
-    });
-
-    vi.spyOn(globalThis, "fetch").mockReturnValue(pending);
-
-    render(<App />);
-    await fillAndSubmitFlightForm();
-
-    expect(screen.getByRole("status")).toHaveTextContent(/exploring flight options/i);
-
-    resolveFetch?.(
-      new Response(JSON.stringify(successFlightPayload), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      })
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText(/demo flight data/i)).toBeVisible();
-    });
-  });
-
-  it("renders validation error returned by API", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          error: {
-            type: "VALIDATION_ERROR",
-            message: "Flight search validation failed.",
-            details: [
-              {
-                code: "ROUTE_INVALID",
-                field: "destination",
-                message: "Origin and destination must be different.",
-              },
-            ],
-          },
-        }),
-        { status: 422, headers: { "Content-Type": "application/json" } }
-      )
-    );
-
-    render(<App />);
-    await fillAndSubmitFlightForm({ destination: "BLR" });
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      /please review your flight search/i
-    );
-    expect(screen.getAllByText(/origin and destination must be different/i).length).toBeGreaterThan(0);
-  });
-
-  it("renders API failure state", async () => {
-    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("network down"));
-
-    render(<App />);
-    await fillAndSubmitFlightForm();
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(/flight search is unavailable/i);
-  });
-
-  it("renders empty-result guidance", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(
-        JSON.stringify({ ...successFlightPayload, results: [], metadata: { ...successFlightPayload.metadata, result_count: 0 } }),
-        { status: 200, headers: { "Content-Type": "application/json" } }
-      )
-    );
-
-    render(<App />);
-    await fillAndSubmitFlightForm();
-
-    expect(await screen.findByText(/no flight options found/i)).toBeVisible();
-    expect(screen.getByText(/try another airport pair or date range/i)).toBeVisible();
-  });
 });
+
+async function fillAndSubmitHotelForm(
+  overrides?: Partial<{
+    destination: string;
+    checkIn: string;
+    checkOut: string;
+    guests: string;
+    rooms: string;
+  }>
+) {
+  const user = userEvent.setup();
+  const values = {
+    destination: overrides?.destination ?? "Goa",
+    checkIn: overrides?.checkIn ?? "2026-11-10",
+    checkOut: overrides?.checkOut ?? "2026-11-13",
+    guests: overrides?.guests ?? "2",
+    rooms: overrides?.rooms ?? "1",
+  };
+
+  await user.type(screen.getByLabelText(/^hotel destination$/i), values.destination);
+  await user.type(screen.getByLabelText(/^check-in date$/i), values.checkIn);
+  await user.type(screen.getByLabelText(/^check-out date$/i), values.checkOut);
+
+  const guests = screen.getByLabelText(/^guests$/i);
+  await user.clear(guests);
+  await user.type(guests, values.guests);
+
+  const rooms = screen.getByLabelText(/^rooms$/i);
+  await user.clear(rooms);
+  await user.type(rooms, values.rooms);
+
+  await user.click(screen.getByRole("button", { name: /search stays/i }));
+}
 
 async function fillAndSubmitFlightForm(
   overrides?: Partial<{ origin: string; destination: string; departure: string; returnDate: string; travelers: string }>

@@ -1,4 +1,5 @@
 import { FlightDiscoveryForm } from "../features/flightDiscovery/FlightDiscoveryForm";
+import { HotelDiscoveryForm } from "../features/hotelDiscovery/HotelDiscoveryForm";
 import { PlanningPreviewForm } from "../features/planningPreview/PlanningPreviewForm";
 
 export function App() {
@@ -7,13 +8,14 @@ export function App() {
       <section className="hero-card" aria-labelledby="roametry-title">
         <p className="brand">Roametry</p>
         <h1 id="roametry-title">
-          Discover flight options with clear source transparency.
+          Discover flights and stays with clear source transparency.
         </h1>
         <p className="subtext">
-          BUILD-04 introduces real flight discovery using a normalized provider
-          boundary and deterministic demo data.
+          BUILD-05 adds hotel discovery as a second real travel-domain capability,
+          while preserving BUILD-04 flight discovery and BUILD-03 planning preview.
         </p>
       </section>
+      <HotelDiscoveryForm />
       <FlightDiscoveryForm />
       <PlanningPreviewForm />
     </main>

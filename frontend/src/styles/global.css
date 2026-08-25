@@ -148,6 +148,51 @@ button:focus-visible {
   margin-top: var(--space-6);
 }
 
+.hotel-results {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+}
+
+.hotel-card {
+  margin-top: 0;
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: var(--space-4);
+}
+
+.hotel-visual {
+  border-radius: var(--radius-md);
+  background: linear-gradient(145deg, #edf1ff 0%, #dce5ff 100%);
+  border: 1px solid #cdd7ff;
+  min-height: 110px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding: var(--space-3);
+  color: #2f3a78;
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.hotel-content {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.hotel-content p {
+  margin: 0;
+}
+
+.hotel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
 .flight-card {
   margin-top: 0;
 }
@@ -203,6 +248,15 @@ button:focus-visible {
   }
 
   .flight-card-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .hotel-card {
+    grid-template-columns: 1fr;
+  }
+
+  .hotel-header {
     flex-direction: column;
     align-items: flex-start;
   }

@@ -18,7 +18,7 @@ def test_status_endpoint() -> None:
 
     assert response.status_code == 200
     payload = response.json()
-    assert payload["build"] == "BUILD-04"
+    assert payload["build"] == "BUILD-05"
     assert payload["architecture"] == "react_frontend_plus_python_api"
 
 
@@ -29,3 +29,4 @@ def test_landing_shell() -> None:
     assert "Roametry API is running" in response.text
     assert "POST /api/v1/planning/preview" in response.text
     assert "POST /api/v1/flights/search" in response.text
+    assert "POST /api/v1/hotels/search" in response.text
