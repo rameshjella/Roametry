@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -79,7 +79,7 @@ maybeDescribe("App local e2e discovery", () => {
 
     vi.stubEnv("VITE_API_BASE_URL", backendUrl);
 
-    render(<App />);
+    const view = render(<App />);
 
     const user = userEvent.setup();
 
@@ -106,6 +106,18 @@ maybeDescribe("App local e2e discovery", () => {
 
     expect(await screen.findByText(/demo travel data/i)).toBeVisible();
     expect(screen.getAllByText(/estimated trip total includes flight total/i).length).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole("button", { name: /^save scenario$/i }));
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: /^save scenario$/i }));
+    expect(await screen.findByRole("heading", { name: /goi - balanced/i })).toBeVisible();
+
+    view.unmount();
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: /goi - balanced/i })).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: /open plan/i }));
+    expect(await screen.findByText(/demo travel data/i)).toBeVisible();
 
     await user.click(screen.getAllByRole("button", { name: /select for compare/i })[0]);
     await user.click(screen.getByRole("button", { name: /compare selected options/i }));

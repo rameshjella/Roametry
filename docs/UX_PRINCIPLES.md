@@ -26,5 +26,11 @@ Deliver a premium travel-planning experience centered on clarity, confidence, an
 - What-if controls must be explicit user inputs and fully reversible.
 - Original vs adjusted outcomes must be visible together with deterministic change explanations.
 
+## BUILD-08 UX Guardrails
+- Decision Workspace should communicate saved decision context within seconds.
+- Save/restore/update/delete actions must be explicit and safe.
+- Modified state must be clearly distinguished from the original saved scenario.
+- Saved-scenario comparison should highlight meaningful trade-offs without spreadsheet clutter.
+
 ## Guardrail
 Final product UI must not look like an uncustomized framework default.

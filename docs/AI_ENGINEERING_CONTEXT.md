@@ -39,6 +39,12 @@ Compact engineering memory for future AI coding agents working on Roametry.
 - Scenario outputs must include original and adjusted results with deterministic deltas.
 - No new paid services, no LLM integration, and no runtime dependency expansion.
 
+## BUILD-08 Lock
+- Saved scenarios are frontend-local only (browser storage), behind repository abstraction.
+- Restore flow must recalculate through existing planning/scenario APIs.
+- Saved schema is versioned; malformed data must fail safely.
+- No backend persistence endpoints, database, authentication, or cloud sync in BUILD-08.
+
 ## Global Working Rules
 1. Inspect before implementing.
 2. Preserve working functionality.

@@ -298,6 +298,8 @@ button:focus-visible {
 .trip-action-row {
   display: flex;
   justify-content: flex-start;
+  gap: var(--space-3);
+  flex-wrap: wrap;
 }
 
 .comparison-workspace {
@@ -352,6 +354,43 @@ button:focus-visible {
 .comparison-card p,
 .comparison-card ul {
   margin: 0.2rem 0;
+}
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 51, 0.45);
+  display: grid;
+  place-items: center;
+  z-index: 100;
+  padding: var(--space-4);
+}
+
+.dialog-card {
+  width: min(520px, 100%);
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-6);
+  display: grid;
+  gap: var(--space-3);
+}
+
+.dialog-actions {
+  display: flex;
+  gap: var(--space-3);
+  justify-content: flex-end;
+}
+
+.scenario-inline-form {
+  margin-top: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  display: grid;
+  gap: var(--space-3);
+  background: #fcfdff;
 }
 
 @media (max-width: 720px) {

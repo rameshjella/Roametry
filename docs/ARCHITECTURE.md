@@ -66,6 +66,17 @@ React Trip Planning compare workspace
 -> canonical original-vs-adjusted scenario response
 -> React what-changed and decision-signal rendering
 
+## BUILD-08 Decision Workspace Realization
+BUILD-08 adds local-first persistence for decision contexts:
+
+React Decision Workspace UI
+-> `DecisionWorkspaceRepository` abstraction
+-> `LocalDecisionWorkspaceRepository` (browser storage)
+-> saved scenario definition (schema versioned)
+-> restore through existing APIs (`/api/v1/trips/plan`, `/api/v1/trips/scenario`)
+-> deterministic recalculation
+-> restored plan/scenario UX
+
 ## Chosen Style
 Roametry remains a modular monolith with strict boundaries:
 
@@ -82,6 +93,7 @@ Frontend UI (React)
 - Cross-domain relationships are owned only by `TripPlanningService`.
 - Scenario evaluation is owned by `TripScenarioService` and composes `TripPlanningService`.
 - Providers stay behind interfaces; Trip Planning never calls providers directly.
+- Decision Workspace UI does not call `localStorage` directly; it depends on repository abstraction.
 
 ## Current Runtime Foundation
 - `GET /health`
@@ -103,6 +115,11 @@ Frontend UI (React)
 - Scenario adjustments are deterministic and typed (travelers, rooms, budget, priority).
 - Original and adjusted results are returned together for non-destructive comparison.
 - Ranking and change explanations are rule-derived from canonical data only.
+
+## BUILD-08 Data and Determinism Notes
+- Saved scenarios store canonical reproducible definitions, not full opaque UI snapshots.
+- Restore path recalculates through existing backend APIs.
+- Saved schema includes explicit `schema_version` for future migration safety.
 
 ## Data Strategy
 - Free-provider-first by default.

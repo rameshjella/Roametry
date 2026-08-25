@@ -12,8 +12,8 @@ export function App() {
           Plan, compare, and understand complete trip options with transparent costs.
         </h1>
         <p className="subtext">
-          BUILD-07 adds deep comparison and deterministic what-if scenarios so you can
-          adjust priorities and understand trade-offs before deciding.
+          BUILD-08 adds a local-first Decision Workspace so you can save, restore,
+          compare, and refine travel decisions over time.
         </p>
       </section>
       <TripPlanningForm />

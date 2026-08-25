@@ -1,4 +1,4 @@
-import { FormEvent, type Dispatch, type SetStateAction, useMemo, useState } from "react";
+import { FormEvent, type Dispatch, type SetStateAction, useEffect, useMemo, useState } from "react";
 
 import { ApiClientError, ValidationApiError } from "../../services/apiClient";
 import { evaluateTripScenario, planTrip } from "../../services/tripPlanningApi";
@@ -8,9 +8,22 @@ import type {
   TripOption,
   TripPlanningRequest,
   TripPlanningResponse,
+  TripScenarioAdjustments,
   TripScenarioRequest,
   TripScenarioResponse,
 } from "../../types/trips";
+import { DecisionWorkspace } from "../decisionWorkspace/DecisionWorkspace";
+import { SaveScenarioDialog } from "../decisionWorkspace/SaveScenarioDialog";
+import { LocalDecisionWorkspaceRepository } from "../decisionWorkspace/localDecisionWorkspaceRepository";
+import {
+  DecisionWorkspaceRepositoryError,
+  type DecisionWorkspaceRepository,
+} from "../decisionWorkspace/scenarioRepository";
+import { normalizeScenarioName } from "../decisionWorkspace/scenarioValidation";
+import {
+  type SaveScenarioInput,
+  type SavedScenarioDefinition,
+} from "../decisionWorkspace/types";
 
 type FormState = {
   origin: string;
@@ -38,6 +51,8 @@ type ScenarioFormState = {
   budgetLimit: string;
   priority: ScenarioPriority;
 };
+
+type SaveDialogMode = "NEW" | "UPDATE";
 
 const initialState: FormState = {
   origin: "HYD",
@@ -74,6 +89,24 @@ export function TripPlanningForm() {
   const [scenarioResult, setScenarioResult] = useState<TripScenarioResponse | null>(null);
   const [lastScenarioKey, setLastScenarioKey] = useState("");
 
+  const [savedScenarios, setSavedScenarios] = useState<SavedScenarioDefinition[]>([]);
+  const [workspaceMessage, setWorkspaceMessage] = useState("");
+  const [saveDialogOpen, setSaveDialogOpen] = useState(false);
+  const [saveDialogMode, setSaveDialogMode] = useState<SaveDialogMode>("NEW");
+  const [saveDialogError, setSaveDialogError] = useState("");
+  const [saveDialogDefaultName, setSaveDialogDefaultName] = useState("");
+  const [activeSavedScenarioId, setActiveSavedScenarioId] = useState<string | null>(null);
+  const [activeSavedScenarioName, setActiveSavedScenarioName] = useState("");
+  const [restoredFingerprint, setRestoredFingerprint] = useState<string>("");
+
+  const repository: DecisionWorkspaceRepository = useMemo(
+    () =>
+      new LocalDecisionWorkspaceRepository(
+        typeof window === "undefined" ? null : window.localStorage
+      ),
+    []
+  );
+
   const isLoading = status === "LOADING";
 
   const messageMap = useMemo(() => {
@@ -84,6 +117,10 @@ export function TripPlanningForm() {
       return acc;
     }, {});
   }, [validationMessages]);
+
+  useEffect(() => {
+    loadSavedScenarios(repository, setSavedScenarios, setWorkspaceMessage);
+  }, [repository]);
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -99,6 +136,9 @@ export function TripPlanningForm() {
     setScenarioMessage("");
     setScenarioResult(null);
     setLastScenarioKey("");
+    setActiveSavedScenarioId(null);
+    setActiveSavedScenarioName("");
+    setRestoredFingerprint("");
 
     const payload: TripPlanningRequest = {
       origin: form.origin,
@@ -139,6 +179,29 @@ export function TripPlanningForm() {
   };
 
   const currentResult = scenarioResult?.adjusted ?? response;
+
+  const currentAdjustments = useMemo(
+    () =>
+      scenarioResult?.scenario ?? {
+        travelers: scenarioForm.travelers ? Number(scenarioForm.travelers) : null,
+        rooms: scenarioForm.rooms ? Number(scenarioForm.rooms) : null,
+        budget_limit: scenarioForm.budgetLimit ? Number(scenarioForm.budgetLimit) : null,
+        priority: scenarioForm.priority,
+      },
+    [scenarioForm, scenarioResult]
+  );
+
+  const currentFingerprint = useMemo(() => {
+    if (!lastPlanRequest) {
+      return "";
+    }
+    return buildContextFingerprint(lastPlanRequest, currentAdjustments, selectedOptionIds);
+  }, [lastPlanRequest, currentAdjustments, selectedOptionIds]);
+
+  const modifiedFromSaved =
+    Boolean(activeSavedScenarioId) &&
+    Boolean(restoredFingerprint) &&
+    currentFingerprint !== restoredFingerprint;
 
   const selectedOriginalOptions = useMemo(() => {
     if (!response) {
@@ -211,6 +274,188 @@ export function TripPlanningForm() {
     setScenarioMessage("");
     setScenarioResult(null);
     setLastScenarioKey("");
+  };
+
+  const onOpenSaveDialog = (mode: SaveDialogMode) => {
+    if (!lastPlanRequest || !currentResult) {
+      setWorkspaceMessage("Plan a trip before saving a scenario.");
+      return;
+    }
+    const priority = currentAdjustments.priority;
+    setSaveDialogMode(mode);
+    setSaveDialogError("");
+    setSaveDialogDefaultName(
+      mode === "UPDATE" && activeSavedScenarioName
+        ? activeSavedScenarioName
+        : suggestedScenarioName(
+            lastPlanRequest.destination,
+            priority
+          )
+    );
+    setSaveDialogOpen(true);
+  };
+
+  const onConfirmSaveScenario = (name: string) => {
+    if (!lastPlanRequest || !currentResult) {
+      return;
+    }
+
+    const input: SaveScenarioInput = {
+      name,
+      base_request: lastPlanRequest,
+      scenario: currentAdjustments,
+      selected_option_ids: selectedOptionIds,
+      snapshot: buildScenarioSnapshot(currentResult),
+    };
+
+    try {
+      let stored: SavedScenarioDefinition;
+      if (saveDialogMode === "UPDATE" && activeSavedScenarioId) {
+        stored = repository.update(activeSavedScenarioId, input);
+      } else {
+        stored = repository.save(input);
+      }
+
+      loadSavedScenarios(repository, setSavedScenarios, setWorkspaceMessage);
+      setActiveSavedScenarioId(stored.id);
+      setActiveSavedScenarioName(stored.name);
+      const fingerprint = buildContextFingerprint(
+        stored.base_request,
+        stored.scenario,
+        stored.selected_option_ids
+      );
+      setRestoredFingerprint(fingerprint);
+      setWorkspaceMessage(
+        saveDialogMode === "UPDATE"
+          ? "Saved scenario updated successfully."
+          : "Scenario saved to your Decision Workspace."
+      );
+      setSaveDialogOpen(false);
+    } catch (error) {
+      setSaveDialogError(
+        error instanceof Error ? error.message : "Unable to save scenario."
+      );
+    }
+  };
+
+  const onRestoreScenario = async (scenarioId: string) => {
+    try {
+      const scenario = repository.get(scenarioId);
+      if (!scenario) {
+        setWorkspaceMessage("Saved scenario not found.");
+        return;
+      }
+
+      setWorkspaceMessage("");
+      setStatus("LOADING");
+      setForm({
+        origin: scenario.base_request.origin,
+        destination: scenario.base_request.destination,
+        departureDate: scenario.base_request.departure_date,
+        returnDate: scenario.base_request.return_date,
+        travelers: String(scenario.base_request.travelers),
+        rooms: String(scenario.base_request.rooms),
+      });
+      setScenarioForm({
+        travelers:
+          scenario.scenario.travelers !== null
+            ? String(scenario.scenario.travelers)
+            : "",
+        rooms: scenario.scenario.rooms !== null ? String(scenario.scenario.rooms) : "",
+        budgetLimit:
+          scenario.scenario.budget_limit !== null
+            ? String(scenario.scenario.budget_limit)
+            : "",
+        priority: scenario.scenario.priority,
+      });
+      setSelectedOptionIds(scenario.selected_option_ids);
+      setLastPlanRequest(scenario.base_request);
+
+      const planResult = await planTrip(scenario.base_request);
+      setResponse(planResult);
+      setScenarioResult(null);
+      setStatus(planResult.trip_options.length > 0 ? "SUCCESS" : "EMPTY");
+
+      const hasScenarioOverrides =
+        scenario.scenario.travelers !== null ||
+        scenario.scenario.rooms !== null ||
+        scenario.scenario.budget_limit !== null ||
+        scenario.scenario.priority !== "BALANCED";
+
+      if (hasScenarioOverrides || scenario.selected_option_ids.length > 0) {
+        const fallbackIds =
+          scenario.selected_option_ids.length > 0
+            ? scenario.selected_option_ids
+            : planResult.trip_options.slice(0, 1).map((item) => item.trip_option_id);
+
+        if (fallbackIds.length > 0) {
+          const scenarioPayload: TripScenarioRequest = {
+            base_request: scenario.base_request,
+            selected_option_ids: fallbackIds,
+            scenario: scenario.scenario,
+          };
+          const restoredScenario = await evaluateTripScenario(scenarioPayload);
+          setScenarioResult(restoredScenario);
+          setScenarioStatus(
+            restoredScenario.adjusted.trip_options.length > 0 ? "SUCCESS" : "EMPTY"
+          );
+          setLastScenarioKey(JSON.stringify(scenarioPayload));
+          setSelectedOptionIds(fallbackIds);
+        }
+      }
+
+      const fingerprint = buildContextFingerprint(
+        scenario.base_request,
+        scenario.scenario,
+        scenario.selected_option_ids
+      );
+      setRestoredFingerprint(fingerprint);
+      setActiveSavedScenarioId(scenario.id);
+      setActiveSavedScenarioName(scenario.name);
+      setCompareOpen(false);
+    } catch (error) {
+      setWorkspaceMessage(
+        error instanceof Error
+          ? error.message
+          : "Unable to restore the saved scenario."
+      );
+      setStatus("API_ERROR");
+      setApiMessage("Unable to restore scenario via planning services.");
+    }
+  };
+
+  const onRenameScenario = (id: string, name: string) => {
+    try {
+      const updated = repository.rename(id, name);
+      loadSavedScenarios(repository, setSavedScenarios, setWorkspaceMessage);
+      if (activeSavedScenarioId === id) {
+        setActiveSavedScenarioName(updated.name);
+      }
+      setWorkspaceMessage("Scenario renamed.");
+    } catch (error) {
+      setWorkspaceMessage(error instanceof Error ? error.message : "Unable to rename scenario.");
+    }
+  };
+
+  const onDeleteScenario = (id: string) => {
+    try {
+      repository.delete(id);
+      loadSavedScenarios(repository, setSavedScenarios, setWorkspaceMessage);
+      if (activeSavedScenarioId === id) {
+        setActiveSavedScenarioId(null);
+        setActiveSavedScenarioName("");
+        setRestoredFingerprint("");
+      }
+      setWorkspaceMessage("Scenario deleted.");
+    } catch (error) {
+      setWorkspaceMessage(error instanceof Error ? error.message : "Unable to delete scenario.");
+    }
+  };
+
+  const onDiscardChanges = () => {
+    if (activeSavedScenarioId) {
+      void onRestoreScenario(activeSavedScenarioId);
+    }
   };
 
   return (
@@ -312,13 +557,41 @@ export function TripPlanningForm() {
       ) : null}
 
       {status === "SUCCESS" && response ? (
-        <TripOptionsView
-          response={currentResult ?? response}
-          selectedOptionIds={selectedOptionIds}
-          onToggleSelection={onToggleSelection}
-          onOpenCompare={() => setCompareOpen(true)}
-          selectionMessage={selectionMessage}
-        />
+        <>
+          <div className="trip-action-row">
+            <button type="button" className="secondary-button" onClick={() => onOpenSaveDialog("NEW")}>
+              Save scenario
+            </button>
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() => onOpenSaveDialog("UPDATE")}
+              disabled={!activeSavedScenarioId}
+            >
+              Update saved scenario
+            </button>
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={onDiscardChanges}
+              disabled={!modifiedFromSaved}
+            >
+              Discard changes
+            </button>
+          </div>
+          {activeSavedScenarioId ? (
+            <p className="status-note" role="status">
+              Saved: {activeSavedScenarioName || "Scenario"} • Current: {modifiedFromSaved ? "Modified" : "Unchanged"}
+            </p>
+          ) : null}
+          <TripOptionsView
+            response={currentResult ?? response}
+            selectedOptionIds={selectedOptionIds}
+            onToggleSelection={onToggleSelection}
+            onOpenCompare={() => setCompareOpen(true)}
+            selectionMessage={selectionMessage}
+          />
+        </>
       ) : null}
 
       {status === "SUCCESS" && compareOpen ? (
@@ -381,6 +654,38 @@ export function TripPlanningForm() {
           <p>{apiMessage || "Please retry in a moment."}</p>
         </section>
       ) : null}
+
+      <DecisionWorkspace
+        scenarios={savedScenarios}
+        activeScenarioId={activeSavedScenarioId}
+        modified={modifiedFromSaved}
+        onPlanFirst={() => {
+          setWorkspaceMessage("Use the form above to create and save your first trip decision.");
+        }}
+        onRestore={(id) => {
+          void onRestoreScenario(id);
+        }}
+        onRename={onRenameScenario}
+        onDelete={onDeleteScenario}
+      />
+
+      {workspaceMessage ? (
+        <p className="status-note" role="status">
+          {workspaceMessage}
+        </p>
+      ) : null}
+
+      <SaveScenarioDialog
+        open={saveDialogOpen}
+        mode={saveDialogMode}
+        defaultName={saveDialogDefaultName}
+        errorMessage={saveDialogError}
+        onCancel={() => {
+          setSaveDialogOpen(false);
+          setSaveDialogError("");
+        }}
+        onConfirm={onConfirmSaveScenario}
+      />
     </section>
   );
 }
@@ -705,6 +1010,67 @@ function formatDateTime(value: string): string {
   });
 }
 
+function suggestedScenarioName(destination: string, priority: ScenarioPriority): string {
+  const normalizedDestination = normalizeScenarioName(destination) || "Trip";
+  if (priority === "LOWEST_COST") {
+    return `${normalizedDestination} - Lowest Cost`;
+  }
+  if (priority === "COMFORT") {
+    return `${normalizedDestination} - Comfort`;
+  }
+  return `${normalizedDestination} - Balanced`;
+}
 
+function buildScenarioSnapshot(
+  response: TripPlanningResponse
+): SaveScenarioInput["snapshot"] {
+  const best = response.trip_options[0];
+  if (!best) {
+    return {
+      best_trip_option_id: null,
+      estimated_trip_total: null,
+      flight_total: null,
+      hotel_total: null,
+      fit_label: null,
+      currency: "INR",
+    };
+  }
 
+  return {
+    best_trip_option_id: best.trip_option_id,
+    estimated_trip_total: best.pricing_summary.estimated_trip_total,
+    flight_total: best.pricing_summary.flight_total,
+    hotel_total: best.pricing_summary.hotel_total,
+    fit_label: best.fit_summary.label,
+    currency: best.pricing_summary.currency,
+  };
+}
 
+function buildContextFingerprint(
+  request: TripPlanningRequest,
+  scenario: TripScenarioAdjustments,
+  selectedOptionIds: string[]
+): string {
+  return JSON.stringify({
+    request,
+    scenario,
+    selectedOptionIds: [...selectedOptionIds].sort(),
+  });
+}
+
+function loadSavedScenarios(
+  repository: DecisionWorkspaceRepository,
+  setScenarios: Dispatch<SetStateAction<SavedScenarioDefinition[]>>,
+  setMessage: Dispatch<SetStateAction<string>>
+): void {
+  try {
+    setScenarios(repository.list());
+  } catch (error) {
+    setScenarios([]);
+    setMessage(
+      error instanceof DecisionWorkspaceRepositoryError
+        ? error.message
+        : "Decision Workspace is temporarily unavailable."
+    );
+  }
+}

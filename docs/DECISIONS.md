@@ -114,3 +114,12 @@ Scoring scale: 1 (weak) to 5 (strong).
 - Scenario responses must include original and adjusted outputs, plus deterministic delta explanations.
 - No external AI/LLM, no new runtime dependency, no booking or payment behaviors.
 
+## BUILD-08 Decision Workspace Decisions
+- Persistence for saved scenarios is local-first in frontend only; no backend/database persistence is introduced.
+- Browser storage access is isolated behind `DecisionWorkspaceRepository` abstraction.
+- Saved scenario payload is schema-versioned and stores canonical reproducible request/scenario inputs.
+- Restore always recalculates through existing planning/scenario endpoints to preserve determinism.
+- Saved-scenario compare selection is capped at 3 for usability.
+- Modified-state workflow is explicit: save as new or update existing, with no silent overwrite.
+- Storage failures and malformed records must degrade gracefully and not break core planning flows.
+

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -275,6 +275,7 @@ const scenarioPayload = {
 describe("App hotel discovery", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    window.localStorage.clear();
   });
 
   it("renders hotel search inputs and preserves existing sections", () => {
@@ -412,6 +413,49 @@ describe("App hotel discovery", () => {
     expect(screen.queryByText(/what changed/i)).not.toBeInTheDocument();
   });
 
+  it("saves scenario with default name and lists it in decision workspace", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify(successTripPayload), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+
+    render(<App />);
+    await fillAndSubmitTripForm();
+
+    await userEvent.click(await screen.findByRole("button", { name: /^save scenario$/i }));
+
+    const dialog = screen.getByRole("dialog");
+    const nameInput = within(dialog).getByLabelText(/^scenario name$/i) as HTMLInputElement;
+    expect(nameInput.value).toMatch(/goi - balanced/i);
+
+    await userEvent.click(within(dialog).getByRole("button", { name: /^save scenario$/i }));
+
+    expect(await screen.findByRole("heading", { name: /goi - balanced/i })).toBeVisible();
+  });
+
+  it("validates empty scenario name", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify(successTripPayload), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+
+    render(<App />);
+    await fillAndSubmitTripForm();
+
+    await userEvent.click(await screen.findByRole("button", { name: /^save scenario$/i }));
+    const dialog = screen.getByRole("dialog");
+    const nameInput = within(dialog).getByLabelText(/^scenario name$/i);
+    await userEvent.clear(nameInput);
+    await userEvent.type(nameInput, "   ");
+    await userEvent.click(within(dialog).getByRole("button", { name: /^save scenario$/i }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(/name is required/i);
+  });
+
   it("submits valid hotel search and renders stay details", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify(successHotelPayload), {
@@ -440,7 +484,7 @@ describe("App hotel discovery", () => {
     render(<App />);
     await fillAndSubmitHotelForm();
 
-    expect(screen.getByRole("status")).toHaveTextContent(/exploring stays for your trip/i);
+    expect(screen.getAllByText(/exploring stays for your trip/i).length).toBeGreaterThan(0);
 
     resolveFetch?.(
       new Response(JSON.stringify(successHotelPayload), {

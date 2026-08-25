@@ -3,11 +3,22 @@
 Roametry is an intelligent travel-planning application focused on explainable, personalized, and adaptable trip planning.
 
 ## Current Status
-BUILD-07 is complete.
+BUILD-08 is complete.
 
-Roametry now includes deterministic trip comparison and what-if scenario analysis:
+Roametry now includes deterministic trip comparison, what-if scenario analysis,
+and a local-first Decision Workspace:
 
-React UI -> API client -> FastAPI API -> TripPlanningService + TripScenarioService orchestration boundaries -> FlightSearchService + HotelSearchService -> provider boundaries -> deterministic trip composition -> deep comparison and what-if analysis.
+React UI -> API client -> FastAPI API -> TripPlanningService + TripScenarioService orchestration boundaries -> FlightSearchService + HotelSearchService -> provider boundaries -> deterministic trip composition -> deep comparison and what-if analysis -> local Decision Workspace save/restore.
+
+## What BUILD-08 Implements
+- Local-first Decision Workspace with browser-local persistence behind a repository abstraction.
+- Save scenario flow with default naming, custom naming, validation, and duplicate-name handling.
+- Saved scenario list with decision metadata (route, dates, travelers/rooms, priority, budget, estimated total, fit).
+- Restore flow that reconstructs planning/scenario state through existing API endpoints.
+- Non-destructive modified-state model with explicit `Save scenario`, `Update saved scenario`, and `Discard changes` controls.
+- Rename and delete flows with intentional interactions and safe cancellation paths.
+- Saved-scenario comparison (up to 3) with deterministic difference summaries.
+- Malformed/local-storage failure handling that degrades gracefully without breaking trip planning.
 
 ## What BUILD-07 Implements
 - TripOption selection for deep comparison (max 3) with keyboard-accessible state.
@@ -144,4 +155,4 @@ npm run test
 - `data/` demo/cache placeholders.
 
 ## Next Build
-BUILD-08: focused decision-memory and saved-scenario UX (still deterministic and provider-independent).
+BUILD-09: decision workspace refinements and lightweight scenario history UX on top of BUILD-08 foundations.

@@ -1,4 +1,4 @@
-"""Roametry BUILD-07 API entrypoint and vertical slice boundary."""
+"""Roametry BUILD-08 API entrypoint and vertical slice boundary."""
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -32,8 +32,8 @@ def create_app() -> FastAPI:
 
     app = FastAPI(
         title=settings.app_title,
-        version="0.7.0",
-        description="Roametry API-first modular monolith with deterministic trip planning and what-if scenarios.",
+        version="0.8.0",
+        description="Roametry API-first modular monolith with deterministic trip planning, what-if scenarios, and decision workspace support.",
     )
 
     app.add_middleware(
@@ -104,7 +104,7 @@ def create_app() -> FastAPI:
     @app.get("/api/v1/status")
     def api_status() -> dict[str, str | bool]:
         return {
-            "build": "BUILD-07",
+            "build": "BUILD-08",
             "architecture": "react_frontend_plus_python_api",
             "demo_mode": settings.demo_mode,
         }
@@ -132,7 +132,7 @@ def create_app() -> FastAPI:
             <main class=\"shell\">
                 <div class=\"brand\">Roametry</div>
                 <h1>Roametry API is running.</h1>
-                <p>BUILD-07 adds deep trip comparison and deterministic what-if scenarios on top of cross-domain planning.</p>
+                <p>BUILD-08 adds a local-first decision workspace on top of deterministic trip planning and scenarios.</p>
                 <div class="note">Try <code>GET /health</code>, <code>GET /api/v1/status</code>, <code>POST /api/v1/planning/preview</code>, <code>POST /api/v1/flights/search</code>, <code>POST /api/v1/hotels/search</code>, <code>POST /api/v1/trips/plan</code>, and <code>POST /api/v1/trips/scenario</code>.</div>
             </main>
         </body>
