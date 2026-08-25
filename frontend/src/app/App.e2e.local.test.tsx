@@ -150,6 +150,13 @@ maybeDescribe("App local e2e discovery", () => {
     await user.click(workspaceCompareButtons[workspaceCompareButtons.length - 1]);
     await user.click(workspaceCompareButtons[workspaceCompareButtons.length - 2]);
     expect(await screen.findByRole("heading", { name: /compare saved scenarios/i })).toBeVisible();
+
+    await user.selectOptions(screen.getByLabelText(/baseline decision/i), "Goa - Comfort");
+    expect(screen.getByText(/baseline updated for this session/i)).toBeVisible();
+
+    await user.click(screen.getByRole("radio", { name: /^comfort$/i }));
+    expect(screen.getByText(/quick decision preset/i)).toBeVisible();
+    expect(screen.getByLabelText(/decision summary/i)).toBeVisible();
   });
 });
 

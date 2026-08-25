@@ -12,8 +12,8 @@ export function App() {
           Plan, compare, and understand complete trip options with transparent costs.
         </h1>
         <p className="subtext">
-          BUILD-09 upgrades the Decision Workspace with search, grouping, filters,
-          and baseline comparison so decisions are easier to manage and refine.
+          BUILD-10 adds a Decision Accelerator with quick presets, session baseline
+          memory, and clearer trade-off summaries so you can decide faster.
         </p>
       </section>
       <TripPlanningForm />

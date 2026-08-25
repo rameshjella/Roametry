@@ -130,3 +130,11 @@ Scoring scale: 1 (weak) to 5 (strong).
 - Comparison selection remains capped at 3.
 - No schema change is required for BUILD-09; existing schema version remains valid.
 
+## BUILD-10 Decision Accelerator Decisions
+- Quick decision presets are deterministic UI ranking views over selected saved scenarios; they do not introduce a second backend ranking engine.
+- Presets included: `LOWEST_COST`, `BEST_BALANCE`, `COMFORT`; `BEST_VALUE` is shown only when canonical VALUE fit labels exist.
+- Preset tie-breaking is explicit and stable (cost components, name, id) with no random behavior.
+- Baseline memory is session-level only, implemented behind a dedicated repository abstraction over `sessionStorage`.
+- If stored baseline is missing/invalid/deleted, baseline state is cleared safely with visible status messaging.
+- No API contract changes, no backend persistence, no schema-version bump, and no external AI/LLM dependency.
+

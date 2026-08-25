@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DecisionWorkspace } from "./DecisionWorkspace";
 import type { SavedScenarioDefinition } from "./types";
@@ -55,6 +55,34 @@ const scenarios = [
 ];
 
 describe("DecisionWorkspace", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+  });
+
+  it("renders quick decision presets with deterministic explanation", async () => {
+    render(
+      <DecisionWorkspace
+        scenarios={scenarios}
+        activeScenarioId={null}
+        modified={false}
+        onPlanFirst={vi.fn()}
+        onRestore={vi.fn()}
+        onRename={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    const user = userEvent.setup();
+    const compareButtons = screen.getAllByRole("button", { name: /^compare$/i });
+    await user.click(compareButtons[0]);
+    await user.click(compareButtons[1]);
+
+    expect(screen.getByRole("radiogroup", { name: /decision preset/i })).toBeVisible();
+    expect(screen.getByRole("radio", { name: /best balance/i })).toBeVisible();
+    expect(screen.getByText(/deterministic tie-breakers/i)).toBeVisible();
+  });
+
   it("renders a first-time empty state", () => {
     render(
       <DecisionWorkspace
@@ -177,7 +205,7 @@ describe("DecisionWorkspace", () => {
     await user.click(compareButtons[3]);
 
     expect(screen.getByText(/selected: 3 \/ 3/i)).toBeVisible();
-    expect(screen.getByText(/up to 3 saved scenarios/i)).toBeVisible();
+    expect(screen.getByText("You can compare up to 3 saved scenarios.")).toBeVisible();
   });
 
   it("shows baseline selector and deterministic differences when comparing", async () => {
@@ -200,7 +228,101 @@ describe("DecisionWorkspace", () => {
 
     expect(screen.getByLabelText(/baseline decision/i)).toBeVisible();
     expect(screen.getAllByText(/baseline/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/higher cost|lower cost|same estimated total/i)).toBeVisible();
+    expect(screen.getByText(/same estimated total|more than your baseline|less than your baseline/i)).toBeVisible();
+  });
+
+  it("stores and restores baseline during the same session", async () => {
+    window.sessionStorage.clear();
+
+    const { unmount } = render(
+      <DecisionWorkspace
+        scenarios={scenarios}
+        activeScenarioId={null}
+        modified={false}
+        onPlanFirst={vi.fn()}
+        onRestore={vi.fn()}
+        onRename={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    const user = userEvent.setup();
+    const compareButtons = screen.getAllByRole("button", { name: /^compare$/i });
+    await user.click(compareButtons[0]);
+    await user.click(compareButtons[1]);
+
+    await user.selectOptions(screen.getByLabelText(/baseline decision/i), "2");
+    expect(screen.getByText(/baseline updated for this session/i)).toBeVisible();
+
+    unmount();
+
+    render(
+      <DecisionWorkspace
+        scenarios={scenarios}
+        activeScenarioId={null}
+        modified={false}
+        onPlanFirst={vi.fn()}
+        onRestore={vi.fn()}
+        onRename={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    const compareButtonsAfter = screen.getAllByRole("button", { name: /^compare$/i });
+    await user.click(compareButtonsAfter[0]);
+    await user.click(compareButtonsAfter[1]);
+    expect(screen.getByText(/baseline restored for this session/i)).toBeVisible();
+    expect(screen.getByLabelText(/baseline decision/i)).toHaveValue("2");
+  });
+
+  it("handles malformed baseline session state safely", async () => {
+    window.sessionStorage.setItem("roametry.decision_workspace.baseline_session.v1", "{bad-json");
+
+    render(
+      <DecisionWorkspace
+        scenarios={scenarios}
+        activeScenarioId={null}
+        modified={false}
+        onPlanFirst={vi.fn()}
+        onRestore={vi.fn()}
+        onRename={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    const user = userEvent.setup();
+    const compareButtons = screen.getAllByRole("button", { name: /^compare$/i });
+    await user.click(compareButtons[0]);
+    await user.click(compareButtons[1]);
+
+    expect(screen.getByLabelText(/baseline decision/i)).toBeVisible();
+    expect(screen.queryByText(/temporarily unavailable/i)).not.toBeInTheDocument();
+  });
+
+  it("clears missing baseline id and explains state", async () => {
+    window.sessionStorage.setItem(
+      "roametry.decision_workspace.baseline_session.v1",
+      JSON.stringify({ "saved_compare:1|2": "3" })
+    );
+
+    render(
+      <DecisionWorkspace
+        scenarios={scenarios}
+        activeScenarioId={null}
+        modified={false}
+        onPlanFirst={vi.fn()}
+        onRestore={vi.fn()}
+        onRename={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    const user = userEvent.setup();
+    const compareButtons = screen.getAllByRole("button", { name: /^compare$/i });
+    await user.click(compareButtons[0]);
+    await user.click(compareButtons[1]);
+
+    expect(screen.getByText(/baseline is no longer available/i)).toBeVisible();
   });
 
   it("supports restore, rename, and delete actions", async () => {

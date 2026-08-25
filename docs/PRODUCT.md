@@ -18,7 +18,7 @@ Roametry helps travelers move from constraints and preferences to an explainable
 - Cross-domain planning owned by application orchestration.
 - Demo-ready flow with offline-capable deterministic providers.
 
-## Current Capability (BUILD-09)
+## Current Capability (BUILD-10)
 - Trip Planning is now the primary customer workflow: one trip request drives flight + hotel discovery.
 - Cross-domain composition is implemented as `TripPlanningService` at the application boundary.
 - Canonical trip contracts (`TripPlanningRequest`, `TripPlanningResponse`, `TripOption`) expose deterministic compare-ready output.
@@ -31,6 +31,10 @@ Roametry helps travelers move from constraints and preferences to an explainable
 - Saved scenarios remain local-first and offline-capable with reproducible recalculation behavior.
 - Decision Workspace now supports search, grouping, filtering, sorting, and baseline-aware comparison to accelerate decision clarity.
 - Compact deterministic difference indicators make trade-offs easier to scan.
+- Decision Accelerator presets help users quickly evaluate selected scenarios under clear priorities.
+- Baseline choice persists across the browser session through an abstraction-backed local mechanism.
+- Decision summary strip highlights cheapest, best-balance, comfort-leading, baseline, and major trade-off in seconds.
+- What-changed language is baseline-relative, deterministic, and safe for missing/zero-denominator data.
 - Partial-result behavior is explicit when one domain is unavailable; no fabricated complete trips.
 - Provenance remains truthful and demo mode remains clearly visible.
 - Flight and Hotel domains remain independent and provider-abstracted.

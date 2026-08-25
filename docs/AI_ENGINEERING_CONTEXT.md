@@ -50,6 +50,13 @@ Compact engineering memory for future AI coding agents working on Roametry.
 - Baseline comparison and delta signals must be rule-derived from saved canonical fields.
 - No schema-version bump unless strictly required; BUILD-09 keeps schema version 1.
 
+## BUILD-10 Lock
+- Decision Accelerator is a refinement build for saved-scenario decision speed and clarity.
+- Quick presets must reuse canonical deterministic signals and explicit tie-breakers.
+- Baseline memory is session-scoped only and must remain behind an abstraction (no direct component storage calls).
+- Best Value can only appear when canonical VALUE fit data supports it.
+- No backend persistence, no API contract break, no LLM/agent/rag/vector dependency.
+
 ## Global Working Rules
 1. Inspect before implementing.
 2. Preserve working functionality.

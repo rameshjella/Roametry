@@ -104,6 +104,7 @@ select {
 }
 
 input:focus-visible,
+select:focus-visible,
 button:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
@@ -350,6 +351,12 @@ button:focus-visible {
   border-radius: var(--radius-md);
   padding: var(--space-4);
   background: #fff;
+  overflow-wrap: anywhere;
+}
+
+.comparison-card-baseline {
+  border-color: #a8b7ff;
+  box-shadow: 0 0 0 1px #dce4ff;
 }
 
 .comparison-card p,
@@ -425,6 +432,60 @@ button:focus-visible {
   max-width: 320px;
 }
 
+.comparison-presets {
+  margin: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  background: #fcfdff;
+}
+
+.comparison-presets legend {
+  font-weight: 600;
+  padding: 0 var(--space-2);
+}
+
+.comparison-preset-grid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.comparison-preset-option {
+  display: grid;
+  gap: 0.2rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 0.7rem;
+  background: #fff;
+}
+
+.comparison-preset-option input {
+  width: auto;
+  margin: 0;
+}
+
+.comparison-preset-option span {
+  font-weight: 600;
+}
+
+.comparison-preset-option small {
+  color: var(--color-subtle);
+}
+
+.decision-summary-strip {
+  display: grid;
+  gap: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  background: #f8faff;
+}
+
+.decision-summary-strip p {
+  margin: 0;
+}
+
 .comparison-delta-list {
   border-top: 1px dashed var(--color-border);
   margin-top: var(--space-3);
@@ -487,6 +548,10 @@ button:focus-visible {
   }
 
   .comparison-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .comparison-preset-grid {
     grid-template-columns: 1fr;
   }
 }

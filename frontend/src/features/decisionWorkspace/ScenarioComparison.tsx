@@ -1,25 +1,73 @@
 import { useEffect, useMemo, useState } from "react";
 
+import {
+  availablePresets,
+  buildDecisionSummary,
+  buildWhatChangedLines,
+  rankScenariosByPreset,
+  type DecisionPresetId,
+} from "./decisionAccelerator";
+import {
+  buildBaselineComparisonKey,
+  type DecisionWorkspaceBaselineSessionRepository,
+} from "./sessionBaselineRepository";
 import type { SavedScenarioDefinition } from "./types";
 
 export function ScenarioComparison({
   scenarios,
+  baselineSession,
 }: {
   scenarios: SavedScenarioDefinition[];
+  baselineSession: DecisionWorkspaceBaselineSessionRepository;
 }) {
   const [baselineId, setBaselineId] = useState<string>("");
+  const [preset, setPreset] = useState<DecisionPresetId>("BEST_BALANCE");
+  const [baselineStatus, setBaselineStatus] = useState("");
 
-  const defaultBaseline = useMemo(() => pickDefaultBaseline(scenarios), [scenarios]);
+  const comparisonKey = useMemo(
+    () => buildBaselineComparisonKey(scenarios.map((item) => item.id)),
+    [scenarios]
+  );
+
+  const defaultBaseline = useMemo(
+    () => rankScenariosByPreset(scenarios, "LOWEST_COST")[0] ?? null,
+    [scenarios]
+  );
+
+  const presets = useMemo(() => availablePresets(scenarios), [scenarios]);
+
+  useEffect(() => {
+    if (!presets.some((item) => item.id === preset)) {
+      setPreset("BEST_BALANCE");
+    }
+  }, [preset, presets]);
 
   useEffect(() => {
     if (!defaultBaseline) {
       setBaselineId("");
+      setBaselineStatus("");
       return;
     }
+
+    const storedBaseline = baselineSession.getBaselineId(comparisonKey);
+    if (storedBaseline && scenarios.some((item) => item.id === storedBaseline)) {
+      if (baselineId !== storedBaseline) {
+        setBaselineId(storedBaseline);
+        setBaselineStatus("Baseline restored for this session.");
+      }
+      return;
+    }
+
+    if (storedBaseline && !scenarios.some((item) => item.id === storedBaseline)) {
+      baselineSession.clearBaselineId(comparisonKey);
+      setBaselineStatus("Your previous baseline is no longer available.");
+    }
+
     if (!baselineId || !scenarios.some((item) => item.id === baselineId)) {
       setBaselineId(defaultBaseline.id);
+      baselineSession.setBaselineId(comparisonKey, defaultBaseline.id);
     }
-  }, [baselineId, defaultBaseline, scenarios]);
+  }, [baselineId, baselineSession, comparisonKey, defaultBaseline, scenarios]);
 
   if (scenarios.length < 2) {
     return null;
@@ -27,21 +75,88 @@ export function ScenarioComparison({
 
   const baseline =
     scenarios.find((item) => item.id === baselineId) ?? defaultBaseline ?? scenarios[0];
+  const rankedScenarios = rankScenariosByPreset(scenarios, preset);
+  const summary = buildDecisionSummary(rankedScenarios, baseline);
+  const activePreset = presets.find((item) => item.id === preset) ?? presets[0];
+
+  const presetWinners = {
+    lowest: rankScenariosByPreset(rankedScenarios, "LOWEST_COST")[0]?.id ?? null,
+    balance: rankScenariosByPreset(rankedScenarios, "BEST_BALANCE")[0]?.id ?? null,
+    comfort: rankScenariosByPreset(rankedScenarios, "COMFORT")[0]?.id ?? null,
+  };
+
+  const valueWinner = presets.some((item) => item.id === "BEST_VALUE")
+    ? rankScenariosByPreset(rankedScenarios, "BEST_VALUE")[0]?.id ?? null
+    : null;
 
   return (
     <section className="comparison-workspace" aria-labelledby="saved-scenario-compare-title">
       <h3 id="saved-scenario-compare-title">Compare saved scenarios</h3>
       <p className="status-note">
-        Choose a baseline to understand what changes across alternatives.
+        Select up to 3 saved scenarios, set your baseline, apply a preset, and decide faster.
       </p>
+      {baselineStatus ? (
+        <p className="status-note" role="status">
+          {baselineStatus}
+        </p>
+      ) : null}
+
+      <section className="decision-summary-strip" aria-label="Decision summary">
+        <p>
+          Cheapest: <strong>{summary.cheapest?.name ?? "Not available"}</strong>
+        </p>
+        <p>
+          Best balance: <strong>{summary.bestBalance?.name ?? "Not available"}</strong>
+        </p>
+        <p>
+          Most comfortable: <strong>{summary.mostComfortable?.name ?? "Not available"}</strong>
+        </p>
+        <p>
+          Baseline: <strong>{summary.baseline.name}</strong>
+        </p>
+        <p>
+          Cost spread: <strong>{summary.lowVsHighDifference ?? "Not available"}</strong>
+        </p>
+        <p>
+          Trade-off: <strong>{summary.majorTradeoff}</strong>
+        </p>
+      </section>
+
+      <fieldset className="comparison-presets" aria-label="Quick decision presets">
+        <legend>Quick decision preset</legend>
+        <div className="comparison-preset-grid" role="radiogroup" aria-label="Decision preset">
+          {presets.map((item) => (
+            <label key={item.id} className="comparison-preset-option">
+              <input
+                type="radio"
+                name="decision-preset"
+                value={item.id}
+                checked={preset === item.id}
+                onChange={() => setPreset(item.id)}
+              />
+              <span>{item.label}</span>
+              <small>{item.description}</small>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <p className="status-note" role="status">
+        {activePreset?.label}: {activePreset?.explanation}
+      </p>
+
       <div className="field-group comparison-baseline-picker">
         <label htmlFor="saved-scenario-baseline">Baseline decision</label>
         <select
           id="saved-scenario-baseline"
           value={baseline.id}
-          onChange={(event) => setBaselineId(event.target.value)}
+          onChange={(event) => {
+            setBaselineId(event.target.value);
+            baselineSession.setBaselineId(comparisonKey, event.target.value);
+            setBaselineStatus("Baseline updated for this session.");
+          }}
         >
-          {scenarios.map((scenario) => (
+          {rankedScenarios.map((scenario) => (
             <option key={scenario.id} value={scenario.id}>
               {scenario.name}
             </option>
@@ -49,14 +164,28 @@ export function ScenarioComparison({
         </select>
       </div>
       <div className="comparison-grid" role="list" aria-label="Saved scenario comparison">
-        {scenarios.map((scenario) => {
-          const delta = buildDelta(scenario, baseline);
+        {rankedScenarios.map((scenario) => {
+          const delta = buildWhatChangedLines(scenario, baseline);
           const isBaseline = scenario.id === baseline.id;
+          const signals = buildSignals(
+            scenario.id,
+            presetWinners.lowest,
+            presetWinners.balance,
+            presetWinners.comfort,
+            valueWinner
+          );
 
           return (
-            <article key={scenario.id} className="comparison-card" role="listitem">
+            <article
+              key={scenario.id}
+              className={`comparison-card ${isBaseline ? "comparison-card-baseline" : ""}`}
+              role="listitem"
+            >
               <h4>{scenario.name}</h4>
               {isBaseline ? <p className="source-badge">Baseline</p> : null}
+              {signals.length > 0 ? (
+                <p className="status-note">Signals: {signals.join(" | ")}</p>
+              ) : null}
               <p>
                 {scenario.base_request.origin}
                 {" -> "}
@@ -77,7 +206,7 @@ export function ScenarioComparison({
               </p>
               <p>Fit: {scenario.snapshot.fit_label ?? "Not available"}</p>
               {!isBaseline ? (
-                <div className="comparison-delta-list" aria-label="Deterministic differences">
+                <div className="comparison-delta-list" aria-label="What changed from baseline">
                   {delta.map((line) => (
                     <p key={line}>{line}</p>
                   ))}
@@ -87,11 +216,6 @@ export function ScenarioComparison({
           );
         })}
       </div>
-      <ul>
-        {buildDifferenceLines(scenarios, baseline).map((line) => (
-          <li key={line}>{line}</li>
-        ))}
-      </ul>
     </section>
   );
 }
@@ -106,106 +230,25 @@ function formatPriority(value: string): string {
   return "Balanced";
 }
 
-function pickDefaultBaseline(
-  scenarios: SavedScenarioDefinition[]
-): SavedScenarioDefinition | null {
-  if (!scenarios.length) {
-    return null;
-  }
-
-  return [...scenarios].sort((a, b) => {
-    const left = a.snapshot.estimated_trip_total;
-    const right = b.snapshot.estimated_trip_total;
-
-    if (left === null && right === null) {
-      return a.name.localeCompare(b.name);
-    }
-    if (left === null) {
-      return 1;
-    }
-    if (right === null) {
-      return -1;
-    }
-    if (left !== right) {
-      return left - right;
-    }
-
-    return a.name.localeCompare(b.name);
-  })[0];
-}
-
-function buildDelta(
-  scenario: SavedScenarioDefinition,
-  baseline: SavedScenarioDefinition
+function buildSignals(
+  scenarioId: string,
+  lowestId: string | null,
+  balanceId: string | null,
+  comfortId: string | null,
+  valueId: string | null
 ): string[] {
-  const lines: string[] = [];
-
-  if (
-    scenario.snapshot.estimated_trip_total !== null &&
-    baseline.snapshot.estimated_trip_total !== null
-  ) {
-    const diff = scenario.snapshot.estimated_trip_total - baseline.snapshot.estimated_trip_total;
-    if (diff < 0) {
-      lines.push(`Lower cost by INR ${Math.round(Math.abs(diff)).toLocaleString()} vs baseline`);
-    } else if (diff > 0) {
-      lines.push(`Higher cost by INR ${Math.round(diff).toLocaleString()} vs baseline`);
-    } else {
-      lines.push("Same estimated total as baseline");
-    }
+  const result: string[] = [];
+  if (scenarioId === lowestId) {
+    result.push("Lowest Cost");
   }
-
-  if (scenario.scenario.priority !== baseline.scenario.priority) {
-    lines.push(`Priority changed (${formatPriority(scenario.scenario.priority)})`);
+  if (scenarioId === balanceId) {
+    result.push("Best Balance");
   }
-
-  if (scenario.scenario.budget_limit !== baseline.scenario.budget_limit) {
-    lines.push("Budget changed");
+  if (scenarioId === comfortId) {
+    result.push("Comfort");
   }
-
-  if (scenario.base_request.travelers !== baseline.base_request.travelers) {
-    lines.push("Traveler count changed");
+  if (scenarioId === valueId) {
+    result.push("Best Value");
   }
-
-  if (scenario.base_request.rooms !== baseline.base_request.rooms) {
-    lines.push("Room count changed");
-  }
-
-  if (scenario.snapshot.fit_label !== baseline.snapshot.fit_label) {
-    lines.push("Fit changed");
-  }
-
-  return lines.length > 0 ? lines : ["No meaningful difference from baseline"];
-}
-
-function buildDifferenceLines(
-  scenarios: SavedScenarioDefinition[],
-  baseline: SavedScenarioDefinition
-): string[] {
-  const lines: string[] = [];
-
-  const alternatives = scenarios.filter((item) => item.id !== baseline.id);
-  if (!alternatives.length) {
-    return ["Add another scenario to compare against the baseline."];
-  }
-
-  const cheapest = pickDefaultBaseline(scenarios);
-  if (cheapest && cheapest.id !== baseline.id) {
-    lines.push(`${cheapest.name} is the lowest-cost option in this comparison.`);
-  }
-
-  for (const item of alternatives) {
-    if (
-      baseline.snapshot.estimated_trip_total !== null &&
-      item.snapshot.estimated_trip_total !== null
-    ) {
-      const diff = item.snapshot.estimated_trip_total - baseline.snapshot.estimated_trip_total;
-      if (diff > 0) {
-        lines.push(`${item.name} costs INR ${Math.round(diff).toLocaleString()} more than ${baseline.name}.`);
-      } else if (diff < 0) {
-        lines.push(`${item.name} costs INR ${Math.round(Math.abs(diff)).toLocaleString()} less than ${baseline.name}.`);
-      }
-    }
-  }
-
-  return lines.length > 0 ? lines : ["Compared scenarios are closely aligned with this baseline."];
+  return result;
 }

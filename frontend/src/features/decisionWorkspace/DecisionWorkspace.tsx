@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 
 import { ScenarioComparison } from "./ScenarioComparison";
 import { SavedScenarioCard } from "./SavedScenarioCard";
+import { SessionBaselineRepository } from "./sessionBaselineRepository";
 import type { SavedScenarioDefinition } from "./types";
 
 const MAX_SAVED_COMPARE = 3;
@@ -42,6 +43,11 @@ export function DecisionWorkspace({
   const [tripTypeFilter, setTripTypeFilter] = useState<string>("ALL");
   const [budgetFilter, setBudgetFilter] = useState<string>("ALL");
   const [modifiedFilter, setModifiedFilter] = useState<string>("ALL");
+
+  const baselineSessionRepository = useMemo(
+    () => new SessionBaselineRepository(typeof window === "undefined" ? null : window.sessionStorage),
+    []
+  );
 
   const selectedScenarios = useMemo(
     () => scenarios.filter((item) => selectedIds.includes(item.id)),
@@ -419,7 +425,10 @@ export function DecisionWorkspace({
             <p className="status-note">Select one more scenario to compare differences.</p>
           ) : null}
 
-          <ScenarioComparison scenarios={selectedScenarios} />
+          <ScenarioComparison
+            scenarios={selectedScenarios}
+            baselineSession={baselineSessionRepository}
+          />
         </>
       ) : null}
     </section>

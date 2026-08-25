@@ -37,5 +37,12 @@ Deliver a premium travel-planning experience centered on clarity, confidence, an
 - Baseline selection must make comparison semantics obvious.
 - No-match states must guide recovery (clear filters/search) without dead ends.
 
+## BUILD-10 UX Guardrails
+- Decision controls should follow discover -> compare -> understand -> decide without extra navigation.
+- Quick preset intent must be explicit and explainable in plain language.
+- Baseline identity should remain obvious on desktop and mobile, including after re-render.
+- Decision summary should be compact, scannable, and free from dashboard clutter.
+- Comparison cards should stack cleanly on narrow screens with no horizontal overflow.
+
 ## Guardrail
 Final product UI must not look like an uncustomized framework default.

@@ -87,6 +87,16 @@ DecisionWorkspace UI selectors
 -> deterministic difference indicators
 -> repository-backed restore/update/delete
 
+## BUILD-10 Decision Accelerator Realization
+BUILD-10 improves decision speed/clarity in the existing saved-scenario flow:
+
+DecisionWorkspace comparison flow
+-> deterministic quick decision presets
+-> baseline session-memory repository abstraction
+-> compact decision summary strip
+-> clearer baseline-relative what-changed output
+-> deterministic decision signals on scenario cards
+
 ## Chosen Style
 Roametry remains a modular monolith with strict boundaries:
 
@@ -135,6 +145,12 @@ Frontend UI (React)
 - Organization controls are deterministic and local-only.
 - Group/filter/sort do not mutate persisted records.
 - Baseline comparison derives only from canonical saved scenario fields.
+
+## BUILD-10 Data and Determinism Notes
+- Presets rank only currently selected saved scenarios (max 3) using canonical saved fields.
+- Tie-breaking is explicit and deterministic; no random/positional winner logic.
+- Best Value is conditionally available only when canonical VALUE fit labels are present.
+- Baseline memory persists for the current session only and handles malformed/missing state safely.
 
 ## Data Strategy
 - Free-provider-first by default.

@@ -3,12 +3,22 @@
 Roametry is an intelligent travel-planning application focused on explainable, personalized, and adaptable trip planning.
 
 ## Current Status
-BUILD-09 is complete.
+BUILD-10 is complete.
 
 Roametry now includes deterministic trip comparison, what-if scenario analysis,
 and a local-first Decision Workspace:
 
 React UI -> API client -> FastAPI API -> TripPlanningService + TripScenarioService orchestration boundaries -> FlightSearchService + HotelSearchService -> provider boundaries -> deterministic trip composition -> deep comparison and what-if analysis -> local Decision Workspace save/restore.
+
+## What BUILD-10 Implements
+- Decision Accelerator quick presets in saved-scenario comparison: Lowest Cost, Best Balance, Comfort, and Best Value when canonical VALUE fit data exists.
+- Deterministic preset ranking with explicit tie-breakers (no random or position-based winners).
+- Session baseline memory behind a dedicated repository abstraction using browser session storage.
+- Compact decision summary strip that surfaces cheapest, best balance, most comfortable, baseline, cost spread, and major trade-off.
+- Improved "what changed" language for baseline comparisons (cost, traveler/room, priority, budget, fit, and relevant trip-level differences).
+- Clear deterministic decision signals rendered directly on comparison cards.
+- Mobile-first comparison refinements for stacked cards and no horizontal overflow.
+- No backend persistence, no API contract changes, no LLM/agent dependencies.
 
 ## What BUILD-09 Implements
 - Decision Intelligence Workspace controls: search, group, filter, and sort for saved decisions.
@@ -162,5 +172,6 @@ npm run test
 - `docs/` product/architecture/decision/governance/ledger documents.
 - `data/` demo/cache placeholders.
 
-## Next Build
-BUILD-10: targeted decision-clarity enhancements and saved-scenario workflow polish on top of BUILD-09.
+## Next Major Capability Direction
+Post-BUILD-10, the Decision Workspace refinement stream is intentionally closed.
+The next milestone should introduce a genuinely new capability (for example, deterministic multi-city or multi-leg trip planning) rather than additional workspace polish.

@@ -10,6 +10,7 @@
 7. BUILD-07 Deep comparison and deterministic what-if scenario decision support.
 8. BUILD-08 Local-first decision workspace (save/restore/compare saved scenarios).
 9. BUILD-09 Decision intelligence workspace (organize/filter/refine saved decisions).
+10. BUILD-10 Decision Accelerator (quick presets, session baseline memory, compact decision summary, clearer what-changed).
 
 ## BUILD-06 Scope Lock
 - Add canonical trip request/response contracts.
@@ -39,6 +40,13 @@
 - Add baseline/reference semantics in saved-scenario comparison.
 - Add compact deterministic change indicators and polished no-match states.
 - Preserve local-first repository abstraction and existing schema version.
+
+## BUILD-10 Scope Lock
+- Add deterministic quick decision presets to saved-scenario comparison: Lowest Cost, Best Balance, Comfort, and conditional Best Value.
+- Persist selected baseline for the current browser session behind a dedicated abstraction; no backend persistence.
+- Add compact decision summary strip and clearer decision signals derived from canonical fields.
+- Improve what-changed wording with safe percentage handling and missing-data safeguards.
+- Keep comparison cap at 3 and preserve BUILD-03..09 API/service boundaries.
 
 ## Dependencies Between Builds
 - BUILD-06 depends on BUILD-04 and BUILD-05 domain services and provider boundaries.
