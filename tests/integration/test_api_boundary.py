@@ -1,0 +1,30 @@
+from fastapi.testclient import TestClient
+
+from app.main import app
+
+
+client = TestClient(app)
+
+
+def test_health_endpoint() -> None:
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok", "service": "roametry"}
+
+
+def test_status_endpoint() -> None:
+    response = client.get("/api/v1/status")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["build"] == "BUILD-03"
+    assert payload["architecture"] == "react_frontend_plus_python_api"
+
+
+def test_landing_shell() -> None:
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert "Roametry API is running" in response.text
+    assert "POST /api/v1/planning/preview" in response.text

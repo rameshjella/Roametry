@@ -1,0 +1,70 @@
+# Locked Decisions and Constraints
+
+## Locked Decisions
+- Python is the implementation language.
+- Modular monolith architecture is retained.
+- Demo mode must run without paid services.
+- Build sequence is controlled and incremental.
+
+## Frontend Architecture Decision - BUILD-02
+**Decision**: Do not continue with Streamlit as the final customer frontend. Lock React (TypeScript) + Python FastAPI API boundary.
+
+### Weighted Decision Matrix
+Scoring scale: 1 (weak) to 5 (strong).
+
+| Criterion | Weight | Streamlit | React + Python API | Vue + Python API | HTML/CSS/JS + Python API |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Customer UX quality ceiling | 5 | 2 | 5 | 4 | 3 |
+| Product flexibility and complex interactions | 5 | 2 | 5 | 4 | 2 |
+| Production readiness | 5 | 3 | 5 | 4 | 3 |
+| Responsive/mobile UX | 5 | 2 | 5 | 4 | 3 |
+| Rich cards/maps/timeline/what-if UX | 5 | 2 | 5 | 4 | 2 |
+| API-first integration quality | 4 | 3 | 5 | 5 | 3 |
+| Maintainability at scale | 4 | 3 | 4 | 4 | 2 |
+| AI-credit efficiency (initial) | 4 | 5 | 3 | 3 | 4 |
+| AI-credit efficiency (long-term rework risk) | 4 | 2 | 4 | 4 | 2 |
+| Zero-budget viability | 4 | 5 | 4 | 4 | 5 |
+| Development speed to robust product | 4 | 3 | 4 | 4 | 2 |
+| Future migration risk | 4 | 2 | 5 | 4 | 2 |
+| **Weighted total** |  | **113** | **214** | **187** | **125** |
+
+### Candidate Assessment Summary
+- **Streamlit**: Excellent for quick demos and Python-first experiments, but constrained for premium UX, custom component depth, advanced responsive behavior, and complex what-if/itinerary manipulation.
+- **React + Python API**: Best fit for high-fidelity UX, rich interaction model, mature component/testing ecosystem, and lower long-term migration risk.
+- **Vue + Python API**: Strong option; slightly lower ecosystem breadth and hiring/tooling momentum for this program versus React.
+- **Plain HTML/CSS/JS + Python API**: Lowest dependency overhead, but scaling interactions/state/testing introduces high maintenance and rework risk.
+
+## BUILD-03 Vertical Slice Decisions
+- `POST /api/v1/planning/preview` is the first real application endpoint.
+- Route handlers remain thin and delegate to `PlanningPreviewService`.
+- Deterministic validation and normalization are performed in the application service.
+- Error contract is standardized as:
+  - `error.type`
+  - `error.message`
+  - `error.details[]`
+- Response explicitly declares foundation scope (`BUILD-03_FOUNDATION`) and avoids fake travel results.
+
+## AI-Credit and Cost Implications (Qualitative)
+| Candidate | Initial effort | Ongoing complexity | Debug/testing burden | Rework/migration risk |
+| --- | --- | --- | --- | --- |
+| Streamlit | LOW | MEDIUM-HIGH | MEDIUM | HIGH |
+| React + Python API | MEDIUM | MEDIUM | MEDIUM | LOW |
+| Vue + Python API | MEDIUM | MEDIUM | MEDIUM | MEDIUM |
+| HTML/CSS/JS + Python API | LOW-MEDIUM | HIGH | HIGH | VERY HIGH |
+
+## Migration Implications from BUILD-01/02 to BUILD-03
+- **Keep**: config, logging, tests, modular package boundaries, governance docs.
+- **Add**: React workspace, API client abstraction, planning-preview endpoint, application service.
+- **Do not add yet**: providers, agents, TripState orchestration, database, LLM, booking flows.
+
+## Constraints
+- No fake claim of implemented travel capabilities.
+- No hardcoded secrets or API keys.
+- No unnecessary dependency expansion.
+- Preserve working repository content before extending.
+
+## Deferred Decisions
+- Final React routing and multi-page information architecture.
+- First real domain provider interfaces and adapters.
+- Persistence/database implementation strategy.
+- AI/LLM integration details and model policies.

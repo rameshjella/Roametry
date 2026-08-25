@@ -1,0 +1,36 @@
+# Python cache and artifacts
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# Streamlit local settings and cache
+.streamlit/secrets.toml
+.streamlit/cache/
+
+# IDE files
+.idea/workspace.xml
+.idea/misc.xml
+.idea/copilot.data.migration.ask2agent.xml
+
+# Frontend artifacts
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+coverage/
