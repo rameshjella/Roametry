@@ -45,6 +45,11 @@ Compact engineering memory for future AI coding agents working on Roametry.
 - Saved schema is versioned; malformed data must fail safely.
 - No backend persistence endpoints, database, authentication, or cloud sync in BUILD-08.
 
+## BUILD-09 Lock
+- Decision workspace organization (search/filter/group/sort) stays frontend-local and deterministic.
+- Baseline comparison and delta signals must be rule-derived from saved canonical fields.
+- No schema-version bump unless strictly required; BUILD-09 keeps schema version 1.
+
 ## Global Working Rules
 1. Inspect before implementing.
 2. Preserve working functionality.

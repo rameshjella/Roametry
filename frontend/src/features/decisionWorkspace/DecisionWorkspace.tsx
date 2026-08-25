@@ -6,6 +6,14 @@ import type { SavedScenarioDefinition } from "./types";
 
 const MAX_SAVED_COMPARE = 3;
 
+type GroupMode = "NONE" | "DESTINATION" | "PRIORITY";
+type SortMode =
+  | "UPDATED_DESC"
+  | "CREATED_DESC"
+  | "TOTAL_ASC"
+  | "TOTAL_DESC"
+  | "NAME_ASC";
+
 export function DecisionWorkspace({
   scenarios,
   activeScenarioId,
@@ -26,10 +34,162 @@ export function DecisionWorkspace({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [message, setMessage] = useState("");
 
+  const [search, setSearch] = useState("");
+  const [groupMode, setGroupMode] = useState<GroupMode>("NONE");
+  const [sortMode, setSortMode] = useState<SortMode>("UPDATED_DESC");
+  const [destinationFilter, setDestinationFilter] = useState<string>("ALL");
+  const [priorityFilter, setPriorityFilter] = useState<string>("ALL");
+  const [tripTypeFilter, setTripTypeFilter] = useState<string>("ALL");
+  const [budgetFilter, setBudgetFilter] = useState<string>("ALL");
+  const [modifiedFilter, setModifiedFilter] = useState<string>("ALL");
+
   const selectedScenarios = useMemo(
     () => scenarios.filter((item) => selectedIds.includes(item.id)),
     [scenarios, selectedIds]
   );
+
+  const destinations = useMemo(
+    () => [
+      ...new Set(
+        scenarios.map((item) => item.base_request.destination).filter(Boolean).sort()
+      ),
+    ],
+    [scenarios]
+  );
+
+  const priorities = useMemo(
+    () => [
+      ...new Set(
+        scenarios.map((item) => item.scenario.priority).filter(Boolean).sort()
+      ),
+    ],
+    [scenarios]
+  );
+
+  const filteredScenarios = useMemo(() => {
+    const normalizedSearch = search.trim().toLowerCase();
+
+    return scenarios.filter((item) => {
+      const routeText = `${item.base_request.origin} ${item.base_request.destination}`.toLowerCase();
+      const priorityText = item.scenario.priority.toLowerCase();
+      const searchable = `${item.name} ${routeText} ${priorityText}`.toLowerCase();
+
+      const searchPass = !normalizedSearch || searchable.includes(normalizedSearch);
+      const destinationPass =
+        destinationFilter === "ALL" || item.base_request.destination === destinationFilter;
+      const priorityPass =
+        priorityFilter === "ALL" || item.scenario.priority === priorityFilter;
+      const tripTypePass =
+        tripTypeFilter === "ALL" || item.base_request.trip_type === tripTypeFilter;
+      const budgetPass =
+        budgetFilter === "ALL" ||
+        (budgetFilter === "WITH_BUDGET" && item.scenario.budget_limit !== null) ||
+        (budgetFilter === "WITHOUT_BUDGET" && item.scenario.budget_limit === null);
+      const modifiedPass =
+        modifiedFilter === "ALL" ||
+        (modifiedFilter === "MODIFIED" && modified && activeScenarioId === item.id) ||
+        (modifiedFilter === "SAVED" && !(modified && activeScenarioId === item.id));
+
+      return (
+        searchPass &&
+        destinationPass &&
+        priorityPass &&
+        tripTypePass &&
+        budgetPass &&
+        modifiedPass
+      );
+    });
+  }, [
+    scenarios,
+    search,
+    destinationFilter,
+    priorityFilter,
+    tripTypeFilter,
+    budgetFilter,
+    modifiedFilter,
+    modified,
+    activeScenarioId,
+  ]);
+
+  const sortedScenarios = useMemo(() => {
+    const withIndex = filteredScenarios.map((item, index) => ({ item, index }));
+
+    withIndex.sort((a, b) => {
+      if (sortMode === "NAME_ASC") {
+        const byName = a.item.name.localeCompare(b.item.name);
+        if (byName !== 0) {
+          return byName;
+        }
+      }
+
+      if (sortMode === "CREATED_DESC") {
+        const byCreated = b.item.created_at.localeCompare(a.item.created_at);
+        if (byCreated !== 0) {
+          return byCreated;
+        }
+      }
+
+      if (sortMode === "UPDATED_DESC") {
+        const byUpdated = b.item.updated_at.localeCompare(a.item.updated_at);
+        if (byUpdated !== 0) {
+          return byUpdated;
+        }
+      }
+
+      if (sortMode === "TOTAL_ASC" || sortMode === "TOTAL_DESC") {
+        const left = a.item.snapshot.estimated_trip_total;
+        const right = b.item.snapshot.estimated_trip_total;
+        if (left !== null || right !== null) {
+          if (left === null) {
+            return 1;
+          }
+          if (right === null) {
+            return -1;
+          }
+          if (left !== right) {
+            return sortMode === "TOTAL_ASC" ? left - right : right - left;
+          }
+        }
+      }
+
+      return a.index - b.index;
+    });
+
+    return withIndex.map((entry) => entry.item);
+  }, [filteredScenarios, sortMode]);
+
+  const groupedScenarios = useMemo(() => {
+    if (groupMode === "NONE") {
+      return [{ label: "All scenarios", scenarios: sortedScenarios }];
+    }
+
+    const groups = new Map<string, SavedScenarioDefinition[]>();
+    for (const item of sortedScenarios) {
+      const key =
+        groupMode === "DESTINATION"
+          ? item.base_request.destination
+          : formatPriority(item.scenario.priority);
+      if (!groups.has(key)) {
+        groups.set(key, []);
+      }
+      groups.get(key)?.push(item);
+    }
+
+    return [...groups.entries()].map(([label, groupItems]) => ({
+      label,
+      scenarios: groupItems,
+    }));
+  }, [sortedScenarios, groupMode]);
+
+  const hasScenarioData = scenarios.length > 0;
+  const hasMatches = sortedScenarios.length > 0;
+  const hasFilters =
+    destinationFilter !== "ALL" ||
+    priorityFilter !== "ALL" ||
+    tripTypeFilter !== "ALL" ||
+    budgetFilter !== "ALL" ||
+    modifiedFilter !== "ALL";
+  const hasSearch = search.trim().length > 0;
 
   const onToggleSelect = (id: string) => {
     setMessage("");
@@ -45,12 +205,20 @@ export function DecisionWorkspace({
     });
   };
 
+  const onClearAllFilters = () => {
+    setSearch("");
+    setDestinationFilter("ALL");
+    setPriorityFilter("ALL");
+    setTripTypeFilter("ALL");
+    setBudgetFilter("ALL");
+    setModifiedFilter("ALL");
+  };
+
   return (
     <section className="surface-card" aria-labelledby="decision-workspace-title">
-      <h2 id="decision-workspace-title">Decision Workspace</h2>
+      <h2 id="decision-workspace-title">Your Travel Decisions</h2>
       <p className="section-intro">
-        Save travel decision contexts, restore them, and compare the trade-offs before
-        deciding.
+        Keep, compare and refine the trips you&apos;re considering.
       </p>
 
       {activeScenarioId ? (
@@ -61,7 +229,7 @@ export function DecisionWorkspace({
         </p>
       ) : null}
 
-      {scenarios.length === 0 ? (
+      {!hasScenarioData ? (
         <section className="result-card" role="status">
           <h3>Keep your travel decisions together</h3>
           <p>
@@ -74,24 +242,182 @@ export function DecisionWorkspace({
         </section>
       ) : null}
 
-      {scenarios.length > 0 ? (
+      {hasScenarioData ? (
         <>
-          <p className="status-note">Saved scenarios: {scenarios.length}</p>
-          <p className="status-note">Selected for compare: {selectedIds.length} / 3</p>
-          {message ? <p className="field-error" role="status">{message}</p> : null}
-          <div className="trip-results" role="list" aria-label="Saved scenarios">
-            {scenarios.map((scenario) => (
-              <SavedScenarioCard
-                key={scenario.id}
-                scenario={scenario}
-                selected={selectedIds.includes(scenario.id)}
-                onToggleSelect={onToggleSelect}
-                onRestore={onRestore}
-                onRename={onRename}
-                onDelete={onDelete}
-              />
-            ))}
+          <div className="workspace-meta-row">
+            <p className="status-note">Saved: {scenarios.length}</p>
+            <p className="status-note">Matching: {sortedScenarios.length}</p>
+            <p className="status-note">Selected: {selectedIds.length} / 3</p>
           </div>
+
+          <div className="workspace-controls-grid">
+            <div className="field-group workspace-search">
+              <label htmlFor="workspace-search">Search decisions</label>
+              <input
+                id="workspace-search"
+                type="search"
+                placeholder="Search name, route, destination or priority"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </div>
+
+            <div className="field-group">
+              <label htmlFor="workspace-group">Group by</label>
+              <select
+                id="workspace-group"
+                value={groupMode}
+                onChange={(event) => setGroupMode(event.target.value as GroupMode)}
+              >
+                <option value="NONE">None</option>
+                <option value="DESTINATION">Destination</option>
+                <option value="PRIORITY">Priority</option>
+              </select>
+            </div>
+
+            <div className="field-group">
+              <label htmlFor="workspace-sort">Sort by</label>
+              <select
+                id="workspace-sort"
+                value={sortMode}
+                onChange={(event) => setSortMode(event.target.value as SortMode)}
+              >
+                <option value="UPDATED_DESC">Recently updated</option>
+                <option value="CREATED_DESC">Recently created</option>
+                <option value="TOTAL_ASC">Lowest estimated total</option>
+                <option value="TOTAL_DESC">Highest estimated total</option>
+                <option value="NAME_ASC">Name A-Z</option>
+              </select>
+            </div>
+
+            <div className="field-group">
+              <label htmlFor="workspace-destination-filter">Destination</label>
+              <select
+                id="workspace-destination-filter"
+                value={destinationFilter}
+                onChange={(event) => setDestinationFilter(event.target.value)}
+              >
+                <option value="ALL">All</option>
+                {destinations.map((destination) => (
+                  <option key={destination} value={destination}>
+                    {destination}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="field-group">
+              <label htmlFor="workspace-priority-filter">Priority</label>
+              <select
+                id="workspace-priority-filter"
+                value={priorityFilter}
+                onChange={(event) => setPriorityFilter(event.target.value)}
+              >
+                <option value="ALL">All</option>
+                {priorities.map((priority) => (
+                  <option key={priority} value={priority}>
+                    {formatPriority(priority)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="field-group">
+              <label htmlFor="workspace-trip-type-filter">Trip type</label>
+              <select
+                id="workspace-trip-type-filter"
+                value={tripTypeFilter}
+                onChange={(event) => setTripTypeFilter(event.target.value)}
+              >
+                <option value="ALL">All</option>
+                <option value="ROUND_TRIP">Round trip</option>
+                <option value="ONE_WAY">One way</option>
+              </select>
+            </div>
+
+            <div className="field-group">
+              <label htmlFor="workspace-budget-filter">Budget</label>
+              <select
+                id="workspace-budget-filter"
+                value={budgetFilter}
+                onChange={(event) => setBudgetFilter(event.target.value)}
+              >
+                <option value="ALL">All</option>
+                <option value="WITH_BUDGET">With budget limit</option>
+                <option value="WITHOUT_BUDGET">Without budget limit</option>
+              </select>
+            </div>
+
+            <div className="field-group">
+              <label htmlFor="workspace-modified-filter">State</label>
+              <select
+                id="workspace-modified-filter"
+                value={modifiedFilter}
+                onChange={(event) => setModifiedFilter(event.target.value)}
+              >
+                <option value="ALL">All</option>
+                <option value="MODIFIED">Modified current scenario</option>
+                <option value="SAVED">Saved state</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="trip-action-row">
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={onClearAllFilters}
+              disabled={!hasFilters && !hasSearch}
+            >
+              Clear filters
+            </button>
+          </div>
+
+          {message ? <p className="field-error" role="status">{message}</p> : null}
+
+          {!hasMatches ? (
+            <section className="result-card" role="status">
+              <h3>{hasSearch ? "No saved trips match your search" : "No decisions match these filters"}</h3>
+              <p>
+                {hasSearch
+                  ? "Try a different search term or clear search to see all saved decisions."
+                  : "Try relaxing your filters to find more decisions."}
+              </p>
+              <button type="button" className="secondary-button" onClick={onClearAllFilters}>
+                {hasSearch ? "Clear search" : "Clear filters"}
+              </button>
+            </section>
+          ) : null}
+
+          {hasMatches
+            ? groupedScenarios.map((group) => (
+                <section key={group.label} className="workspace-group" aria-label={group.label}>
+                  {groupMode !== "NONE" ? <h3 className="workspace-group-title">{group.label}</h3> : null}
+                  <div className="trip-results" role="list" aria-label="Saved scenarios">
+                    {group.scenarios.map((scenario) => (
+                      <SavedScenarioCard
+                        key={scenario.id}
+                        scenario={scenario}
+                        selected={selectedIds.includes(scenario.id)}
+                        isActive={activeScenarioId === scenario.id}
+                        isModified={Boolean(modified && activeScenarioId === scenario.id)}
+                        onToggleSelect={onToggleSelect}
+                        onRestore={onRestore}
+                        onRename={onRename}
+                        onDelete={onDelete}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ))
+            : null}
+
+          {selectedIds.length === 0 ? (
+            <p className="status-note">Select saved scenarios to start a focused comparison.</p>
+          ) : null}
+          {selectedIds.length === 1 ? (
+            <p className="status-note">Select one more scenario to compare differences.</p>
+          ) : null}
 
           <ScenarioComparison scenarios={selectedScenarios} />
         </>
@@ -100,3 +426,12 @@ export function DecisionWorkspace({
   );
 }
 
+function formatPriority(value: string): string {
+  if (value === "LOWEST_COST") {
+    return "Lowest Cost";
+  }
+  if (value === "COMFORT") {
+    return "Comfort";
+  }
+  return "Balanced";
+}

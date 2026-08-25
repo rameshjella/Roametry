@@ -32,5 +32,10 @@ Deliver a premium travel-planning experience centered on clarity, confidence, an
 - Modified state must be clearly distinguished from the original saved scenario.
 - Saved-scenario comparison should highlight meaningful trade-offs without spreadsheet clutter.
 
+## BUILD-09 UX Guardrails
+- Workspace controls (search/filter/group/sort) must be discoverable and low-friction.
+- Baseline selection must make comparison semantics obvious.
+- No-match states must guide recovery (clear filters/search) without dead ends.
+
 ## Guardrail
 Final product UI must not look like an uncustomized framework default.

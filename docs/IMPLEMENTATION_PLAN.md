@@ -9,6 +9,7 @@
 6. BUILD-06 Cross-domain trip planning and compare orchestration.
 7. BUILD-07 Deep comparison and deterministic what-if scenario decision support.
 8. BUILD-08 Local-first decision workspace (save/restore/compare saved scenarios).
+9. BUILD-09 Decision intelligence workspace (organize/filter/refine saved decisions).
 
 ## BUILD-06 Scope Lock
 - Add canonical trip request/response contracts.
@@ -32,6 +33,12 @@
 - Add save, restore, rename, delete, and modified-state UX.
 - Add saved-scenario comparison with deterministic difference summaries.
 - Keep backend endpoints unchanged; no persistence API, no database.
+
+## BUILD-09 Scope Lock
+- Add deterministic search/group/filter/sort controls for saved scenarios.
+- Add baseline/reference semantics in saved-scenario comparison.
+- Add compact deterministic change indicators and polished no-match states.
+- Preserve local-first repository abstraction and existing schema version.
 
 ## Dependencies Between Builds
 - BUILD-06 depends on BUILD-04 and BUILD-05 domain services and provider boundaries.

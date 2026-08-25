@@ -77,6 +77,16 @@ React Decision Workspace UI
 -> deterministic recalculation
 -> restored plan/scenario UX
 
+## BUILD-09 Decision Intelligence Workspace Realization
+BUILD-09 upgrades saved-decision usability without changing persistence boundaries:
+
+DecisionWorkspace UI selectors
+-> local search/filter/group/sort
+-> grouped scenario cards
+-> baseline-aware comparison
+-> deterministic difference indicators
+-> repository-backed restore/update/delete
+
 ## Chosen Style
 Roametry remains a modular monolith with strict boundaries:
 
@@ -120,6 +130,11 @@ Frontend UI (React)
 - Saved scenarios store canonical reproducible definitions, not full opaque UI snapshots.
 - Restore path recalculates through existing backend APIs.
 - Saved schema includes explicit `schema_version` for future migration safety.
+
+## BUILD-09 Data and Determinism Notes
+- Organization controls are deterministic and local-only.
+- Group/filter/sort do not mutate persisted records.
+- Baseline comparison derives only from canonical saved scenario fields.
 
 ## Data Strategy
 - Free-provider-first by default.

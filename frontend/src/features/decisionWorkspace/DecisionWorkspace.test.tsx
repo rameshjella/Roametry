@@ -5,14 +5,22 @@ import { describe, expect, it, vi } from "vitest";
 import { DecisionWorkspace } from "./DecisionWorkspace";
 import type { SavedScenarioDefinition } from "./types";
 
-function buildScenario(id: string, name: string): SavedScenarioDefinition {
+function buildScenario(
+  id: string,
+  name: string,
+  destination: string,
+  priority: "LOWEST_COST" | "BALANCED" | "COMFORT",
+  total: number,
+  createdAt: string,
+  updatedAt: string
+): SavedScenarioDefinition {
   return {
     id,
     schema_version: 1,
     name,
     base_request: {
       origin: "HYD",
-      destination: "GOI",
+      destination,
       departure_date: "2026-12-10",
       return_date: "2026-12-13",
       travelers: 2,
@@ -22,22 +30,29 @@ function buildScenario(id: string, name: string): SavedScenarioDefinition {
     scenario: {
       travelers: null,
       rooms: null,
-      budget_limit: null,
-      priority: "BALANCED",
+      budget_limit: priority === "LOWEST_COST" ? 50000 : null,
+      priority,
     },
     selected_option_ids: [],
     snapshot: {
-      best_trip_option_id: "A",
-      estimated_trip_total: 28000,
+      best_trip_option_id: `${id}-BEST`,
+      estimated_trip_total: total,
       flight_total: 9000,
-      hotel_total: 19000,
-      fit_label: "BALANCED",
+      hotel_total: total - 9000,
+      fit_label: priority === "LOWEST_COST" ? "VALUE" : priority,
       currency: "INR",
     },
-    created_at: "2026-08-25T10:00:00Z",
-    updated_at: "2026-08-25T10:00:00Z",
+    created_at: createdAt,
+    updated_at: updatedAt,
   };
 }
+
+const scenarios = [
+  buildScenario("1", "Goa - Value", "GOI", "LOWEST_COST", 48000, "2026-08-20T10:00:00Z", "2026-08-25T10:00:00Z"),
+  buildScenario("2", "Goa - Balanced", "GOI", "BALANCED", 62000, "2026-08-19T10:00:00Z", "2026-08-24T10:00:00Z"),
+  buildScenario("3", "Jaipur - Comfort", "JAI", "COMFORT", 79000, "2026-08-18T10:00:00Z", "2026-08-23T10:00:00Z"),
+  buildScenario("4", "Jaipur - Family", "JAI", "BALANCED", 68000, "2026-08-17T10:00:00Z", "2026-08-22T10:00:00Z"),
+];
 
 describe("DecisionWorkspace", () => {
   it("renders a first-time empty state", () => {
@@ -57,14 +72,7 @@ describe("DecisionWorkspace", () => {
     expect(screen.getByRole("button", { name: /plan your first trip/i })).toBeVisible();
   });
 
-  it("enforces max saved-scenario compare selection of 3", async () => {
-    const scenarios = [
-      buildScenario("1", "A"),
-      buildScenario("2", "B"),
-      buildScenario("3", "C"),
-      buildScenario("4", "D"),
-    ];
-
+  it("supports case-insensitive search and clear search", async () => {
     render(
       <DecisionWorkspace
         scenarios={scenarios}
@@ -78,14 +86,121 @@ describe("DecisionWorkspace", () => {
     );
 
     const user = userEvent.setup();
-    const selectButtons = screen.getAllByRole("button", { name: /^select$/i });
-    await user.click(selectButtons[0]);
-    await user.click(selectButtons[1]);
-    await user.click(selectButtons[2]);
-    await user.click(selectButtons[3]);
+    await user.type(screen.getByLabelText(/search decisions/i), "goA");
 
-    expect(screen.getByText(/selected for compare: 3/i)).toBeVisible();
+    expect(screen.getByText(/matching: 2/i)).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: /clear filters/i }));
+    expect(screen.getByText(/matching: 4/i)).toBeVisible();
+  });
+
+  it("groups scenarios by destination", async () => {
+    render(
+      <DecisionWorkspace
+        scenarios={scenarios}
+        activeScenarioId={null}
+        modified={false}
+        onPlanFirst={vi.fn()}
+        onRestore={vi.fn()}
+        onRename={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    await userEvent.selectOptions(screen.getByLabelText(/group by/i), "DESTINATION");
+
+    expect(screen.getByRole("heading", { name: "GOI" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "JAI" })).toBeVisible();
+  });
+
+  it("applies multiple filters and shows no-match state", async () => {
+    render(
+      <DecisionWorkspace
+        scenarios={scenarios}
+        activeScenarioId={null}
+        modified={false}
+        onPlanFirst={vi.fn()}
+        onRestore={vi.fn()}
+        onRename={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    const user = userEvent.setup();
+    await user.selectOptions(screen.getByLabelText(/^destination$/i), "GOI");
+    await user.selectOptions(screen.getByLabelText(/^priority$/i), "COMFORT");
+
+    expect(screen.getByText(/no decisions match these filters/i)).toBeVisible();
+
+    await user.click(screen.getAllByRole("button", { name: /clear filters/i })[0]);
+    expect(screen.getByText(/matching: 4/i)).toBeVisible();
+  });
+
+  it("supports deterministic sorting by lowest estimated total", async () => {
+    render(
+      <DecisionWorkspace
+        scenarios={scenarios}
+        activeScenarioId={null}
+        modified={false}
+        onPlanFirst={vi.fn()}
+        onRestore={vi.fn()}
+        onRename={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    const user = userEvent.setup();
+    await user.selectOptions(screen.getByLabelText(/sort by/i), "TOTAL_ASC");
+
+    const headings = screen.getAllByRole("heading", { level: 3 });
+    expect(headings[0]).toHaveTextContent(/goa - value/i);
+  });
+
+  it("enforces max saved-scenario compare selection of 3", async () => {
+    render(
+      <DecisionWorkspace
+        scenarios={scenarios}
+        activeScenarioId={null}
+        modified={false}
+        onPlanFirst={vi.fn()}
+        onRestore={vi.fn()}
+        onRename={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    const user = userEvent.setup();
+    const compareButtons = screen.getAllByRole("button", { name: /^compare$/i });
+    await user.click(compareButtons[0]);
+    await user.click(compareButtons[1]);
+    await user.click(compareButtons[2]);
+    await user.click(compareButtons[3]);
+
+    expect(screen.getByText(/selected: 3 \/ 3/i)).toBeVisible();
     expect(screen.getByText(/up to 3 saved scenarios/i)).toBeVisible();
+  });
+
+  it("shows baseline selector and deterministic differences when comparing", async () => {
+    render(
+      <DecisionWorkspace
+        scenarios={scenarios}
+        activeScenarioId={null}
+        modified={false}
+        onPlanFirst={vi.fn()}
+        onRestore={vi.fn()}
+        onRename={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    const user = userEvent.setup();
+    const compareButtons = screen.getAllByRole("button", { name: /^compare$/i });
+    await user.click(compareButtons[0]);
+    await user.click(compareButtons[1]);
+
+    expect(screen.getByLabelText(/baseline decision/i)).toBeVisible();
+    expect(screen.getAllByText(/baseline/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/higher cost|lower cost|same estimated total/i)).toBeVisible();
   });
 
   it("supports restore, rename, and delete actions", async () => {
@@ -95,7 +210,7 @@ describe("DecisionWorkspace", () => {
 
     render(
       <DecisionWorkspace
-        scenarios={[buildScenario("1", "Goa - Balanced")]}
+        scenarios={[scenarios[0]]}
         activeScenarioId={null}
         modified={false}
         onPlanFirst={vi.fn()}
@@ -107,7 +222,7 @@ describe("DecisionWorkspace", () => {
 
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole("button", { name: /open plan/i }));
+    await user.click(screen.getByRole("button", { name: /restore/i }));
     expect(onRestore).toHaveBeenCalledWith("1");
 
     await user.click(screen.getByRole("button", { name: /rename/i }));

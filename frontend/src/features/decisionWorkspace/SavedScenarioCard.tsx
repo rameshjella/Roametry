@@ -5,6 +5,8 @@ import type { SavedScenarioDefinition } from "./types";
 type Props = {
   scenario: SavedScenarioDefinition;
   selected: boolean;
+  isActive: boolean;
+  isModified: boolean;
   onToggleSelect: (id: string) => void;
   onRestore: (id: string) => void;
   onRename: (id: string, name: string) => void;
@@ -14,6 +16,8 @@ type Props = {
 export function SavedScenarioCard({
   scenario,
   selected,
+  isActive,
+  isModified,
   onToggleSelect,
   onRestore,
   onRename,
@@ -22,6 +26,11 @@ export function SavedScenarioCard({
   const [renameOpen, setRenameOpen] = useState(false);
   const [name, setName] = useState(scenario.name);
   const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const totalText =
+    scenario.snapshot.estimated_trip_total !== null
+      ? `INR ${Math.round(scenario.snapshot.estimated_trip_total).toLocaleString()}`
+      : "Not available";
 
   return (
     <article className="result-card trip-option-card" data-scenario-id={scenario.id}>
@@ -40,15 +49,18 @@ export function SavedScenarioCard({
         {scenario.base_request.travelers} travelers • {scenario.base_request.rooms} rooms
       </p>
       <p>
-        Priority: {scenario.scenario.priority} • Budget: {scenario.scenario.budget_limit ? `INR ${Math.round(scenario.scenario.budget_limit).toLocaleString()}` : "No limit"}
+        Estimated total: {totalText}
       </p>
       <p>
-        Estimated total: {scenario.snapshot.estimated_trip_total !== null ? `INR ${Math.round(scenario.snapshot.estimated_trip_total).toLocaleString()}` : "Not available"}
+        Priority: {formatPriority(scenario.scenario.priority)} • Fit: {scenario.snapshot.fit_label ?? "N/A"}
+      </p>
+      <p>
+        Budget: {scenario.scenario.budget_limit !== null ? `INR ${Math.round(scenario.scenario.budget_limit).toLocaleString()}` : "No budget limit"}
       </p>
 
       <div className="trip-option-actions">
         <button type="button" className="secondary-button" onClick={() => onRestore(scenario.id)}>
-          Open plan
+          Restore
         </button>
         <button
           type="button"
@@ -56,7 +68,7 @@ export function SavedScenarioCard({
           aria-pressed={selected}
           onClick={() => onToggleSelect(scenario.id)}
         >
-          {selected ? "Selected" : "Select"}
+          {selected ? "Selected" : "Compare"}
         </button>
         <button
           type="button"
@@ -79,6 +91,12 @@ export function SavedScenarioCard({
           Delete
         </button>
       </div>
+
+      {(isActive || isModified) ? (
+        <p className="source-badge" role="status">
+          {isModified ? "Current: modified" : "Current: matches saved"}
+        </p>
+      ) : null}
 
       {renameOpen ? (
         <form
@@ -147,3 +165,12 @@ function formatDate(value: string): string {
   });
 }
 
+function formatPriority(priority: string): string {
+  if (priority === "LOWEST_COST") {
+    return "Lowest Cost";
+  }
+  if (priority === "COMFORT") {
+    return "Comfort";
+  }
+  return "Balanced";
+}

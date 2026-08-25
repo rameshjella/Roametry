@@ -123,3 +123,10 @@ Scoring scale: 1 (weak) to 5 (strong).
 - Modified-state workflow is explicit: save as new or update existing, with no silent overwrite.
 - Storage failures and malformed records must degrade gracefully and not break core planning flows.
 
+## BUILD-09 Decision Intelligence Workspace Decisions
+- BUILD-08 local-first persistence architecture remains unchanged.
+- Search, grouping, filtering, and sorting are implemented in deterministic UI selectors.
+- Saved-scenario compare flow uses explicit baseline selection for deterministic delta semantics.
+- Comparison selection remains capped at 3.
+- No schema change is required for BUILD-09; existing schema version remains valid.
+

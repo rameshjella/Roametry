@@ -12,8 +12,8 @@ export function App() {
           Plan, compare, and understand complete trip options with transparent costs.
         </h1>
         <p className="subtext">
-          BUILD-08 adds a local-first Decision Workspace so you can save, restore,
-          compare, and refine travel decisions over time.
+          BUILD-09 upgrades the Decision Workspace with search, grouping, filters,
+          and baseline comparison so decisions are easier to manage and refine.
         </p>
       </section>
       <TripPlanningForm />

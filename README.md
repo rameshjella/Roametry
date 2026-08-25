@@ -3,12 +3,20 @@
 Roametry is an intelligent travel-planning application focused on explainable, personalized, and adaptable trip planning.
 
 ## Current Status
-BUILD-08 is complete.
+BUILD-09 is complete.
 
 Roametry now includes deterministic trip comparison, what-if scenario analysis,
 and a local-first Decision Workspace:
 
 React UI -> API client -> FastAPI API -> TripPlanningService + TripScenarioService orchestration boundaries -> FlightSearchService + HotelSearchService -> provider boundaries -> deterministic trip composition -> deep comparison and what-if analysis -> local Decision Workspace save/restore.
+
+## What BUILD-09 Implements
+- Decision Intelligence Workspace controls: search, group, filter, and sort for saved decisions.
+- Grouping modes: none, destination, priority.
+- Deterministic local filtering by destination, priority, trip type, budget presence, and modified state.
+- Deterministic sorting by updated/created time, estimated total, and name.
+- Improved saved-scenario compare flow with explicit baseline selection and compact deterministic difference indicators.
+- Polished no-match/empty states and refined mobile-friendly card hierarchy.
 
 ## What BUILD-08 Implements
 - Local-first Decision Workspace with browser-local persistence behind a repository abstraction.
@@ -155,4 +163,4 @@ npm run test
 - `data/` demo/cache placeholders.
 
 ## Next Build
-BUILD-09: decision workspace refinements and lightweight scenario history UX on top of BUILD-08 foundations.
+BUILD-10: targeted decision-clarity enhancements and saved-scenario workflow polish on top of BUILD-09.

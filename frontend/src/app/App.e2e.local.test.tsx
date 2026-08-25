@@ -116,7 +116,18 @@ maybeDescribe("App local e2e discovery", () => {
     render(<App />);
     expect(await screen.findByRole("heading", { name: /goi - balanced/i })).toBeVisible();
 
-    await user.click(screen.getByRole("button", { name: /open plan/i }));
+    const searchInput = screen.getByLabelText(/search decisions/i);
+    await user.type(searchInput, "goi");
+    expect(screen.getByText(/matching: 1/i)).toBeVisible();
+    await user.clear(searchInput);
+    expect(screen.getByText(/matching: 1/i)).toBeVisible();
+
+    await user.selectOptions(screen.getByLabelText(/group by/i), "DESTINATION");
+    expect(screen.getByRole("heading", { name: /^goi$/i })).toBeVisible();
+
+    await user.selectOptions(screen.getByLabelText(/sort by/i), "NAME_ASC");
+
+    await user.click(screen.getByRole("button", { name: /restore/i }));
     expect(await screen.findByText(/demo travel data/i)).toBeVisible();
 
     await user.click(screen.getAllByRole("button", { name: /select for compare/i })[0]);
@@ -128,6 +139,17 @@ maybeDescribe("App local e2e discovery", () => {
     await user.click(screen.getByRole("button", { name: /apply scenario/i }));
 
     expect(await screen.findByText(/what changed/i)).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: /^save scenario$/i }));
+    const secondDialog = screen.getByRole("dialog");
+    await user.clear(within(secondDialog).getByLabelText(/^scenario name$/i));
+    await user.type(within(secondDialog).getByLabelText(/^scenario name$/i), "Goa - Comfort");
+    await user.click(within(secondDialog).getByRole("button", { name: /^save scenario$/i }));
+
+    const workspaceCompareButtons = screen.getAllByRole("button", { name: /^compare$/i });
+    await user.click(workspaceCompareButtons[workspaceCompareButtons.length - 1]);
+    await user.click(workspaceCompareButtons[workspaceCompareButtons.length - 2]);
+    expect(await screen.findByRole("heading", { name: /compare saved scenarios/i })).toBeVisible();
   });
 });
 

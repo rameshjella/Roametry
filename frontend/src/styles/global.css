@@ -293,6 +293,7 @@ button:focus-visible {
 .trip-option-actions {
   display: flex;
   gap: var(--space-3);
+  flex-wrap: wrap;
 }
 
 .trip-action-row {
@@ -393,6 +394,43 @@ button:focus-visible {
   background: #fcfdff;
 }
 
+.workspace-meta-row {
+  display: flex;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.workspace-controls-grid {
+  margin-top: var(--space-4);
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.workspace-search {
+  grid-column: span 2;
+}
+
+.workspace-group {
+  margin-top: var(--space-4);
+}
+
+.workspace-group-title {
+  margin: 0;
+  font-size: 1rem;
+  color: #2c3568;
+}
+
+.comparison-baseline-picker {
+  max-width: 320px;
+}
+
+.comparison-delta-list {
+  border-top: 1px dashed var(--color-border);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+}
+
 @media (max-width: 720px) {
   .preview-form {
     grid-template-columns: 1fr;
@@ -438,6 +476,14 @@ button:focus-visible {
 
   .scenario-grid {
     grid-template-columns: 1fr;
+  }
+
+  .workspace-controls-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .workspace-search {
+    grid-column: auto;
   }
 
   .comparison-grid {
