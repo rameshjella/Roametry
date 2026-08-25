@@ -14,6 +14,7 @@
 11. BUILD-11 Multi-City Journey Planner (coherent leg+stay planning with bounded deterministic composition).
 12. BUILD-12 Multi-City Decision Continuity (schema evolution, multi-city save/restore/recalculate, compatible comparison continuity).
 13. BUILD-13 Unified Decision Workspace (single-trip and multi-city decisions managed from one central workspace context).
+14. BUILD-14 Constraint-Aware Trip Intelligence (deterministic hard constraints, soft preferences, avoid penalties, and explainable ranking).
 
 ## BUILD-06 Scope Lock
 - Add canonical trip request/response contracts.
@@ -72,6 +73,14 @@
 - Keep deterministic search/filter/group/sort across mixed journey types with explicit journey-type controls.
 - Preserve same-type compare, explicitly block mixed-type compare with actionable guidance, and keep max compare selection at 3.
 - Keep restore type-aware: single-trip via `/api/v1/trips/plan`, multi-city via `/api/v1/trips/multi-city/plan`, with safe selected-option reconciliation.
+
+## BUILD-14 Scope Lock
+- Introduce a canonical typed `TravelPreferenceProfile` with explicit hard constraints, soft preferences, avoid preferences, and priority.
+- Add deterministic application-layer evaluation/scoring service that composes existing trip planners; no provider bypass.
+- Add versioned preference-aware endpoints: `/api/v1/trips/plan-with-preferences` and `/api/v1/trips/multi-city/plan-with-preferences`.
+- Keep existing planning/scenario endpoints backward-compatible and unchanged.
+- Add compact shared Trip Preferences UI for single-trip and multi-city planners with Must/Prefer/Avoid semantics.
+- Persist optional preference intent in Decision Workspace records for restore/recalculate continuity without replaying stale scores.
 
 ## Dependencies Between Builds
 - BUILD-06 depends on BUILD-04 and BUILD-05 domain services and provider boundaries.

@@ -1,12 +1,18 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import { ApiClientError, ValidationApiError } from "../../services/apiClient";
-import { planMultiCityJourney } from "../../services/tripPlanningApi";
+import {
+  planMultiCityJourney,
+  planMultiCityJourneyWithPreferences,
+} from "../../services/tripPlanningApi";
 import type { ValidationMessage } from "../../types/planning";
 import type {
+  ConstraintAwareDecisionFit,
+  ConstraintAwareMultiCityPlanningResponse,
   MultiCityPlanningResponse,
   MultiCityPriority,
   MultiCityTripRequest,
+  TravelPreferenceProfile,
 } from "../../types/trips";
 import { SaveScenarioDialog } from "../decisionWorkspace/SaveScenarioDialog";
 import { LocalDecisionWorkspaceRepository } from "../decisionWorkspace/localDecisionWorkspaceRepository";
@@ -17,6 +23,11 @@ import {
   type SaveScenarioInput,
   type SavedScenarioDefinition,
 } from "../decisionWorkspace/types";
+import { TripPreferencePanel } from "../tripPreferences/TripPreferencePanel";
+import {
+  DEFAULT_PREFERENCES,
+  hasActivePreferences,
+} from "../tripPreferences/preferenceProfile";
 
 type UiStatus =
   | "IDLE"
@@ -86,6 +97,9 @@ export function MultiCityPlanningForm({
   const [selectedOptionIds, setSelectedOptionIds] = useState<string[]>([]);
   const [selectionMessage, setSelectionMessage] = useState("");
   const [lastPlanRequest, setLastPlanRequest] = useState<MultiCityTripRequest | null>(null);
+  const [preferences, setPreferences] = useState<TravelPreferenceProfile>(DEFAULT_PREFERENCES);
+  const [preferenceResult, setPreferenceResult] =
+    useState<ConstraintAwareMultiCityPlanningResponse | null>(null);
 
   const [workspaceMessage, setWorkspaceMessage] = useState("");
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
@@ -166,8 +180,9 @@ export function MultiCityPlanningForm({
     return JSON.stringify({
       request: currentRequest,
       selectedOptionIds: [...selectedOptionIds].sort(),
+      preferences,
     });
-  }, [currentRequest, selectedOptionIds]);
+  }, [currentRequest, preferences, selectedOptionIds]);
 
   useEffect(() => {
     const modified =
@@ -214,18 +229,32 @@ export function MultiCityPlanningForm({
     setActiveSavedScenarioId(null);
     setActiveSavedScenarioName("");
     setRestoredFingerprint("");
+    setPreferenceResult(null);
 
     const payload = currentRequest;
 
     try {
-      const result = await planMultiCityJourney(payload);
-      setResponse(result);
+      const hasPreferences = hasActivePreferences(preferences);
+      const result = hasPreferences
+        ? await planMultiCityJourneyWithPreferences({
+            trip_request: payload,
+            preferences,
+          })
+        : null;
+      setPreferenceResult(result);
+      const planningResult = result
+        ? {
+            ...result.planning,
+            trip_options: reorderMultiCityOptions(result.planning, result.ranked_option_ids),
+          }
+        : await planMultiCityJourney(payload);
+      setResponse(planningResult);
       setLastPlanRequest(payload);
       setSelectedOptionIds([]);
 
-      if (result.planning_status === "PARTIAL_SUCCESS") {
+      if (planningResult.planning_status === "PARTIAL_SUCCESS") {
         setStatus("PARTIAL_SUCCESS");
-      } else if (result.trip_options.length === 0) {
+      } else if (planningResult.trip_options.length === 0) {
         setStatus("EMPTY");
       } else {
         setStatus("SUCCESS");
@@ -293,6 +322,7 @@ export function MultiCityPlanningForm({
       },
       selected_option_ids: selectedOptionIds,
       snapshot: buildMultiCitySnapshot(response),
+      preferences,
     };
 
     try {
@@ -353,9 +383,28 @@ export function MultiCityPlanningForm({
       setRooms(String(request.rooms));
       setPriority(request.priority);
       setBudgetLimit(request.budget_limit !== null ? String(request.budget_limit) : "");
+      setPreferences(scenario.preferences ?? DEFAULT_PREFERENCES);
       setLastPlanRequest(request);
 
-      const restored = await planMultiCityJourney(request);
+      const hasPreferences = hasActivePreferences(
+        scenario.preferences ?? DEFAULT_PREFERENCES
+      );
+      const preferencePlanning = hasPreferences
+        ? await planMultiCityJourneyWithPreferences({
+            trip_request: request,
+            preferences: scenario.preferences ?? DEFAULT_PREFERENCES,
+          })
+        : null;
+      setPreferenceResult(preferencePlanning);
+      const restored = preferencePlanning
+        ? {
+            ...preferencePlanning.planning,
+            trip_options: reorderMultiCityOptions(
+              preferencePlanning.planning,
+              preferencePlanning.ranked_option_ids
+            ),
+          }
+        : await planMultiCityJourney(request);
       setResponse(restored);
       const validSelected = scenario.selected_option_ids.filter((id) =>
         restored.trip_options.some((item) => item.multi_city_option_id === id)
@@ -378,6 +427,7 @@ export function MultiCityPlanningForm({
       const fingerprint = JSON.stringify({
         request,
         selectedOptionIds: [...validSelected].sort(),
+        preferences: scenario.preferences ?? DEFAULT_PREFERENCES,
       });
       setRestoredFingerprint(fingerprint);
       setActiveSavedScenarioId(scenario.id);
@@ -613,6 +663,8 @@ export function MultiCityPlanningForm({
           />
         </div>
 
+        <TripPreferencePanel profile={preferences} onChange={setPreferences} />
+
         <button type="submit" className="primary-button" disabled={status === "LOADING"}>
           {status === "LOADING" ? "Planning your journey..." : "Plan Journey"}
         </button>
@@ -657,6 +709,13 @@ export function MultiCityPlanningForm({
             selectedOptionIds={selectedOptionIds}
             onToggleSelection={onToggleSelection}
             selectionMessage={selectionMessage}
+            evaluationMap={new Map(
+              (preferenceResult?.evaluated_options ?? []).map((item) => [
+                item.multi_city_option_id,
+                item.decision_fit,
+              ])
+            )}
+            summaryMessage={preferenceResult?.summary.message ?? ""}
           />
         </>
       ) : null}
@@ -742,11 +801,15 @@ function MultiCityResults({
   selectedOptionIds,
   onToggleSelection,
   selectionMessage,
+  evaluationMap,
+  summaryMessage,
 }: {
   response: MultiCityPlanningResponse;
   selectedOptionIds: string[];
   onToggleSelection: (optionId: string) => void;
   selectionMessage: string;
+  evaluationMap: Map<string, ConstraintAwareDecisionFit>;
+  summaryMessage: string;
 }) {
   return (
     <section className="trip-results" aria-live="polite">
@@ -757,10 +820,20 @@ function MultiCityResults({
       <p className="source-badge" role="status">
         Demo travel data: {response.source.source_mode}
       </p>
+      {summaryMessage ? <p className="status-note">{summaryMessage}</p> : null}
       {selectionMessage ? <p className="field-error" role="status">{selectionMessage}</p> : null}
 
       {response.trip_options.map((option) => (
         <article key={option.multi_city_option_id} className="result-card trip-option-card">
+          {evaluationMap.get(option.multi_city_option_id) ? (
+            <p className="status-note">
+              {evaluationMap.get(option.multi_city_option_id)?.eligible
+                ? "Best match"
+                : "Constraint mismatch"}
+              {" - Score "}
+              {evaluationMap.get(option.multi_city_option_id)?.score}/100
+            </p>
+          ) : null}
           <div className="trip-option-header">
             <h3>{option.fit_summary.label}</h3>
             <p className="price-tag">
@@ -814,6 +887,18 @@ function MultiCityResults({
               <li key={`${option.multi_city_option_id}-${line}`}>{line}</li>
             ))}
           </ul>
+          {evaluationMap.get(option.multi_city_option_id)?.tradeoffs.length ? (
+            <>
+              <p className="status-note">Trade-off</p>
+              <ul>
+                {evaluationMap
+                  .get(option.multi_city_option_id)
+                  ?.tradeoffs.map((line) => (
+                    <li key={`${option.multi_city_option_id}-${line}`}>{line}</li>
+                  ))}
+              </ul>
+            </>
+          ) : null}
           <p className="status-note">Provenance: {option.source.trip_source_mode}</p>
         </article>
       ))}
@@ -863,5 +948,25 @@ function buildMultiCitySnapshot(
     leg_count: legCount,
     stay_count: stayCount,
   };
+}
+
+function reorderMultiCityOptions(
+  response: MultiCityPlanningResponse,
+  rankedOptionIds: string[]
+): MultiCityPlanningResponse["trip_options"] {
+  if (rankedOptionIds.length === 0) {
+    return response.trip_options;
+  }
+
+  const lookup = new Map(
+    response.trip_options.map((item) => [item.multi_city_option_id, item])
+  );
+  const ranked = rankedOptionIds
+    .map((id) => lookup.get(id))
+    .filter((item): item is MultiCityPlanningResponse["trip_options"][number] => Boolean(item));
+  const remaining = response.trip_options.filter(
+    (item) => !rankedOptionIds.includes(item.multi_city_option_id)
+  );
+  return [...ranked, ...remaining];
 }
 

@@ -170,3 +170,11 @@ Scoring scale: 1 (weak) to 5 (strong).
 - Single-trip restore now reconciles unavailable saved option ids against recalculated results, matching existing multi-city safety behavior.
 - Architecture remains unchanged: no backend persistence, no state-management framework addition, no schema-version bump.
 
+## BUILD-14 Constraint-Aware Trip Intelligence Decisions
+- Preference intelligence is implemented as a deterministic application-layer orchestrator (`ConstraintAwarePlanningService`) that composes `TripPlanningService` and `MultiCityPlanningService`.
+- Hard constraints remain truly hard for eligibility; soft preferences contribute bounded positive scoring; avoid preferences apply bounded deterministic penalties.
+- Scoring and ranking remain deterministic and auditable with explicit tie-breakers and structured explanation metadata.
+- Existing planner endpoints remain backward-compatible; new capability is exposed through dedicated versioned routes (`/plan-with-preferences`, `/multi-city/plan-with-preferences`).
+- Decision Workspace persists optional preference intent only; restore always recalculates via canonical planning services and re-evaluates with current candidate sets.
+- BUILD-14 introduces no provider coupling, no backend persistence, no AI/LLM service, and no paid dependency.
+

@@ -286,3 +286,110 @@ def test_multi_city_response_contract_fields() -> None:
     assert "can_generate_complete_journeys" in payload
 
 
+def test_plan_with_preferences_returns_ranked_evaluations() -> None:
+    response = client.post(
+        "/api/v1/trips/plan-with-preferences",
+        json={
+            "trip_request": {
+                "origin": "HYD",
+                "destination": "GOI",
+                "departure_date": "2026-12-10",
+                "return_date": "2026-12-13",
+                "travelers": 2,
+                "rooms": 1,
+                "trip_type": "ROUND_TRIP",
+            },
+            "preferences": {
+                "priority": "COMFORT",
+                "hard_constraints": {
+                    "maximum_budget_inr": 60000,
+                    "maximum_flight_stops": 1,
+                    "maximum_hotel_nightly_price": None,
+                    "minimum_hotel_rating": 4.0,
+                    "maximum_flight_duration_minutes": None,
+                    "maximum_rooms": None,
+                },
+                "soft_preferences": [
+                    {"preference_id": "FEWER_STOPS", "importance": "HIGH"},
+                    {"preference_id": "HIGHER_HOTEL_RATING", "importance": "MEDIUM"},
+                ],
+                "avoid_preferences": [
+                    {"preference_id": "AVOID_OVERNIGHT_FLIGHTS", "importance": "MEDIUM"}
+                ],
+            },
+        },
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["slice"] == "BUILD-14_CONSTRAINT_AWARE_TRIP_PLANNING"
+    assert payload["planning"]["slice"] == "BUILD-06_TRIP_PLANNING"
+    assert payload["evaluated_options"]
+    first = payload["evaluated_options"][0]
+    assert "decision_fit" in first
+    assert isinstance(first["decision_fit"]["score"], int)
+
+
+def test_plan_with_preferences_handles_all_options_eliminated() -> None:
+    response = client.post(
+        "/api/v1/trips/plan-with-preferences",
+        json={
+            "trip_request": {
+                "origin": "HYD",
+                "destination": "GOI",
+                "departure_date": "2026-12-10",
+                "return_date": "2026-12-13",
+                "travelers": 2,
+                "rooms": 1,
+                "trip_type": "ROUND_TRIP",
+            },
+            "preferences": {
+                "priority": "LOWEST_COST",
+                "hard_constraints": {
+                    "maximum_budget_inr": 100,
+                    "maximum_flight_stops": None,
+                    "maximum_hotel_nightly_price": None,
+                    "minimum_hotel_rating": None,
+                    "maximum_flight_duration_minutes": None,
+                    "maximum_rooms": None,
+                },
+                "soft_preferences": [],
+                "avoid_preferences": [],
+            },
+        },
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["summary"]["filtered_out_candidates"] == payload["summary"]["total_candidates"]
+    assert payload["summary"]["message"] == "No options currently satisfy all required constraints."
+
+
+def test_multi_city_plan_with_preferences_returns_leg_aware_constraint_details() -> None:
+    response = client.post(
+        "/api/v1/trips/multi-city/plan-with-preferences",
+        json={
+            "trip_request": multi_city_payload(),
+            "preferences": {
+                "priority": "BALANCED",
+                "hard_constraints": {
+                    "maximum_budget_inr": None,
+                    "maximum_flight_stops": 0,
+                    "maximum_hotel_nightly_price": None,
+                    "minimum_hotel_rating": None,
+                    "maximum_flight_duration_minutes": None,
+                    "maximum_rooms": None,
+                },
+                "soft_preferences": [{"preference_id": "LOWER_TOTAL_COST", "importance": "MEDIUM"}],
+                "avoid_preferences": [{"preference_id": "AVOID_STOPS", "importance": "HIGH"}],
+            },
+        },
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["slice"] == "BUILD-14_CONSTRAINT_AWARE_MULTI_CITY_PLANNING"
+    assert payload["planning"]["slice"] == "BUILD-11_MULTI_CITY_PLANNING"
+    assert payload["evaluated_options"]
+
+

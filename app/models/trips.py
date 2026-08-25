@@ -14,6 +14,26 @@ TripPlanningStatus = Literal["COMPLETE", "PARTIAL_SUCCESS", "EMPTY"]
 TripFitLabel = Literal["VALUE", "BALANCED", "COMFORT"]
 ScenarioPriority = Literal["LOWEST_COST", "BALANCED", "COMFORT"]
 MultiCityPriority = Literal["LOWEST_COST", "BALANCED", "COMFORT", "BEST_VALUE"]
+PreferenceImportance = Literal["LOW", "MEDIUM", "HIGH"]
+PreferencePriority = Literal["LOWEST_COST", "BALANCED", "COMFORT", "BEST_VALUE"]
+SoftPreferenceId = Literal[
+    "LOWER_TOTAL_COST",
+    "FEWER_STOPS",
+    "SHORTER_FLIGHT",
+    "LOWER_HOTEL_COST",
+    "HIGHER_HOTEL_RATING",
+    "BETTER_LOCATION",
+    "BEST_VALUE",
+    "COMFORT",
+    "BALANCED_TRIP",
+]
+AvoidPreferenceId = Literal[
+    "AVOID_STOPS",
+    "AVOID_LONG_FLIGHTS",
+    "AVOID_EXPENSIVE_HOTELS",
+    "AVOID_LOW_RATED_HOTELS",
+    "AVOID_OVERNIGHT_FLIGHTS",
+]
 
 
 class TripPlanningRequest(BaseModel):
@@ -264,6 +284,150 @@ class MultiCityPlanningResponse(BaseModel):
     source: MultiCityPlanningSourceMetadata
     domain_outcomes: list[MultiCityDomainOutcome]
     can_generate_complete_journeys: bool
+    warnings: list[str] = Field(default_factory=list)
+
+
+class TripHardConstraints(BaseModel):
+    maximum_budget_inr: float | None = Field(default=None, gt=0)
+    maximum_flight_stops: int | None = Field(default=None, ge=0, le=3)
+    maximum_hotel_nightly_price: float | None = Field(default=None, gt=0)
+    minimum_hotel_rating: float | None = Field(default=None, ge=1, le=5)
+    maximum_flight_duration_minutes: int | None = Field(default=None, gt=0)
+    maximum_rooms: int | None = Field(default=None, ge=1, le=4)
+
+
+class SoftPreferenceRule(BaseModel):
+    preference_id: SoftPreferenceId
+    importance: PreferenceImportance = "MEDIUM"
+
+
+class AvoidPreferenceRule(BaseModel):
+    preference_id: AvoidPreferenceId
+    importance: PreferenceImportance = "MEDIUM"
+
+
+class TravelPreferenceProfile(BaseModel):
+    priority: PreferencePriority | None = None
+    hard_constraints: TripHardConstraints = Field(default_factory=TripHardConstraints)
+    soft_preferences: list[SoftPreferenceRule] = Field(default_factory=list, max_length=8)
+    avoid_preferences: list[AvoidPreferenceRule] = Field(default_factory=list, max_length=6)
+
+    @field_validator("soft_preferences")
+    @classmethod
+    def unique_soft_preferences(
+        cls, value: list[SoftPreferenceRule]
+    ) -> list[SoftPreferenceRule]:
+        ids = [item.preference_id for item in value]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Soft preferences must be unique.")
+        return value
+
+    @field_validator("avoid_preferences")
+    @classmethod
+    def unique_avoid_preferences(
+        cls, value: list[AvoidPreferenceRule]
+    ) -> list[AvoidPreferenceRule]:
+        ids = [item.preference_id for item in value]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Avoid preferences must be unique.")
+        return value
+
+
+class HardConstraintResult(BaseModel):
+    constraint_id: str
+    label: str
+    satisfied: bool
+    actual_value: str
+    requested_value: str
+    explanation: str
+
+
+class PreferenceMatchResult(BaseModel):
+    preference_id: str
+    label: str
+    status: Literal["MATCHED", "PARTIAL", "NOT_MATCHED", "UNAVAILABLE"]
+    contribution: float
+    explanation: str
+
+
+class AvoidPenaltyResult(BaseModel):
+    preference_id: str
+    label: str
+    penalty: float
+    explanation: str
+
+
+class ConstraintAwareDecisionFit(BaseModel):
+    score: int
+    label: TripFitLabel
+    eligible: bool
+    match_summary: str
+    matched_preferences: list[str] = Field(default_factory=list)
+    missed_preferences: list[str] = Field(default_factory=list)
+    unavailable_preferences: list[str] = Field(default_factory=list)
+    tradeoffs: list[str] = Field(default_factory=list)
+    ranking_reasons: list[str] = Field(default_factory=list)
+    hard_constraints: list[HardConstraintResult] = Field(default_factory=list)
+    preference_matches: list[PreferenceMatchResult] = Field(default_factory=list)
+    avoid_penalties: list[AvoidPenaltyResult] = Field(default_factory=list)
+    tie_break_reason: str | None = None
+
+
+class ConstraintAwareSummary(BaseModel):
+    total_candidates: int
+    eligible_candidates: int
+    filtered_out_candidates: int
+    planning_status: TripPlanningStatus
+    message: str
+    elimination_reasons: list[str] = Field(default_factory=list)
+    relaxation_hints: list[str] = Field(default_factory=list)
+
+
+class ConstraintAwareTripPlanningRequest(BaseModel):
+    trip_request: TripPlanningRequest
+    preferences: TravelPreferenceProfile = Field(default_factory=TravelPreferenceProfile)
+
+
+class ConstraintAwareTripOptionResult(BaseModel):
+    trip_option_id: str
+    ranking_position: int
+    decision_fit: ConstraintAwareDecisionFit
+
+
+class ConstraintAwareTripPlanningResponse(BaseModel):
+    slice: Literal["BUILD-14_CONSTRAINT_AWARE_TRIP_PLANNING"] = (
+        "BUILD-14_CONSTRAINT_AWARE_TRIP_PLANNING"
+    )
+    request: TripPlanningRequest
+    preferences: TravelPreferenceProfile
+    planning: TripPlanningResponse
+    ranked_option_ids: list[str] = Field(default_factory=list)
+    evaluated_options: list[ConstraintAwareTripOptionResult] = Field(default_factory=list)
+    summary: ConstraintAwareSummary
+    warnings: list[str] = Field(default_factory=list)
+
+
+class ConstraintAwareMultiCityPlanningRequest(BaseModel):
+    trip_request: MultiCityTripRequest
+    preferences: TravelPreferenceProfile = Field(default_factory=TravelPreferenceProfile)
+
+
+class ConstraintAwareMultiCityOptionResult(BaseModel):
+    multi_city_option_id: str
+    ranking_position: int
+    decision_fit: ConstraintAwareDecisionFit
+
+
+class ConstraintAwareMultiCityPlanningResponse(BaseModel):
+    slice: Literal["BUILD-14_CONSTRAINT_AWARE_MULTI_CITY_PLANNING"] = (
+        "BUILD-14_CONSTRAINT_AWARE_MULTI_CITY_PLANNING"
+    )
+    request: MultiCityTripRequest
+    preferences: TravelPreferenceProfile
+    planning: MultiCityPlanningResponse
+    ranked_option_ids: list[str] = Field(default_factory=list)
+    evaluated_options: list[ConstraintAwareMultiCityOptionResult] = Field(default_factory=list)
+    summary: ConstraintAwareSummary
     warnings: list[str] = Field(default_factory=list)
 
 

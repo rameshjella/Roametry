@@ -130,6 +130,18 @@ App-level Decision Workspace hub
 -> explicit mixed-type comparison block with same-type compare continuity
 -> planner-specific restore routing with deterministic recalculation
 
+## BUILD-14 Constraint-Aware Trip Intelligence Realization
+BUILD-14 adds deterministic preference evaluation without changing provider boundaries:
+
+React planners (single-trip + multi-city)
+-> preference-aware API clients
+-> `POST /api/v1/trips/plan-with-preferences` or `POST /api/v1/trips/multi-city/plan-with-preferences`
+-> `ConstraintAwarePlanningService`
+-> existing `TripPlanningService` / `MultiCityPlanningService`
+-> canonical trip options
+-> deterministic constraint evaluation + scoring + ranking metadata
+-> explainable result cards + workspace persistence of preference intent
+
 ## Chosen Style
 Roametry remains a modular monolith with strict boundaries:
 
@@ -155,8 +167,10 @@ Frontend UI (React)
 - `POST /api/v1/flights/search`
 - `POST /api/v1/hotels/search`
 - `POST /api/v1/trips/plan`
+- `POST /api/v1/trips/plan-with-preferences`
 - `POST /api/v1/trips/scenario`
 - `POST /api/v1/trips/multi-city/plan`
+- `POST /api/v1/trips/multi-city/plan-with-preferences`
 
 ## BUILD-06 Data and Determinism Notes
 - Trip input is normalized once, then mapped to domain requests.
@@ -205,6 +219,13 @@ Frontend UI (React)
 - Mixed-type comparison is blocked with explicit guidance; no conversion/fabricated cross-type metrics are introduced.
 - Single-trip and multi-city restore both reconcile stale selected option ids safely after canonical recalculation.
 - Schema version remains `2`; migration/sanitization behavior is preserved.
+
+## BUILD-14 Data and Determinism Notes
+- Preference profiles are typed and explicit: hard constraints, soft preferences, avoid preferences, priority.
+- Constraint-aware ranking is deterministic and bounded; no random ordering or hidden weighting.
+- Missing/partial evaluability is represented explicitly in structured preference-match metadata.
+- Hard-constraint elimination never auto-relaxes user constraints; relaxation hints are advisory only.
+- Preference-aware restore recalculates on current planner results; stale scores are not replayed.
 
 ## Data Strategy
 - Free-provider-first by default.

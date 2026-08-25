@@ -110,6 +110,59 @@ describe("scenarioValidation", () => {
     expect(sanitized[0].journey_kind).toBe("MULTI_CITY");
   });
 
+  it("keeps optional preference profile when valid", () => {
+    const sanitized = sanitizeSavedScenarios([
+      {
+        id: "pref-1",
+        schema_version: 2,
+        name: "Goa constrained",
+        journey_kind: "SINGLE_TRIP",
+        base_request: {
+          origin: "HYD",
+          destination: "GOI",
+          departure_date: "2026-12-10",
+          return_date: "2026-12-13",
+          travelers: 2,
+          rooms: 1,
+          trip_type: "ROUND_TRIP",
+        },
+        scenario: {
+          travelers: null,
+          rooms: null,
+          budget_limit: null,
+          priority: "BALANCED",
+        },
+        selected_option_ids: [],
+        snapshot: {
+          best_trip_option_id: null,
+          estimated_trip_total: null,
+          flight_total: null,
+          hotel_total: null,
+          fit_label: null,
+          currency: "INR",
+        },
+        preferences: {
+          priority: "COMFORT",
+          hard_constraints: {
+            maximum_budget_inr: 50000,
+            maximum_flight_stops: 1,
+            maximum_hotel_nightly_price: null,
+            minimum_hotel_rating: null,
+            maximum_flight_duration_minutes: null,
+            maximum_rooms: null,
+          },
+          soft_preferences: [{ preference_id: "FEWER_STOPS", importance: "HIGH" }],
+          avoid_preferences: [{ preference_id: "AVOID_STOPS", importance: "MEDIUM" }],
+        },
+        created_at: "2026-08-25T10:00:00Z",
+        updated_at: "2026-08-25T10:00:00Z",
+      },
+    ]);
+
+    expect(sanitized).toHaveLength(1);
+    expect(sanitized[0].preferences?.priority).toBe("COMFORT");
+  });
+
   it("drops malformed records safely", () => {
     const sanitized = sanitizeSavedScenarios([
       { bad: true },

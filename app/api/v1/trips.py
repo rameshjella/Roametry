@@ -5,10 +5,15 @@ from fastapi import APIRouter, HTTPException, Response, status
 from app.application.flight_search_service import FlightSearchService
 from app.application.hotel_search_service import HotelSearchService
 from app.application.multi_city_planning_service import MultiCityPlanningService
+from app.application.trip_preference_service import ConstraintAwarePlanningService
 from app.application.trip_planning_service import TripPlanningService
 from app.application.trip_scenario_service import TripScenarioService
 from app.config import load_settings
 from app.models.trips import (
+    ConstraintAwareMultiCityPlanningRequest,
+    ConstraintAwareMultiCityPlanningResponse,
+    ConstraintAwareTripPlanningRequest,
+    ConstraintAwareTripPlanningResponse,
     MultiCityPlanningExecutionError,
     MultiCityPlanningResponse,
     MultiCityPlanningValidationError,
@@ -24,6 +29,79 @@ from app.models.trips import (
 from app.providers.provider_registry import build_flight_provider, build_hotel_provider
 
 router = APIRouter(prefix="/api/v1/trips", tags=["trips"])
+
+
+@router.post("/plan-with-preferences", response_model=ConstraintAwareTripPlanningResponse)
+def plan_trip_with_preferences(
+    payload: ConstraintAwareTripPlanningRequest,
+    response: Response,
+) -> ConstraintAwareTripPlanningResponse:
+    service = _build_constraint_aware_planning_service()
+
+    try:
+        result = service.plan_trip_with_preferences(payload.trip_request, payload.preferences)
+    except TripPlanningValidationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={
+                "type": "VALIDATION_ERROR",
+                "message": "Trip planning validation failed.",
+                "details": exc.details,
+            },
+        ) from exc
+    except TripPlanningExecutionError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail={
+                "type": "PROVIDER_ERROR",
+                "message": str(exc),
+                "details": [],
+            },
+        ) from exc
+
+    if result.planning.planning_status == "PARTIAL_SUCCESS":
+        response.status_code = status.HTTP_207_MULTI_STATUS
+
+    return result
+
+
+@router.post(
+    "/multi-city/plan-with-preferences",
+    response_model=ConstraintAwareMultiCityPlanningResponse,
+)
+def plan_multi_city_trip_with_preferences(
+    payload: ConstraintAwareMultiCityPlanningRequest,
+    response: Response,
+) -> ConstraintAwareMultiCityPlanningResponse:
+    service = _build_constraint_aware_planning_service()
+
+    try:
+        result = service.plan_multi_city_with_preferences(
+            payload.trip_request, payload.preferences
+        )
+    except MultiCityPlanningValidationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={
+                "type": "VALIDATION_ERROR",
+                "message": "Multi-city planning validation failed.",
+                "details": exc.details,
+            },
+        ) from exc
+    except MultiCityPlanningExecutionError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail={
+                "type": "PROVIDER_ERROR",
+                "message": str(exc),
+                "details": [],
+            },
+        ) from exc
+
+    if result.planning.planning_status == "PARTIAL_SUCCESS":
+        response.status_code = status.HTTP_207_MULTI_STATUS
+
+    return result
 
 
 @router.post("/multi-city/plan", response_model=MultiCityPlanningResponse)
@@ -144,5 +222,11 @@ def _build_multi_city_planning_service() -> MultiCityPlanningService:
     flight_service = FlightSearchService(build_flight_provider(settings))
     hotel_service = HotelSearchService(build_hotel_provider(settings))
     return MultiCityPlanningService(flight_service, hotel_service)
+
+
+def _build_constraint_aware_planning_service() -> ConstraintAwarePlanningService:
+    trip_service = _build_trip_planning_service()
+    multi_city_service = _build_multi_city_planning_service()
+    return ConstraintAwarePlanningService(trip_service, multi_city_service)
 
 

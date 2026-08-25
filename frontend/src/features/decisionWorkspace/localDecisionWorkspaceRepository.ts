@@ -53,6 +53,7 @@ export class LocalDecisionWorkspaceRepository
       scenario: validated.scenario,
       selected_option_ids: validated.selected_option_ids,
       snapshot: validated.snapshot,
+      ...(validated.preferences ? { preferences: validated.preferences } : {}),
       created_at: now,
       updated_at: now,
     };
@@ -97,6 +98,7 @@ export class LocalDecisionWorkspaceRepository
       ...(input.scenario ? { scenario: input.scenario } : {}),
       ...(input.selected_option_ids ? { selected_option_ids: input.selected_option_ids } : {}),
       ...(input.snapshot ? { snapshot: input.snapshot } : {}),
+      ...(input.preferences ? { preferences: input.preferences } : {}),
       name: nextName,
       schema_version: DECISION_WORKSPACE_SCHEMA_VERSION,
       updated_at: new Date().toISOString(),

@@ -1,5 +1,9 @@
 import { postJson } from "./apiClient";
 import type {
+  ConstraintAwareMultiCityPlanningRequest,
+  ConstraintAwareMultiCityPlanningResponse,
+  ConstraintAwareTripPlanningRequest,
+  ConstraintAwareTripPlanningResponse,
   MultiCityPlanningResponse,
   MultiCityTripRequest,
   TripPlanningRequest,
@@ -33,5 +37,23 @@ export async function planMultiCityJourney(
     "/api/v1/trips/multi-city/plan",
     payload
   );
+}
+
+export async function planTripWithPreferences(
+  payload: ConstraintAwareTripPlanningRequest
+): Promise<ConstraintAwareTripPlanningResponse> {
+  return postJson<ConstraintAwareTripPlanningRequest, ConstraintAwareTripPlanningResponse>(
+    "/api/v1/trips/plan-with-preferences",
+    payload
+  );
+}
+
+export async function planMultiCityJourneyWithPreferences(
+  payload: ConstraintAwareMultiCityPlanningRequest
+): Promise<ConstraintAwareMultiCityPlanningResponse> {
+  return postJson<
+    ConstraintAwareMultiCityPlanningRequest,
+    ConstraintAwareMultiCityPlanningResponse
+  >("/api/v1/trips/multi-city/plan-with-preferences", payload);
 }
 

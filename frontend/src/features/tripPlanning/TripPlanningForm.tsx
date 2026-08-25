@@ -1,17 +1,29 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import { ApiClientError, ValidationApiError } from "../../services/apiClient";
-import { evaluateTripScenario, planTrip } from "../../services/tripPlanningApi";
+import {
+  evaluateTripScenario,
+  planTrip,
+  planTripWithPreferences,
+} from "../../services/tripPlanningApi";
 import type { ValidationMessage } from "../../types/planning";
 import type {
   ScenarioPriority,
+  ConstraintAwareDecisionFit,
+  ConstraintAwareTripPlanningResponse,
   TripOption,
   TripPlanningRequest,
   TripPlanningResponse,
   TripScenarioAdjustments,
   TripScenarioRequest,
   TripScenarioResponse,
+  TravelPreferenceProfile,
 } from "../../types/trips";
+import { TripPreferencePanel } from "../tripPreferences/TripPreferencePanel";
+import {
+  DEFAULT_PREFERENCES,
+  hasActivePreferences,
+} from "../tripPreferences/preferenceProfile";
 import { SaveScenarioDialog } from "../decisionWorkspace/SaveScenarioDialog";
 import { LocalDecisionWorkspaceRepository } from "../decisionWorkspace/localDecisionWorkspaceRepository";
 import { type DecisionWorkspaceRepository } from "../decisionWorkspace/scenarioRepository";
@@ -97,6 +109,9 @@ export function TripPlanningForm({
   const [selectedOptionIds, setSelectedOptionIds] = useState<string[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
   const [selectionMessage, setSelectionMessage] = useState("");
+  const [preferences, setPreferences] = useState<TravelPreferenceProfile>(DEFAULT_PREFERENCES);
+  const [preferenceResult, setPreferenceResult] =
+    useState<ConstraintAwareTripPlanningResponse | null>(null);
 
   const [scenarioForm, setScenarioForm] = useState<ScenarioFormState>(initialScenarioState);
   const [scenarioStatus, setScenarioStatus] = useState<ScenarioUiStatus>("IDLE");
@@ -173,6 +188,7 @@ export function TripPlanningForm({
     setActiveSavedScenarioId(null);
     setActiveSavedScenarioName("");
     setRestoredFingerprint("");
+    setPreferenceResult(null);
 
     const payload: TripPlanningRequest = {
       origin: form.origin,
@@ -185,13 +201,32 @@ export function TripPlanningForm({
     };
 
     try {
-      const result = await planTrip(payload);
-      setResponse(result);
+      const preferencePayload = {
+        trip_request: payload,
+        preferences,
+      };
+
+      const hasPreferences = hasActivePreferences(preferences);
+      const result = hasPreferences
+        ? await planTripWithPreferences(preferencePayload)
+        : null;
+
+      const planningResult = result ? result.planning : await planTrip(payload);
+      setPreferenceResult(result);
+      const rankedOptions = reorderTripOptions(
+        planningResult,
+        result?.ranked_option_ids ?? []
+      );
+      const mergedPlanning = {
+        ...planningResult,
+        trip_options: rankedOptions,
+      };
+      setResponse(mergedPlanning);
       setLastPlanRequest(payload);
 
-      if (result.planning_status === "PARTIAL_SUCCESS") {
+      if (planningResult.planning_status === "PARTIAL_SUCCESS") {
         setStatus("PARTIAL_SUCCESS");
-      } else if (result.trip_options.length === 0) {
+      } else if (planningResult.trip_options.length === 0) {
         setStatus("EMPTY");
       } else {
         setStatus("SUCCESS");
@@ -229,8 +264,13 @@ export function TripPlanningForm({
     if (!lastPlanRequest) {
       return "";
     }
-    return buildContextFingerprint(lastPlanRequest, currentAdjustments, selectedOptionIds);
-  }, [lastPlanRequest, currentAdjustments, selectedOptionIds]);
+    return buildContextFingerprint(
+      lastPlanRequest,
+      currentAdjustments,
+      selectedOptionIds,
+      preferences
+    );
+  }, [lastPlanRequest, currentAdjustments, preferences, selectedOptionIds]);
 
   useEffect(() => {
     const modified =
@@ -259,6 +299,11 @@ export function TripPlanningForm({
       .map((id) => lookup.get(id))
       .filter((item): item is TripOption => Boolean(item));
   }, [response, selectedOptionIds]);
+
+  const evaluationMap = useMemo(() => {
+    const entries = preferenceResult?.evaluated_options ?? [];
+    return new Map(entries.map((item) => [item.trip_option_id, item.decision_fit]));
+  }, [preferenceResult]);
 
   const onToggleSelection = (optionId: string) => {
     setSelectionMessage("");
@@ -354,6 +399,7 @@ export function TripPlanningForm({
       scenario: currentAdjustments,
       selected_option_ids: selectedOptionIds,
       snapshot: buildScenarioSnapshot(currentResult),
+      preferences,
     };
 
     try {
@@ -370,7 +416,8 @@ export function TripPlanningForm({
       const fingerprint = buildContextFingerprint(
         stored.base_request,
         stored.scenario,
-        stored.selected_option_ids
+        stored.selected_option_ids,
+        stored.preferences ?? DEFAULT_PREFERENCES
       );
       setRestoredFingerprint(fingerprint);
       setWorkspaceMessage(
@@ -422,9 +469,28 @@ export function TripPlanningForm({
         priority: scenario.scenario.priority,
       });
       setSelectedOptionIds(scenario.selected_option_ids);
+      setPreferences(scenario.preferences ?? DEFAULT_PREFERENCES);
       setLastPlanRequest(scenario.base_request);
 
-      const planResult = await planTrip(scenario.base_request);
+      const hasPreferences = hasActivePreferences(
+        scenario.preferences ?? DEFAULT_PREFERENCES
+      );
+      const preferencePlanning = hasPreferences
+        ? await planTripWithPreferences({
+            trip_request: scenario.base_request,
+            preferences: scenario.preferences ?? DEFAULT_PREFERENCES,
+          })
+        : null;
+      const planResult = preferencePlanning
+        ? {
+            ...preferencePlanning.planning,
+            trip_options: reorderTripOptions(
+              preferencePlanning.planning,
+              preferencePlanning.ranked_option_ids
+            ),
+          }
+        : await planTrip(scenario.base_request);
+      setPreferenceResult(preferencePlanning);
       setResponse(planResult);
       setScenarioResult(null);
       setScenarioStatus("IDLE");
@@ -485,7 +551,8 @@ export function TripPlanningForm({
       const fingerprint = buildContextFingerprint(
         scenario.base_request,
         scenario.scenario,
-        restoredSelectedIds
+        restoredSelectedIds,
+        scenario.preferences ?? DEFAULT_PREFERENCES
       );
       setRestoredFingerprint(fingerprint);
       setActiveSavedScenarioId(scenario.id);
@@ -1093,12 +1160,32 @@ function buildScenarioSnapshot(
 function buildContextFingerprint(
   request: TripPlanningRequest,
   scenario: TripScenarioAdjustments,
-  selectedOptionIds: string[]
+  selectedOptionIds: string[],
+  preferences: TravelPreferenceProfile
 ): string {
   return JSON.stringify({
     request,
     scenario,
     selectedOptionIds: [...selectedOptionIds].sort(),
+    preferences,
   });
+}
+
+function reorderTripOptions(
+  response: TripPlanningResponse,
+  rankedOptionIds: string[]
+): TripOption[] {
+  if (rankedOptionIds.length === 0) {
+    return response.trip_options;
+  }
+
+  const lookup = new Map(response.trip_options.map((item) => [item.trip_option_id, item]));
+  const ranked = rankedOptionIds
+    .map((id) => lookup.get(id))
+    .filter((item): item is TripOption => Boolean(item));
+  const missing = response.trip_options.filter(
+    (item) => !rankedOptionIds.includes(item.trip_option_id)
+  );
+  return [...ranked, ...missing];
 }
 

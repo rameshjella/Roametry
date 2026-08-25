@@ -18,6 +18,51 @@ export type MultiCityPriority =
   | "COMFORT"
   | "BEST_VALUE";
 
+export type PreferenceImportance = "LOW" | "MEDIUM" | "HIGH";
+export type PreferencePriority = "LOWEST_COST" | "BALANCED" | "COMFORT" | "BEST_VALUE";
+export type SoftPreferenceId =
+  | "LOWER_TOTAL_COST"
+  | "FEWER_STOPS"
+  | "SHORTER_FLIGHT"
+  | "LOWER_HOTEL_COST"
+  | "HIGHER_HOTEL_RATING"
+  | "BETTER_LOCATION"
+  | "BEST_VALUE"
+  | "COMFORT"
+  | "BALANCED_TRIP";
+export type AvoidPreferenceId =
+  | "AVOID_STOPS"
+  | "AVOID_LONG_FLIGHTS"
+  | "AVOID_EXPENSIVE_HOTELS"
+  | "AVOID_LOW_RATED_HOTELS"
+  | "AVOID_OVERNIGHT_FLIGHTS";
+
+export type TripHardConstraints = {
+  maximum_budget_inr: number | null;
+  maximum_flight_stops: number | null;
+  maximum_hotel_nightly_price: number | null;
+  minimum_hotel_rating: number | null;
+  maximum_flight_duration_minutes: number | null;
+  maximum_rooms: number | null;
+};
+
+export type SoftPreferenceRule = {
+  preference_id: SoftPreferenceId;
+  importance: PreferenceImportance;
+};
+
+export type AvoidPreferenceRule = {
+  preference_id: AvoidPreferenceId;
+  importance: PreferenceImportance;
+};
+
+export type TravelPreferenceProfile = {
+  priority: PreferencePriority | null;
+  hard_constraints: TripHardConstraints;
+  soft_preferences: SoftPreferenceRule[];
+  avoid_preferences: AvoidPreferenceRule[];
+};
+
 export type TripScenarioAdjustments = {
   travelers: number | null;
   rooms: number | null;
@@ -255,6 +300,96 @@ export type TripScenarioResponse = {
     lowest_hotel_cost_option_id: string | null;
     comfort_option_id: string | null;
   };
+  warnings: string[];
+};
+
+export type HardConstraintResult = {
+  constraint_id: string;
+  label: string;
+  satisfied: boolean;
+  actual_value: string;
+  requested_value: string;
+  explanation: string;
+};
+
+export type PreferenceMatchResult = {
+  preference_id: string;
+  label: string;
+  status: "MATCHED" | "PARTIAL" | "NOT_MATCHED" | "UNAVAILABLE";
+  contribution: number;
+  explanation: string;
+};
+
+export type AvoidPenaltyResult = {
+  preference_id: string;
+  label: string;
+  penalty: number;
+  explanation: string;
+};
+
+export type ConstraintAwareDecisionFit = {
+  score: number;
+  label: "VALUE" | "BALANCED" | "COMFORT";
+  eligible: boolean;
+  match_summary: string;
+  matched_preferences: string[];
+  missed_preferences: string[];
+  unavailable_preferences: string[];
+  tradeoffs: string[];
+  ranking_reasons: string[];
+  hard_constraints: HardConstraintResult[];
+  preference_matches: PreferenceMatchResult[];
+  avoid_penalties: AvoidPenaltyResult[];
+  tie_break_reason: string | null;
+};
+
+export type ConstraintAwareSummary = {
+  total_candidates: number;
+  eligible_candidates: number;
+  filtered_out_candidates: number;
+  planning_status: "COMPLETE" | "PARTIAL_SUCCESS" | "EMPTY";
+  message: string;
+  elimination_reasons: string[];
+  relaxation_hints: string[];
+};
+
+export type ConstraintAwareTripPlanningRequest = {
+  trip_request: TripPlanningRequest;
+  preferences: TravelPreferenceProfile;
+};
+
+export type ConstraintAwareTripPlanningResponse = {
+  slice: "BUILD-14_CONSTRAINT_AWARE_TRIP_PLANNING";
+  request: TripPlanningRequest;
+  preferences: TravelPreferenceProfile;
+  planning: TripPlanningResponse;
+  ranked_option_ids: string[];
+  evaluated_options: Array<{
+    trip_option_id: string;
+    ranking_position: number;
+    decision_fit: ConstraintAwareDecisionFit;
+  }>;
+  summary: ConstraintAwareSummary;
+  warnings: string[];
+};
+
+export type ConstraintAwareMultiCityPlanningRequest = {
+  trip_request: MultiCityTripRequest;
+  preferences: TravelPreferenceProfile;
+};
+
+export type ConstraintAwareMultiCityPlanningResponse = {
+  slice: "BUILD-14_CONSTRAINT_AWARE_MULTI_CITY_PLANNING";
+  request: MultiCityTripRequest;
+  preferences: TravelPreferenceProfile;
+  planning: MultiCityPlanningResponse;
+  ranked_option_ids: string[];
+  evaluated_options: Array<{
+    multi_city_option_id: string;
+    ranking_position: number;
+    decision_fit: ConstraintAwareDecisionFit;
+  }>;
+  summary: ConstraintAwareSummary;
   warnings: string[];
 };
 

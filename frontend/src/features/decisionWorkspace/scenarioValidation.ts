@@ -1,5 +1,6 @@
 import type {
   MultiCityTripRequest,
+  TravelPreferenceProfile,
   TripPlanningRequest,
 } from "../../types/trips";
 import {
@@ -155,6 +156,83 @@ export function isScenarioSnapshot(value: unknown): value is SavedScenarioSnapsh
   );
 }
 
+function isTravelPreferenceProfile(value: unknown): value is TravelPreferenceProfile {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+  const candidate = value as Record<string, unknown>;
+  const hard = candidate.hard_constraints as Record<string, unknown> | undefined;
+  if (!hard || typeof hard !== "object") {
+    return false;
+  }
+
+  const numberOrNull = (item: unknown): boolean => item === null || typeof item === "number";
+  if (
+    !numberOrNull(hard.maximum_budget_inr) ||
+    !numberOrNull(hard.maximum_flight_stops) ||
+    !numberOrNull(hard.maximum_hotel_nightly_price) ||
+    !numberOrNull(hard.minimum_hotel_rating) ||
+    !numberOrNull(hard.maximum_flight_duration_minutes) ||
+    !numberOrNull(hard.maximum_rooms)
+  ) {
+    return false;
+  }
+
+  if (
+    !(candidate.priority === null ||
+      candidate.priority === undefined ||
+      candidate.priority === "LOWEST_COST" ||
+      candidate.priority === "BALANCED" ||
+      candidate.priority === "COMFORT" ||
+      candidate.priority === "BEST_VALUE")
+  ) {
+    return false;
+  }
+
+  if (!Array.isArray(candidate.soft_preferences) || !Array.isArray(candidate.avoid_preferences)) {
+    return false;
+  }
+
+  const validImportance = (item: unknown) => item === "LOW" || item === "MEDIUM" || item === "HIGH";
+  const validSoft = new Set([
+    "LOWER_TOTAL_COST",
+    "FEWER_STOPS",
+    "SHORTER_FLIGHT",
+    "LOWER_HOTEL_COST",
+    "HIGHER_HOTEL_RATING",
+    "BETTER_LOCATION",
+    "BEST_VALUE",
+    "COMFORT",
+    "BALANCED_TRIP",
+  ]);
+  const validAvoid = new Set([
+    "AVOID_STOPS",
+    "AVOID_LONG_FLIGHTS",
+    "AVOID_EXPENSIVE_HOTELS",
+    "AVOID_LOW_RATED_HOTELS",
+    "AVOID_OVERNIGHT_FLIGHTS",
+  ]);
+
+  const softValid = candidate.soft_preferences.every((item) => {
+    if (!item || typeof item !== "object") {
+      return false;
+    }
+    const row = item as Record<string, unknown>;
+    return validSoft.has(String(row.preference_id)) && validImportance(row.importance);
+  });
+  if (!softValid) {
+    return false;
+  }
+
+  return candidate.avoid_preferences.every((item) => {
+    if (!item || typeof item !== "object") {
+      return false;
+    }
+    const row = item as Record<string, unknown>;
+    return validAvoid.has(String(row.preference_id)) && validImportance(row.importance);
+  });
+}
+
 type LegacySavedScenarioDefinition = Omit<SavedScenarioBase, "schema_version"> & {
   schema_version: number;
   base_request: TripPlanningRequest;
@@ -192,6 +270,7 @@ function isSavedScenarioV2(value: unknown): value is SavedScenarioDefinition {
     Array.isArray(candidate.selected_option_ids) &&
     candidate.selected_option_ids.every((item) => typeof item === "string") &&
     isScenarioSnapshot(candidate.snapshot) &&
+    (candidate.preferences === undefined || isTravelPreferenceProfile(candidate.preferences)) &&
     typeof candidate.created_at === "string" &&
     typeof candidate.updated_at === "string";
 
@@ -269,6 +348,10 @@ export function validateScenarioInput(input: SaveScenarioInput): SaveScenarioInp
     throw new ScenarioValidationError("Saved scenario snapshot is invalid.");
   }
 
+  if (input.preferences !== undefined && !isTravelPreferenceProfile(input.preferences)) {
+    throw new ScenarioValidationError("Saved scenario preferences are invalid.");
+  }
+
   if (input.selected_option_ids.length > 3) {
     throw new ScenarioValidationError("You can save up to 3 selected option ids.");
   }
@@ -328,6 +411,7 @@ export function sanitizeSavedScenarios(
       ...migrated,
       name,
       selected_option_ids: [...new Set(migrated.selected_option_ids)].slice(0, 3),
+      ...(migrated.preferences ? { preferences: migrated.preferences } : {}),
     });
   }
 

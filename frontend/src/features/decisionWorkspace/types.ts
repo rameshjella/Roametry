@@ -1,6 +1,7 @@
 import type {
   MultiCityTripRequest,
   TripPlanningRequest,
+  TravelPreferenceProfile,
 } from "../../types/trips";
 
 export const DECISION_WORKSPACE_SCHEMA_VERSION = 2;
@@ -53,6 +54,7 @@ export type SavedScenarioBase = {
   scenario: DecisionScenarioAdjustments;
   selected_option_ids: string[];
   snapshot: SavedScenarioSnapshot;
+  preferences?: TravelPreferenceProfile;
   created_at: string;
   updated_at: string;
 };
@@ -64,6 +66,7 @@ export type SaveScenarioInputBase = {
   scenario: DecisionScenarioAdjustments;
   selected_option_ids: string[];
   snapshot: SavedScenarioSnapshot;
+  preferences?: TravelPreferenceProfile;
 };
 
 export type SaveScenarioInput = SaveScenarioInputBase & SavedScenarioRequestEnvelope;
@@ -75,6 +78,7 @@ export type UpdateScenarioInput = {
   scenario?: DecisionScenarioAdjustments;
   selected_option_ids?: string[];
   snapshot?: SavedScenarioSnapshot;
+  preferences?: TravelPreferenceProfile;
 };
 
 export type SavedScenarioComparisonSignal = {

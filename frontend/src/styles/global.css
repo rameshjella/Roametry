@@ -518,6 +518,49 @@ button:focus-visible {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.preferences-panel {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  background: #fcfdff;
+}
+
+.preferences-panel legend {
+  font-weight: 700;
+  padding: 0 var(--space-2);
+}
+
+.preferences-grid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.preferences-block {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  display: grid;
+  gap: var(--space-2);
+  background: #fff;
+}
+
+.preferences-block h4 {
+  margin: 0;
+}
+
+.preference-checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 500;
+}
+
+.preference-checkbox input {
+  width: auto;
+  margin: 0;
+}
+
 @media (max-width: 720px) {
   .preview-form {
     grid-template-columns: 1fr;
@@ -582,6 +625,10 @@ button:focus-visible {
   }
 
   .journey-leg-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .preferences-grid {
     grid-template-columns: 1fr;
   }
 }
