@@ -133,12 +133,41 @@ Copy `frontend/.env.example` to `frontend/.env` if needed:
 - `VITE_API_BASE_URL` (default `http://127.0.0.1:8000`)
 
 ## Run Locally
-### Start backend
+### Start both backend and frontend with one command (recommended)
+Windows (PowerShell, same terminal window - no extra PowerShell windows opened):
+```powershell
+./start.ps1
+```
+
+Linux/macOS:
+```bash
+./start.sh
+```
+
+The startup script runs:
+- FastAPI at `http://127.0.0.1:8000`
+- React/Vite at `http://127.0.0.1:5173`
+
+Press `Ctrl+C` in the script terminal to stop both processes started by the script.
+
+Quick startup verification (starts both services, checks readiness, then exits):
+```powershell
+./start.ps1 -ProbeOnly
+```
+
+### Optional quick checks (in another terminal)
+```powershell
+Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8000/health | Select-Object -ExpandProperty Content
+Invoke-WebRequest -UseBasicParsing http://127.0.0.1:5173/ | Select-Object StatusCode
+```
+
+### Start manually (fallback)
+Start backend:
 ```powershell
 python -m uvicorn app.main:app --reload
 ```
 
-### Start frontend
+Start frontend:
 ```powershell
 Set-Location frontend
 npm run dev
