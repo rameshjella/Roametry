@@ -1,0 +1,86 @@
+import type { ConstraintRecoveryResponse } from "../../types/trips";
+
+type ConstraintRecoveryPanelProps = {
+  recovery: ConstraintRecoveryResponse;
+  onApplySuggestion: (suggestionId: string) => void;
+  onResetToOriginal: () => void;
+};
+
+export function ConstraintRecoveryPanel({
+  recovery,
+  onApplySuggestion,
+  onResetToOriginal,
+}: ConstraintRecoveryPanelProps) {
+  if (
+    recovery.recovery_status !== "RECOVERY_AVAILABLE" &&
+    recovery.recovery_status !== "NO_RECOVERY_FOUND"
+  ) {
+    return null;
+  }
+
+  return (
+    <section className="result-card" aria-labelledby="constraint-recovery-title">
+      <h3 id="constraint-recovery-title">
+        Your current requirements found no matching trips
+      </h3>
+      <p>
+        No options satisfy all of your must-have requirements. You can keep your
+        requirements unchanged or explore controlled trade-offs.
+      </p>
+
+      {recovery.recovery_status === "NO_RECOVERY_FOUND" ? (
+        <p className="status-note" role="status">
+          No controlled relaxation produced a valid option. Your original
+          requirements remain unchanged.
+        </p>
+      ) : null}
+
+      {recovery.suggestions.length > 0 ? (
+        <div className="recovery-grid" role="list" aria-label="Recovery suggestions">
+          {recovery.suggestions.map((suggestion) => (
+            <article key={suggestion.suggestion_id} className="recovery-card" role="listitem">
+              <p className="source-badge" aria-label="Recovery warning">
+                {suggestion.warning}
+              </p>
+              <h4>
+                {suggestion.original_value} {" -> "} {suggestion.proposed_value}
+              </h4>
+              <p>{suggestion.what_changed}</p>
+              <p className="status-note">{suggestion.why_it_helps}</p>
+              <p>
+                {suggestion.eligible_option_count} option(s) become eligible.
+                {" "}
+                Best total: {suggestion.estimated_total !== null ? `INR ${Math.round(suggestion.estimated_total).toLocaleString()}` : "N/A"}
+              </p>
+              <p>
+                Best fit: {suggestion.fit ?? "N/A"} | Score: {suggestion.score ?? "N/A"}
+              </p>
+              <p>Affected scope: {suggestion.affected_scope}</p>
+              {suggestion.tradeoffs.length > 0 ? (
+                <ul>
+                  {suggestion.tradeoffs.map((line) => (
+                    <li key={`${suggestion.suggestion_id}-${line}`}>{line}</li>
+                  ))}
+                </ul>
+              ) : null}
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => onApplySuggestion(suggestion.suggestion_id)}
+              >
+                Apply to planning
+              </button>
+            </article>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="trip-action-row">
+        <button type="button" className="secondary-button" onClick={onResetToOriginal}>
+          Reset to original requirements
+        </button>
+      </div>
+    </section>
+  );
+}
+

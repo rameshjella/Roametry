@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import { ApiClientError, ValidationApiError } from "../../services/apiClient";
+import { evaluateConstraintRecovery } from "../../services/tripRecoveryApi";
 import {
   planMultiCityJourney,
   planMultiCityJourneyWithPreferences,
@@ -9,6 +10,7 @@ import type { ValidationMessage } from "../../types/planning";
 import type {
   ConstraintAwareDecisionFit,
   ConstraintAwareMultiCityPlanningResponse,
+  ConstraintRecoveryResponse,
   MultiCityPlanningResponse,
   MultiCityPriority,
   MultiCityTripRequest,
@@ -28,6 +30,7 @@ import {
   DEFAULT_PREFERENCES,
   hasActivePreferences,
 } from "../tripPreferences/preferenceProfile";
+import { ConstraintRecoveryPanel } from "../tripRecovery/ConstraintRecoveryPanel";
 
 type UiStatus =
   | "IDLE"
@@ -100,6 +103,7 @@ export function MultiCityPlanningForm({
   const [preferences, setPreferences] = useState<TravelPreferenceProfile>(DEFAULT_PREFERENCES);
   const [preferenceResult, setPreferenceResult] =
     useState<ConstraintAwareMultiCityPlanningResponse | null>(null);
+  const [recoveryResult, setRecoveryResult] = useState<ConstraintRecoveryResponse | null>(null);
 
   const [workspaceMessage, setWorkspaceMessage] = useState("");
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
@@ -230,6 +234,7 @@ export function MultiCityPlanningForm({
     setActiveSavedScenarioName("");
     setRestoredFingerprint("");
     setPreferenceResult(null);
+    setRecoveryResult(null);
 
     const payload = currentRequest;
 
@@ -258,6 +263,21 @@ export function MultiCityPlanningForm({
         setStatus("EMPTY");
       } else {
         setStatus("SUCCESS");
+      }
+
+      if (
+        result &&
+        hasHardConstraints(preferences) &&
+        result.summary.eligible_candidates === 0
+      ) {
+        const recovery = await evaluateConstraintRecovery({
+          journey_kind: "MULTI_CITY",
+          base_request: null,
+          multi_city_request: payload,
+          preference_profile: preferences,
+          recovery_limit: 3,
+        });
+        setRecoveryResult(recovery);
       }
     } catch (error) {
       if (error instanceof ValidationApiError) {
@@ -445,6 +465,73 @@ export function MultiCityPlanningForm({
   const onDiscardChanges = () => {
     if (activeSavedScenarioId) {
       void onRestoreScenario(activeSavedScenarioId);
+    }
+  };
+
+  const onApplyRecoverySuggestion = async (suggestionId: string) => {
+    if (!recoveryResult || !lastPlanRequest) {
+      return;
+    }
+    const suggestion = recoveryResult.suggestions.find((item) => item.suggestion_id === suggestionId);
+    if (!suggestion) {
+      return;
+    }
+
+    const nextPreferences = suggestion.proposed_preferences;
+    setPreferences(nextPreferences);
+    setRecoveryResult(null);
+    setWorkspaceMessage("Applied relaxation to planning. Recalculating options...");
+    await runPreferencePlan(lastPlanRequest, nextPreferences);
+  };
+
+  const onResetRecoveryRequirements = async () => {
+    if (!recoveryResult || !lastPlanRequest) {
+      return;
+    }
+
+    const originalPreferences = recoveryResult.original_request.preference_profile;
+    setPreferences(originalPreferences);
+    setRecoveryResult(null);
+    setWorkspaceMessage("Reset to original requirements. Recalculating options...");
+    await runPreferencePlan(lastPlanRequest, originalPreferences);
+  };
+
+  const runPreferencePlan = async (
+    payload: MultiCityTripRequest,
+    profile: TravelPreferenceProfile
+  ) => {
+    try {
+      setStatus("LOADING");
+      setApiMessage("");
+      const hasPreferences = hasActivePreferences(profile);
+      const result = hasPreferences
+        ? await planMultiCityJourneyWithPreferences({
+            trip_request: payload,
+            preferences: profile,
+          })
+        : null;
+      setPreferenceResult(result);
+      const planningResult = result
+        ? {
+            ...result.planning,
+            trip_options: reorderMultiCityOptions(result.planning, result.ranked_option_ids),
+          }
+        : await planMultiCityJourney(payload);
+      setResponse(planningResult);
+      if (planningResult.planning_status === "PARTIAL_SUCCESS") {
+        setStatus("PARTIAL_SUCCESS");
+      } else if (planningResult.trip_options.length === 0) {
+        setStatus("EMPTY");
+      } else {
+        setStatus("SUCCESS");
+      }
+    } catch (error) {
+      setStatus("API_ERROR");
+      setApiMessage(
+        error instanceof ApiClientError
+          ? error.message
+          : "Unable to plan a multi-city journey right now."
+      );
     }
   };
 
@@ -751,6 +838,18 @@ export function MultiCityPlanningForm({
         </section>
       ) : null}
 
+      {recoveryResult ? (
+        <ConstraintRecoveryPanel
+          recovery={recoveryResult}
+          onApplySuggestion={(suggestionId) => {
+            void onApplyRecoverySuggestion(suggestionId);
+          }}
+          onResetToOriginal={() => {
+            void onResetRecoveryRequirements();
+          }}
+        />
+      ) : null}
+
       {status === "VALIDATION_ERROR" ? (
         <section className="status-error" role="alert">
           <h3>Please fix your journey details</h3>
@@ -968,5 +1067,17 @@ function reorderMultiCityOptions(
     (item) => !rankedOptionIds.includes(item.multi_city_option_id)
   );
   return [...ranked, ...remaining];
+}
+
+function hasHardConstraints(profile: TravelPreferenceProfile): boolean {
+  const hard = profile.hard_constraints;
+  return (
+    hard.maximum_budget_inr !== null ||
+    hard.maximum_flight_stops !== null ||
+    hard.maximum_hotel_nightly_price !== null ||
+    hard.minimum_hotel_rating !== null ||
+    hard.maximum_flight_duration_minutes !== null ||
+    hard.maximum_rooms !== null
+  );
 }
 

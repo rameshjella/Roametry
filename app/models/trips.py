@@ -3,7 +3,7 @@
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.models.flights import FlightOption, FlightSourceMetadata, SourceMode, TripType
 from app.models.hotels import HotelOption, HotelSourceMetadata
@@ -16,6 +16,7 @@ ScenarioPriority = Literal["LOWEST_COST", "BALANCED", "COMFORT"]
 MultiCityPriority = Literal["LOWEST_COST", "BALANCED", "COMFORT", "BEST_VALUE"]
 PreferenceImportance = Literal["LOW", "MEDIUM", "HIGH"]
 PreferencePriority = Literal["LOWEST_COST", "BALANCED", "COMFORT", "BEST_VALUE"]
+JourneyKind = Literal["SINGLE_TRIP", "MULTI_CITY"]
 SoftPreferenceId = Literal[
     "LOWER_TOTAL_COST",
     "FEWER_STOPS",
@@ -381,6 +382,89 @@ class ConstraintAwareSummary(BaseModel):
     message: str
     elimination_reasons: list[str] = Field(default_factory=list)
     relaxation_hints: list[str] = Field(default_factory=list)
+
+
+ConstraintRecoveryStatus = Literal[
+    "SUCCESS",
+    "NO_RECOVERY_NEEDED",
+    "NO_RECOVERY_FOUND",
+    "RECOVERY_AVAILABLE",
+    "PARTIAL_SUCCESS",
+    "VALIDATION_ERROR",
+]
+
+
+class ConstraintRecoverySuggestion(BaseModel):
+    suggestion_id: str
+    changed_constraint: str
+    original_value: str
+    proposed_value: str
+    relaxation_type: Literal["INCREASE_MAX", "DECREASE_MIN"]
+    affected_scope: str
+    eligible_option_count: int
+    candidate_recovery_ratio: float
+    best_option_id: str | None = None
+    estimated_total: float | None = None
+    score: int | None = None
+    fit: TripFitLabel | None = None
+    proposed_preferences: TravelPreferenceProfile
+    what_changed: str
+    why_it_helps: str
+    tradeoffs: list[str] = Field(default_factory=list)
+    warning: str
+    deterministic_rank: int
+
+
+class ConstraintRecoveryMetadata(BaseModel):
+    evaluated_suggestion_count: int
+    returned_suggestion_count: int
+    recovery_limit: int
+    ordering_strategy: list[str] = Field(default_factory=list)
+
+
+class ConstraintRecoveryRequest(BaseModel):
+    journey_kind: JourneyKind
+    base_request: TripPlanningRequest | None = None
+    multi_city_request: MultiCityTripRequest | None = None
+    preference_profile: TravelPreferenceProfile
+    candidate_limit: int = Field(default=3, ge=1, le=5)
+    recovery_limit: int = Field(default=3, ge=1, le=5)
+
+    @model_validator(mode="after")
+    def request_shape_matches_journey_kind(self):
+        if self.journey_kind == "SINGLE_TRIP":
+            if self.base_request is None or self.multi_city_request is not None:
+                raise ValueError(
+                    "Single-trip recovery requires base_request and must not include multi_city_request."
+                )
+        if self.journey_kind == "MULTI_CITY":
+            if self.multi_city_request is None or self.base_request is not None:
+                raise ValueError(
+                    "Multi-city recovery requires multi_city_request and must not include base_request."
+                )
+        return self
+
+
+class ConstraintRecoveryOriginalOutcome(BaseModel):
+    journey_kind: JourneyKind
+    total_candidates: int
+    eligible_candidates: int
+    filtered_out_candidates: int
+    best_option_id: str | None = None
+    best_option_estimated_total: float | None = None
+    best_option_score: int | None = None
+    best_option_fit: TripFitLabel | None = None
+
+
+class ConstraintRecoveryResponse(BaseModel):
+    slice: Literal["BUILD-15_CONSTRAINT_RECOVERY"] = "BUILD-15_CONSTRAINT_RECOVERY"
+    original_request: ConstraintRecoveryRequest
+    original_outcome: ConstraintRecoveryOriginalOutcome
+    recovery_status: ConstraintRecoveryStatus
+    suggestions: list[ConstraintRecoverySuggestion] = Field(default_factory=list)
+    metadata: ConstraintRecoveryMetadata
+    source: TripSourceMode = "UNKNOWN"
+    warnings: list[str] = Field(default_factory=list)
 
 
 class ConstraintAwareTripPlanningRequest(BaseModel):

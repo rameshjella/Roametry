@@ -15,6 +15,7 @@
 12. BUILD-12 Multi-City Decision Continuity (schema evolution, multi-city save/restore/recalculate, compatible comparison continuity).
 13. BUILD-13 Unified Decision Workspace (single-trip and multi-city decisions managed from one central workspace context).
 14. BUILD-14 Constraint-Aware Trip Intelligence (deterministic hard constraints, soft preferences, avoid penalties, and explainable ranking).
+15. BUILD-15 Constraint Relaxation and Decision Recovery (bounded non-destructive what-if relaxations with explicit user-apply semantics).
 
 ## BUILD-06 Scope Lock
 - Add canonical trip request/response contracts.
@@ -81,6 +82,14 @@
 - Keep existing planning/scenario endpoints backward-compatible and unchanged.
 - Add compact shared Trip Preferences UI for single-trip and multi-city planners with Must/Prefer/Avoid semantics.
 - Persist optional preference intent in Decision Workspace records for restore/recalculate continuity without replaying stale scores.
+
+## BUILD-15 Scope Lock
+- Add dedicated `TripConstraintRecoveryService` that composes existing preference-aware planning orchestration.
+- Add typed recovery API contract and endpoint: `POST /api/v1/trips/recovery`.
+- Generate bounded single-constraint relaxation suggestions deterministically; no automatic constraint changes.
+- Keep original request and preference profile immutable during recovery evaluation.
+- Add explicit frontend recovery panel with apply/reset actions and warning language.
+- Treat applied relaxation as user-modified planning state; persist only explicit user-applied preference changes.
 
 ## Dependencies Between Builds
 - BUILD-06 depends on BUILD-04 and BUILD-05 domain services and provider boundaries.

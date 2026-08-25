@@ -1,4 +1,4 @@
-"""Roametry BUILD-14 API entrypoint and vertical slice boundary."""
+"""Roametry BUILD-15 API entrypoint and vertical slice boundary."""
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -32,8 +32,8 @@ def create_app() -> FastAPI:
 
     app = FastAPI(
         title=settings.app_title,
-        version="0.14.0",
-        description="Roametry API-first modular monolith with deterministic planning, unified decision continuity, and constraint-aware trip intelligence.",
+        version="0.15.0",
+        description="Roametry API-first modular monolith with deterministic planning, unified decision continuity, constraint-aware intelligence, and bounded recovery guidance.",
     )
 
     app.add_middleware(
@@ -104,7 +104,7 @@ def create_app() -> FastAPI:
     @app.get("/api/v1/status")
     def api_status() -> dict[str, str | bool]:
         return {
-            "build": "BUILD-14",
+            "build": "BUILD-15",
             "architecture": "react_frontend_plus_python_api",
             "demo_mode": settings.demo_mode,
         }
@@ -132,8 +132,8 @@ def create_app() -> FastAPI:
             <main class=\"shell\">
                 <div class=\"brand\">Roametry</div>
                 <h1>Roametry API is running.</h1>
-                <p>BUILD-14 adds deterministic preference and constraint-aware trip intelligence.</p>
-                <div class="note">Try <code>GET /health</code>, <code>GET /api/v1/status</code>, <code>POST /api/v1/planning/preview</code>, <code>POST /api/v1/flights/search</code>, <code>POST /api/v1/hotels/search</code>, <code>POST /api/v1/trips/plan</code>, <code>POST /api/v1/trips/scenario</code>, <code>POST /api/v1/trips/multi-city/plan</code>, <code>POST /api/v1/trips/plan-with-preferences</code>, and <code>POST /api/v1/trips/multi-city/plan-with-preferences</code>.</div>
+                <p>BUILD-15 adds deterministic constraint-relaxation recovery guidance without auto-changing your must-have requirements.</p>
+                <div class="note">Try <code>GET /health</code>, <code>GET /api/v1/status</code>, <code>POST /api/v1/planning/preview</code>, <code>POST /api/v1/flights/search</code>, <code>POST /api/v1/hotels/search</code>, <code>POST /api/v1/trips/plan</code>, <code>POST /api/v1/trips/scenario</code>, <code>POST /api/v1/trips/multi-city/plan</code>, <code>POST /api/v1/trips/plan-with-preferences</code>, <code>POST /api/v1/trips/multi-city/plan-with-preferences</code>, and <code>POST /api/v1/trips/recovery</code>.</div>
             </main>
         </body>
         </html>

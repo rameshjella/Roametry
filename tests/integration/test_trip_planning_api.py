@@ -393,3 +393,72 @@ def test_multi_city_plan_with_preferences_returns_leg_aware_constraint_details()
     assert payload["evaluated_options"]
 
 
+def test_constraint_recovery_single_trip_contract() -> None:
+    response = client.post(
+        "/api/v1/trips/recovery",
+        json={
+            "journey_kind": "SINGLE_TRIP",
+            "base_request": {
+                "origin": "HYD",
+                "destination": "GOI",
+                "departure_date": "2026-12-10",
+                "return_date": "2026-12-13",
+                "travelers": 2,
+                "rooms": 1,
+                "trip_type": "ROUND_TRIP",
+            },
+            "multi_city_request": None,
+            "preference_profile": {
+                "priority": "LOWEST_COST",
+                "hard_constraints": {
+                    "maximum_budget_inr": 100,
+                    "maximum_flight_stops": 0,
+                    "maximum_hotel_nightly_price": None,
+                    "minimum_hotel_rating": None,
+                    "maximum_flight_duration_minutes": None,
+                    "maximum_rooms": None,
+                },
+                "soft_preferences": [],
+                "avoid_preferences": [],
+            },
+            "recovery_limit": 3,
+        },
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["slice"] == "BUILD-15_CONSTRAINT_RECOVERY"
+    assert payload["original_outcome"]["journey_kind"] == "SINGLE_TRIP"
+    assert "recovery_status" in payload
+
+
+def test_constraint_recovery_multi_city_contract() -> None:
+    response = client.post(
+        "/api/v1/trips/recovery",
+        json={
+            "journey_kind": "MULTI_CITY",
+            "base_request": None,
+            "multi_city_request": multi_city_payload(),
+            "preference_profile": {
+                "priority": "BALANCED",
+                "hard_constraints": {
+                    "maximum_budget_inr": 100,
+                    "maximum_flight_stops": 0,
+                    "maximum_hotel_nightly_price": None,
+                    "minimum_hotel_rating": None,
+                    "maximum_flight_duration_minutes": None,
+                    "maximum_rooms": None,
+                },
+                "soft_preferences": [],
+                "avoid_preferences": [],
+            },
+            "recovery_limit": 3,
+        },
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["slice"] == "BUILD-15_CONSTRAINT_RECOVERY"
+    assert payload["original_outcome"]["journey_kind"] == "MULTI_CITY"
+
+

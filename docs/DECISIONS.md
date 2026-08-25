@@ -178,3 +178,11 @@ Scoring scale: 1 (weak) to 5 (strong).
 - Decision Workspace persists optional preference intent only; restore always recalculates via canonical planning services and re-evaluates with current candidate sets.
 - BUILD-14 introduces no provider coupling, no backend persistence, no AI/LLM service, and no paid dependency.
 
+## BUILD-15 Constraint Relaxation and Decision Recovery Decisions
+- Recovery is implemented in a dedicated application service (`TripConstraintRecoveryService`) that composes `ConstraintAwarePlanningService`.
+- Recovery evaluation is strictly non-destructive: original request and original hard constraints remain authoritative until explicit user apply.
+- Relaxation strategy is bounded and deterministic, limited to single-constraint adjustments over existing canonical hard constraints.
+- Recovery ranking is deterministic and stable (smallest semantic relaxation, recovered eligibility, resulting cost/score, stable constraint ordering).
+- Recovery suggestions are advisory metadata only; temporary suggestions are never persisted automatically.
+- New API surface is additive (`POST /api/v1/trips/recovery`); existing planning/scenario endpoints remain unchanged.
+

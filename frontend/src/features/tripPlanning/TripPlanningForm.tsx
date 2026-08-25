@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import { ApiClientError, ValidationApiError } from "../../services/apiClient";
+import { evaluateConstraintRecovery } from "../../services/tripRecoveryApi";
 import {
   evaluateTripScenario,
   planTrip,
@@ -10,6 +11,7 @@ import type { ValidationMessage } from "../../types/planning";
 import type {
   ScenarioPriority,
   ConstraintAwareDecisionFit,
+  ConstraintRecoveryResponse,
   ConstraintAwareTripPlanningResponse,
   TripOption,
   TripPlanningRequest,
@@ -25,6 +27,7 @@ import {
   hasActivePreferences,
 } from "../tripPreferences/preferenceProfile";
 import { SaveScenarioDialog } from "../decisionWorkspace/SaveScenarioDialog";
+import { ConstraintRecoveryPanel } from "../tripRecovery/ConstraintRecoveryPanel";
 import { LocalDecisionWorkspaceRepository } from "../decisionWorkspace/localDecisionWorkspaceRepository";
 import { type DecisionWorkspaceRepository } from "../decisionWorkspace/scenarioRepository";
 import { normalizeScenarioName } from "../decisionWorkspace/scenarioValidation";
@@ -112,6 +115,7 @@ export function TripPlanningForm({
   const [preferences, setPreferences] = useState<TravelPreferenceProfile>(DEFAULT_PREFERENCES);
   const [preferenceResult, setPreferenceResult] =
     useState<ConstraintAwareTripPlanningResponse | null>(null);
+  const [recoveryResult, setRecoveryResult] = useState<ConstraintRecoveryResponse | null>(null);
 
   const [scenarioForm, setScenarioForm] = useState<ScenarioFormState>(initialScenarioState);
   const [scenarioStatus, setScenarioStatus] = useState<ScenarioUiStatus>("IDLE");
@@ -189,6 +193,7 @@ export function TripPlanningForm({
     setActiveSavedScenarioName("");
     setRestoredFingerprint("");
     setPreferenceResult(null);
+    setRecoveryResult(null);
 
     const payload: TripPlanningRequest = {
       origin: form.origin,
@@ -230,6 +235,21 @@ export function TripPlanningForm({
         setStatus("EMPTY");
       } else {
         setStatus("SUCCESS");
+      }
+
+      if (
+        result &&
+        hasHardConstraints(preferences) &&
+        result.summary.eligible_candidates === 0
+      ) {
+        const recovery = await evaluateConstraintRecovery({
+          journey_kind: "SINGLE_TRIP",
+          base_request: payload,
+          multi_city_request: null,
+          preference_profile: preferences,
+          recovery_limit: 3,
+        });
+        setRecoveryResult(recovery);
       }
     } catch (error) {
       if (error instanceof ValidationApiError) {
@@ -576,6 +596,71 @@ export function TripPlanningForm({
     }
   };
 
+  const onApplyRecoverySuggestion = async (suggestionId: string) => {
+    if (!recoveryResult || !lastPlanRequest) {
+      return;
+    }
+    const suggestion = recoveryResult.suggestions.find((item) => item.suggestion_id === suggestionId);
+    if (!suggestion) {
+      return;
+    }
+
+    const nextPreferences = suggestion.proposed_preferences;
+    setPreferences(nextPreferences);
+    setRecoveryResult(null);
+    setWorkspaceMessage("Applied relaxation to planning. Recalculating options...");
+    await runPreferencePlan(lastPlanRequest, nextPreferences);
+  };
+
+  const onResetRecoveryRequirements = async () => {
+    if (!recoveryResult || !lastPlanRequest) {
+      return;
+    }
+
+    const originalPreferences = recoveryResult.original_request.preference_profile;
+    setPreferences(originalPreferences);
+    setRecoveryResult(null);
+    setWorkspaceMessage("Reset to original requirements. Recalculating options...");
+    await runPreferencePlan(lastPlanRequest, originalPreferences);
+  };
+
+  const runPreferencePlan = async (
+    payload: TripPlanningRequest,
+    profile: TravelPreferenceProfile
+  ) => {
+    try {
+      setStatus("LOADING");
+      setApiMessage("");
+      const hasPreferences = hasActivePreferences(profile);
+      const result = hasPreferences
+        ? await planTripWithPreferences({
+            trip_request: payload,
+            preferences: profile,
+          })
+        : null;
+      const planningResult = result ? result.planning : await planTrip(payload);
+      setPreferenceResult(result);
+      setResponse({
+        ...planningResult,
+        trip_options: reorderTripOptions(planningResult, result?.ranked_option_ids ?? []),
+      });
+      if (planningResult.planning_status === "PARTIAL_SUCCESS") {
+        setStatus("PARTIAL_SUCCESS");
+      } else if (planningResult.trip_options.length === 0) {
+        setStatus("EMPTY");
+      } else {
+        setStatus("SUCCESS");
+      }
+    } catch (error) {
+      setStatus("API_ERROR");
+      setApiMessage(
+        error instanceof ApiClientError
+          ? error.message
+          : "Unable to build trip options right now."
+      );
+    }
+  };
+
   return (
     <section className="surface-card" aria-labelledby="trip-planning-title">
       <h2 id="trip-planning-title">Trip Planning</h2>
@@ -753,6 +838,18 @@ export function TripPlanningForm({
           </p>
           <p className="status-note">Source mode: {response.source.source_mode}</p>
         </section>
+      ) : null}
+
+      {recoveryResult ? (
+        <ConstraintRecoveryPanel
+          recovery={recoveryResult}
+          onApplySuggestion={(suggestionId) => {
+            void onApplyRecoverySuggestion(suggestionId);
+          }}
+          onResetToOriginal={() => {
+            void onResetRecoveryRequirements();
+          }}
+        />
       ) : null}
 
       {status === "VALIDATION_ERROR" ? (
@@ -1187,5 +1284,17 @@ function reorderTripOptions(
     (item) => !rankedOptionIds.includes(item.trip_option_id)
   );
   return [...ranked, ...missing];
+}
+
+function hasHardConstraints(profile: TravelPreferenceProfile): boolean {
+  const hard = profile.hard_constraints;
+  return (
+    hard.maximum_budget_inr !== null ||
+    hard.maximum_flight_stops !== null ||
+    hard.maximum_hotel_nightly_price !== null ||
+    hard.minimum_hotel_rating !== null ||
+    hard.maximum_flight_duration_minutes !== null ||
+    hard.maximum_rooms !== null
+  );
 }
 

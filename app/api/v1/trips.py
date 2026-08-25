@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, Response, status
 from app.application.flight_search_service import FlightSearchService
 from app.application.hotel_search_service import HotelSearchService
 from app.application.multi_city_planning_service import MultiCityPlanningService
+from app.application.trip_constraint_recovery_service import TripConstraintRecoveryService
 from app.application.trip_preference_service import ConstraintAwarePlanningService
 from app.application.trip_planning_service import TripPlanningService
 from app.application.trip_scenario_service import TripScenarioService
@@ -12,6 +13,8 @@ from app.config import load_settings
 from app.models.trips import (
     ConstraintAwareMultiCityPlanningRequest,
     ConstraintAwareMultiCityPlanningResponse,
+    ConstraintRecoveryRequest,
+    ConstraintRecoveryResponse,
     ConstraintAwareTripPlanningRequest,
     ConstraintAwareTripPlanningResponse,
     MultiCityPlanningExecutionError,
@@ -29,6 +32,40 @@ from app.models.trips import (
 from app.providers.provider_registry import build_flight_provider, build_hotel_provider
 
 router = APIRouter(prefix="/api/v1/trips", tags=["trips"])
+
+
+@router.post("/recovery", response_model=ConstraintRecoveryResponse)
+def evaluate_constraint_recovery(
+    payload: ConstraintRecoveryRequest,
+    response: Response,
+) -> ConstraintRecoveryResponse:
+    service = _build_constraint_recovery_service()
+
+    try:
+        result = service.evaluate(payload)
+    except (TripPlanningValidationError, MultiCityPlanningValidationError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={
+                "type": "VALIDATION_ERROR",
+                "message": "Constraint recovery validation failed.",
+                "details": exc.details,
+            },
+        ) from exc
+    except (TripPlanningExecutionError, MultiCityPlanningExecutionError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail={
+                "type": "PROVIDER_ERROR",
+                "message": str(exc),
+                "details": [],
+            },
+        ) from exc
+
+    if result.recovery_status == "PARTIAL_SUCCESS":
+        response.status_code = status.HTTP_207_MULTI_STATUS
+
+    return result
 
 
 @router.post("/plan-with-preferences", response_model=ConstraintAwareTripPlanningResponse)
@@ -228,5 +265,9 @@ def _build_constraint_aware_planning_service() -> ConstraintAwarePlanningService
     trip_service = _build_trip_planning_service()
     multi_city_service = _build_multi_city_planning_service()
     return ConstraintAwarePlanningService(trip_service, multi_city_service)
+
+
+def _build_constraint_recovery_service() -> TripConstraintRecoveryService:
+    return TripConstraintRecoveryService(_build_constraint_aware_planning_service())
 
 

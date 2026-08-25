@@ -142,6 +142,18 @@ React planners (single-trip + multi-city)
 -> deterministic constraint evaluation + scoring + ranking metadata
 -> explainable result cards + workspace persistence of preference intent
 
+## BUILD-15 Constraint Recovery Realization
+BUILD-15 adds bounded recovery guidance when must-have constraints eliminate candidates:
+
+React planners (single-trip + multi-city)
+-> recovery API client
+-> `POST /api/v1/trips/recovery`
+-> `TripConstraintRecoveryService`
+-> `ConstraintAwarePlanningService`
+-> existing planner orchestration (`TripPlanningService` / `MultiCityPlanningService`)
+-> deterministic recovery suggestions (non-destructive)
+-> explicit apply/reset UX preserving original intent until user action
+
 ## Chosen Style
 Roametry remains a modular monolith with strict boundaries:
 
@@ -171,6 +183,7 @@ Frontend UI (React)
 - `POST /api/v1/trips/scenario`
 - `POST /api/v1/trips/multi-city/plan`
 - `POST /api/v1/trips/multi-city/plan-with-preferences`
+- `POST /api/v1/trips/recovery`
 
 ## BUILD-06 Data and Determinism Notes
 - Trip input is normalized once, then mapped to domain requests.
@@ -226,6 +239,12 @@ Frontend UI (React)
 - Missing/partial evaluability is represented explicitly in structured preference-match metadata.
 - Hard-constraint elimination never auto-relaxes user constraints; relaxation hints are advisory only.
 - Preference-aware restore recalculates on current planner results; stale scores are not replayed.
+
+## BUILD-15 Data and Determinism Notes
+- Recovery suggestions are generated from canonical hard-constraint fields only.
+- Relaxation search is bounded and single-constraint only; no combinatorial exploration.
+- Recovery evaluation never mutates original request/profile and never auto-applies relaxed constraints.
+- Every suggestion carries explicit warning text that it is a relaxed evaluation, not original requirement compliance.
 
 ## Data Strategy
 - Free-provider-first by default.

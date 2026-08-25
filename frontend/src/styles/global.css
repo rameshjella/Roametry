@@ -561,6 +561,28 @@ button:focus-visible {
   margin: 0;
 }
 
+.recovery-grid {
+  margin-top: var(--space-4);
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.recovery-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  display: grid;
+  gap: var(--space-2);
+  background: #fff;
+}
+
+.recovery-card h4,
+.recovery-card p,
+.recovery-card ul {
+  margin: 0;
+}
+
 @media (max-width: 720px) {
   .preview-form {
     grid-template-columns: 1fr;
@@ -629,6 +651,10 @@ button:focus-visible {
   }
 
   .preferences-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .recovery-grid {
     grid-template-columns: 1fr;
   }
 }

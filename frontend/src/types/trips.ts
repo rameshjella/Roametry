@@ -393,3 +393,64 @@ export type ConstraintAwareMultiCityPlanningResponse = {
   warnings: string[];
 };
 
+export type ConstraintRecoveryRequest = {
+  journey_kind: "SINGLE_TRIP" | "MULTI_CITY";
+  base_request: TripPlanningRequest | null;
+  multi_city_request: MultiCityTripRequest | null;
+  preference_profile: TravelPreferenceProfile;
+  candidate_limit?: number;
+  recovery_limit?: number;
+};
+
+export type ConstraintRecoverySuggestion = {
+  suggestion_id: string;
+  changed_constraint: string;
+  original_value: string;
+  proposed_value: string;
+  relaxation_type: "INCREASE_MAX" | "DECREASE_MIN";
+  affected_scope: string;
+  eligible_option_count: number;
+  candidate_recovery_ratio: number;
+  best_option_id: string | null;
+  estimated_total: number | null;
+  score: number | null;
+  fit: "VALUE" | "BALANCED" | "COMFORT" | null;
+  proposed_preferences: TravelPreferenceProfile;
+  what_changed: string;
+  why_it_helps: string;
+  tradeoffs: string[];
+  warning: string;
+  deterministic_rank: number;
+};
+
+export type ConstraintRecoveryResponse = {
+  slice: "BUILD-15_CONSTRAINT_RECOVERY";
+  original_request: ConstraintRecoveryRequest;
+  original_outcome: {
+    journey_kind: "SINGLE_TRIP" | "MULTI_CITY";
+    total_candidates: number;
+    eligible_candidates: number;
+    filtered_out_candidates: number;
+    best_option_id: string | null;
+    best_option_estimated_total: number | null;
+    best_option_score: number | null;
+    best_option_fit: "VALUE" | "BALANCED" | "COMFORT" | null;
+  };
+  recovery_status:
+    | "SUCCESS"
+    | "NO_RECOVERY_NEEDED"
+    | "NO_RECOVERY_FOUND"
+    | "RECOVERY_AVAILABLE"
+    | "PARTIAL_SUCCESS"
+    | "VALIDATION_ERROR";
+  suggestions: ConstraintRecoverySuggestion[];
+  metadata: {
+    evaluated_suggestion_count: number;
+    returned_suggestion_count: number;
+    recovery_limit: number;
+    ordering_strategy: string[];
+  };
+  source: "DEMO" | "LIVE" | "MIXED" | "UNKNOWN";
+  warnings: string[];
+};
+

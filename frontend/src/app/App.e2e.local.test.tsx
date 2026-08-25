@@ -209,6 +209,83 @@ maybeDescribe("App local e2e discovery", () => {
     expect(screen.getByText(/quick decision preset/i)).toBeVisible();
     expect(screen.getByLabelText(/decision summary/i)).toBeVisible();
   });
+
+  it("shows single-trip recovery suggestions and applies a relaxation explicitly", async () => {
+    if (!backendUrl) {
+      return;
+    }
+    if (!(await isBackendReachable(backendUrl))) {
+      return;
+    }
+
+    vi.stubEnv("VITE_API_BASE_URL", backendUrl);
+    render(<App />);
+    const user = userEvent.setup();
+
+    const origin = screen.getByLabelText(/^trip origin$/i);
+    await user.clear(origin);
+    await user.type(origin, "HYD");
+    const destination = screen.getByLabelText(/^trip destination$/i);
+    await user.clear(destination);
+    await user.type(destination, "GOI");
+    await user.type(screen.getByLabelText(/^trip departure date$/i), "2026-12-10");
+    await user.type(screen.getByLabelText(/^trip return date$/i), "2026-12-13");
+
+    await user.type(screen.getByLabelText(/maximum budget/i), "100");
+    await user.selectOptions(screen.getByLabelText(/maximum stops per flight/i), "0");
+    await user.click(screen.getByRole("button", { name: /plan my trip/i }));
+
+    expect(
+      await screen.findByText(/no options satisfy all of your must-have requirements/i)
+    ).toBeVisible();
+
+    const applyButtons = screen.getAllByRole("button", { name: /apply to planning/i });
+    await user.click(applyButtons[0]);
+    expect(await screen.findByText(/applied relaxation to planning/i)).toBeVisible();
+  });
+
+  it("shows multi-city recovery suggestions and supports reset to original requirements", async () => {
+    if (!backendUrl) {
+      return;
+    }
+    if (!(await isBackendReachable(backendUrl))) {
+      return;
+    }
+
+    vi.stubEnv("VITE_API_BASE_URL", backendUrl);
+    render(<App />);
+    const user = userEvent.setup();
+
+    const heading = screen.getByRole("heading", { name: /multi-city journey planner/i });
+    const section = heading.closest("section");
+    if (!section) {
+      return;
+    }
+    const scoped = within(section);
+
+    const departureDates = scoped.getAllByLabelText(/^leg departure date$/i);
+    await user.type(departureDates[0], "2026-12-10");
+    await user.type(departureDates[1], "2026-12-13");
+    const checkIns = scoped.getAllByLabelText(/^check-in$/i);
+    await user.type(checkIns[0], "2026-12-10");
+    await user.type(checkIns[1], "2026-12-13");
+    const checkOuts = scoped.getAllByLabelText(/^check-out$/i);
+    await user.type(checkOuts[0], "2026-12-13");
+    await user.type(checkOuts[1], "2026-12-16");
+
+    await user.type(scoped.getByLabelText(/maximum budget/i), "100");
+    await user.selectOptions(scoped.getByLabelText(/maximum stops per flight/i), "0");
+    await user.click(scoped.getByRole("button", { name: /^plan journey$/i }));
+
+    expect(
+      await scoped.findByText(/no options satisfy all of your must-have requirements/i)
+    ).toBeVisible();
+
+    await user.click(
+      scoped.getByRole("button", { name: /reset to original requirements/i })
+    );
+    expect(await scoped.findByText(/reset to original requirements/i)).toBeVisible();
+  });
 });
 
 async function isBackendReachable(baseUrl: string): Promise<boolean> {
