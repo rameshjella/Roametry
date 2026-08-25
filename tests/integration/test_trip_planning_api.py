@@ -462,3 +462,120 @@ def test_constraint_recovery_multi_city_contract() -> None:
     assert payload["original_outcome"]["journey_kind"] == "MULTI_CITY"
 
 
+def test_constraint_recovery_single_trip_diagnostic_contract() -> None:
+    response = client.post(
+        "/api/v1/trips/recovery",
+        json={
+            "journey_kind": "SINGLE_TRIP",
+            "base_request": {
+                "origin": "HYD",
+                "destination": "GOI",
+                "departure_date": "2026-12-10",
+                "return_date": "2026-12-13",
+                "travelers": 2,
+                "rooms": 1,
+                "trip_type": "ROUND_TRIP",
+            },
+            "multi_city_request": None,
+            "preference_profile": {
+                "priority": "LOWEST_COST",
+                "hard_constraints": {
+                    "maximum_budget_inr": 24000,
+                    "maximum_flight_stops": None,
+                    "maximum_hotel_nightly_price": None,
+                    "minimum_hotel_rating": None,
+                    "maximum_flight_duration_minutes": None,
+                    "maximum_rooms": None,
+                },
+                "soft_preferences": [],
+                "avoid_preferences": [],
+            },
+            "recovery_limit": 3,
+        },
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["suggestions"]
+    first = payload["suggestions"][0]
+    assert first["changed_constraint"] == "maximum_budget_inr"
+    assert first["affected_scope"] == "Journey-wide"
+    assert first["diagnostic"]["scope"] == "JOURNEY_WIDE"
+    assert first["diagnostic"]["required_value"] == 24000
+    assert first["diagnostic"]["observed_value"] > 24000
+
+
+def test_constraint_recovery_multi_city_leg_scope_diagnostic_contract() -> None:
+    response = client.post(
+        "/api/v1/trips/recovery",
+        json={
+            "journey_kind": "MULTI_CITY",
+            "base_request": None,
+            "multi_city_request": multi_city_payload(),
+            "preference_profile": {
+                "priority": "BALANCED",
+                "hard_constraints": {
+                    "maximum_budget_inr": None,
+                    "maximum_flight_stops": None,
+                    "maximum_hotel_nightly_price": None,
+                    "minimum_hotel_rating": None,
+                    "maximum_flight_duration_minutes": 150,
+                    "maximum_rooms": None,
+                },
+                "soft_preferences": [],
+                "avoid_preferences": [],
+            },
+            "recovery_limit": 3,
+        },
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["suggestions"]
+    first = payload["suggestions"][0]
+    assert first["changed_constraint"] == "maximum_flight_duration_minutes"
+    assert first["affected_scope"] == "Leg 2"
+    assert first["diagnostic"]["scope"] == "FLIGHT_LEG"
+    assert first["diagnostic"]["leg_sequence"] == 2
+    assert first["diagnostic"]["required_value"] == 150
+    assert first["diagnostic"]["observed_value"] > 150
+
+
+def test_constraint_recovery_is_deterministic_for_identical_api_input() -> None:
+    payload = {
+        "journey_kind": "SINGLE_TRIP",
+        "base_request": {
+            "origin": "HYD",
+            "destination": "GOI",
+            "departure_date": "2026-12-10",
+            "return_date": "2026-12-13",
+            "travelers": 2,
+            "rooms": 1,
+            "trip_type": "ROUND_TRIP",
+        },
+        "multi_city_request": None,
+        "preference_profile": {
+            "priority": "LOWEST_COST",
+            "hard_constraints": {
+                "maximum_budget_inr": None,
+                "maximum_flight_stops": None,
+                "maximum_hotel_nightly_price": 5500,
+                "minimum_hotel_rating": None,
+                "maximum_flight_duration_minutes": None,
+                "maximum_rooms": None,
+            },
+            "soft_preferences": [],
+            "avoid_preferences": [],
+        },
+        "recovery_limit": 3,
+    }
+
+    first = client.post("/api/v1/trips/recovery", json=payload)
+    second = client.post("/api/v1/trips/recovery", json=payload)
+
+    assert first.status_code == 200
+    assert second.status_code == 200
+    first_ids = [item["suggestion_id"] for item in first.json()["suggestions"]]
+    second_ids = [item["suggestion_id"] for item in second.json()["suggestions"]]
+    assert first_ids == second_ids
+    assert first.json()["metadata"]["ordering_strategy"] == second.json()["metadata"]["ordering_strategy"]

@@ -74,6 +74,14 @@ Compact engineering memory for future AI coding agents working on Roametry.
 - Multi-city decisions reuse the existing Decision Workspace repository abstraction and restore through deterministic recalculation rather than persisting provider result payloads.
 - Comparison selection must stay deterministic and reject incompatible mixed planning-type pairs.
 
+## BUILD-16 Lock
+- Recovery diagnostics are additive and optional on `ConstraintRecoverySuggestion`; do not break BUILD-15 fields.
+- Diagnostic scope/value fields must come from canonical option data only; do not fabricate pinpoint leg/stay claims.
+- Multi-city diagnostics may return broader scope when canonical precision is not provable.
+- Keep recovery deterministic and bounded; no combinatorial/multi-step relaxation search.
+- Local E2E remains env-gated (`ROAMETRY_RUN_LOCAL_E2E`, `ROAMETRY_E2E_BACKEND_URL`); when enabled, backend reachability failures must fail loudly.
+- Use `scripts/run-local-e2e.ps1` as the repeatable local execution path for live E2E.
+
 ## Global Working Rules
 1. Inspect before implementing.
 2. Preserve working functionality.

@@ -393,6 +393,30 @@ ConstraintRecoveryStatus = Literal[
     "VALIDATION_ERROR",
 ]
 
+RecoveryImpactScope = Literal[
+    "JOURNEY_WIDE",
+    "LEG_WIDE",
+    "FLIGHT_LEG",
+    "STAY",
+    "MULTIPLE_LEGS",
+    "MULTIPLE_STAYS",
+    "UNKNOWN",
+]
+
+
+class ConstraintRecoveryDiagnostic(BaseModel):
+    scope: RecoveryImpactScope
+    constraint_type: str
+    metric: str | None = None
+    violation_direction: Literal["ABOVE_MAX", "BELOW_MIN", "UNKNOWN"] = "UNKNOWN"
+    required_value: float | int | None = None
+    observed_value: float | int | None = None
+    leg_sequence: int | None = None
+    stay_sequence: int | None = None
+    destination: str | None = None
+    affected_leg_sequences: list[int] = Field(default_factory=list)
+    affected_stay_sequences: list[int] = Field(default_factory=list)
+
 
 class ConstraintRecoverySuggestion(BaseModel):
     suggestion_id: str
@@ -401,6 +425,7 @@ class ConstraintRecoverySuggestion(BaseModel):
     proposed_value: str
     relaxation_type: Literal["INCREASE_MAX", "DECREASE_MIN"]
     affected_scope: str
+    diagnostic: ConstraintRecoveryDiagnostic | None = None
     eligible_option_count: int
     candidate_recovery_ratio: float
     best_option_id: str | None = None

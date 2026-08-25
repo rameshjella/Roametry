@@ -246,6 +246,25 @@ Frontend UI (React)
 - Recovery evaluation never mutates original request/profile and never auto-applies relaxed constraints.
 - Every suggestion carries explicit warning text that it is a relaxed evaluation, not original requirement compliance.
 
+## BUILD-16 Recovery Validation and Multi-City Diagnostics Realization
+BUILD-16 strengthens trust and observability for recovery without changing orchestration ownership:
+
+React planners (single-trip + multi-city)
+-> existing recovery API client
+-> `POST /api/v1/trips/recovery`
+-> `TripConstraintRecoveryService`
+-> deterministic structured `suggestions[].diagnostic` derivation from canonical option data
+-> compact recovery-card scope/detail rendering
+-> existing explicit apply/reset semantics
+
+Local E2E execution remains explicitly gated (`ROAMETRY_RUN_LOCAL_E2E`) and now runs through a repeatable scripted path with backend health verification (`scripts/run-local-e2e.ps1`).
+
+## BUILD-16 Data and Determinism Notes
+- `suggestions[].affected_scope` remains backward-compatible string output and is now derived from structured deterministic diagnostics when available.
+- `suggestions[].diagnostic` adds canonical scope/value metadata (`JOURNEY_WIDE`, `FLIGHT_LEG`, `STAY`, `MULTIPLE_LEGS`, `MULTIPLE_STAYS`, `UNKNOWN`) without breaking BUILD-15 consumers.
+- Diagnostic values are derived only from canonical option fields; no inferred/fabricated leg/stay pinpointing is allowed.
+- Unknown/unsupported pinpointing safely falls back to broader scope labels.
+
 ## Data Strategy
 - Free-provider-first by default.
 - Demo/mock fallback when live providers are unavailable.

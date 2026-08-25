@@ -8,6 +8,7 @@
     "build": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:e2e:local": "vitest run src/app/App.e2e.local.test.tsx",
     "test:watch": "vitest"
   },
   "dependencies": {

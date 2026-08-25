@@ -9,9 +9,16 @@ import {
 type TripPreferencePanelProps = {
   profile: TravelPreferenceProfile;
   onChange: (next: TravelPreferenceProfile) => void;
+  idPrefix?: string;
 };
 
-export function TripPreferencePanel({ profile, onChange }: TripPreferencePanelProps) {
+export function TripPreferencePanel({
+  profile,
+  onChange,
+  idPrefix = "pref",
+}: TripPreferencePanelProps) {
+  const withPrefix = (id: string) => `${idPrefix}-${id}`;
+
   const onBudgetChange = (event: ChangeEvent<HTMLInputElement>) => {
     onChange({
       ...profile,
@@ -22,15 +29,32 @@ export function TripPreferencePanel({ profile, onChange }: TripPreferencePanelPr
     });
   };
 
+  const onNumberConstraintChange = (
+    key:
+      | "maximum_hotel_nightly_price"
+      | "minimum_hotel_rating"
+      | "maximum_flight_duration_minutes",
+    event: ChangeEvent<HTMLInputElement>
+  ) => {
+    const raw = event.target.value;
+    onChange({
+      ...profile,
+      hard_constraints: {
+        ...profile.hard_constraints,
+        [key]: raw ? Number(raw) : null,
+      },
+    });
+  };
+
   return (
     <fieldset className="preferences-panel field-group full">
       <legend>Refine your trip</legend>
       <div className="preferences-grid">
         <section aria-label="Must have preferences" className="preferences-block">
           <h4>Must have</h4>
-          <label htmlFor="pref-budget">Maximum budget (INR)</label>
+          <label htmlFor={withPrefix("budget")}>Maximum budget (INR)</label>
           <input
-            id="pref-budget"
+            id={withPrefix("budget")}
             type="number"
             min={1}
             value={profile.hard_constraints.maximum_budget_inr ?? ""}
@@ -38,9 +62,9 @@ export function TripPreferencePanel({ profile, onChange }: TripPreferencePanelPr
             placeholder="Optional"
           />
 
-          <label htmlFor="pref-max-stops">Maximum stops per flight</label>
+          <label htmlFor={withPrefix("max-stops")}>Maximum stops per flight</label>
           <select
-            id="pref-max-stops"
+            id={withPrefix("max-stops")}
             value={profile.hard_constraints.maximum_flight_stops ?? ""}
             onChange={(event) =>
               onChange({
@@ -57,13 +81,45 @@ export function TripPreferencePanel({ profile, onChange }: TripPreferencePanelPr
             <option value="1">Up to 1 stop</option>
             <option value="2">Up to 2 stops</option>
           </select>
+
+          <label htmlFor={withPrefix("max-duration")}>Maximum flight duration (minutes)</label>
+          <input
+            id={withPrefix("max-duration")}
+            type="number"
+            min={1}
+            value={profile.hard_constraints.maximum_flight_duration_minutes ?? ""}
+            onChange={(event) => onNumberConstraintChange("maximum_flight_duration_minutes", event)}
+            placeholder="Optional"
+          />
+
+          <label htmlFor={withPrefix("max-nightly")}>Maximum hotel nightly price (INR)</label>
+          <input
+            id={withPrefix("max-nightly")}
+            type="number"
+            min={1}
+            value={profile.hard_constraints.maximum_hotel_nightly_price ?? ""}
+            onChange={(event) => onNumberConstraintChange("maximum_hotel_nightly_price", event)}
+            placeholder="Optional"
+          />
+
+          <label htmlFor={withPrefix("min-rating")}>Minimum hotel rating</label>
+          <input
+            id={withPrefix("min-rating")}
+            type="number"
+            min={1}
+            max={5}
+            step={0.1}
+            value={profile.hard_constraints.minimum_hotel_rating ?? ""}
+            onChange={(event) => onNumberConstraintChange("minimum_hotel_rating", event)}
+            placeholder="Optional"
+          />
         </section>
 
         <section aria-label="Priority and preferred preferences" className="preferences-block">
           <h4>Prefer</h4>
-          <label htmlFor="pref-priority">Priority</label>
+          <label htmlFor={withPrefix("priority")}>Priority</label>
           <select
-            id="pref-priority"
+            id={withPrefix("priority")}
             value={profile.priority ?? ""}
             onChange={(event) =>
               onChange({
@@ -80,25 +136,25 @@ export function TripPreferencePanel({ profile, onChange }: TripPreferencePanelPr
           </select>
 
           <PreferenceCheckbox
-            id="pref-fewer-stops"
+            id={withPrefix("fewer-stops")}
             label="Fewer stops"
             checked={profile.soft_preferences.some((item) => item.preference_id === "FEWER_STOPS")}
             onChange={(checked) => onChange(toggleSoftPreference(profile, "FEWER_STOPS", checked))}
           />
           <PreferenceCheckbox
-            id="pref-shorter-flight"
+            id={withPrefix("shorter-flight")}
             label="Shorter flights"
             checked={profile.soft_preferences.some((item) => item.preference_id === "SHORTER_FLIGHT")}
             onChange={(checked) => onChange(toggleSoftPreference(profile, "SHORTER_FLIGHT", checked))}
           />
           <PreferenceCheckbox
-            id="pref-lower-hotel"
+            id={withPrefix("lower-hotel")}
             label="Lower hotel cost"
             checked={profile.soft_preferences.some((item) => item.preference_id === "LOWER_HOTEL_COST")}
             onChange={(checked) => onChange(toggleSoftPreference(profile, "LOWER_HOTEL_COST", checked))}
           />
           <PreferenceCheckbox
-            id="pref-better-rating"
+            id={withPrefix("better-rating")}
             label="Better hotel quality"
             checked={profile.soft_preferences.some((item) => item.preference_id === "HIGHER_HOTEL_RATING")}
             onChange={(checked) => onChange(toggleSoftPreference(profile, "HIGHER_HOTEL_RATING", checked))}
@@ -108,19 +164,19 @@ export function TripPreferencePanel({ profile, onChange }: TripPreferencePanelPr
         <section aria-label="Avoid preferences" className="preferences-block">
           <h4>Avoid</h4>
           <PreferenceCheckbox
-            id="avoid-stops"
+            id={withPrefix("avoid-stops")}
             label="Flight stops"
             checked={profile.avoid_preferences.some((item) => item.preference_id === "AVOID_STOPS")}
             onChange={(checked) => onChange(toggleAvoidPreference(profile, "AVOID_STOPS", checked))}
           />
           <PreferenceCheckbox
-            id="avoid-long"
+            id={withPrefix("avoid-long")}
             label="Long flights"
             checked={profile.avoid_preferences.some((item) => item.preference_id === "AVOID_LONG_FLIGHTS")}
             onChange={(checked) => onChange(toggleAvoidPreference(profile, "AVOID_LONG_FLIGHTS", checked))}
           />
           <PreferenceCheckbox
-            id="avoid-expensive-hotel"
+            id={withPrefix("avoid-expensive-hotel")}
             label="Expensive hotels"
             checked={profile.avoid_preferences.some((item) => item.preference_id === "AVOID_EXPENSIVE_HOTELS")}
             onChange={(checked) =>
@@ -128,7 +184,7 @@ export function TripPreferencePanel({ profile, onChange }: TripPreferencePanelPr
             }
           />
           <PreferenceCheckbox
-            id="avoid-overnight"
+            id={withPrefix("avoid-overnight")}
             label="Overnight flights"
             checked={profile.avoid_preferences.some((item) => item.preference_id === "AVOID_OVERNIGHT_FLIGHTS")}
             onChange={(checked) =>
@@ -164,4 +220,3 @@ function PreferenceCheckbox({
     </label>
   );
 }
-

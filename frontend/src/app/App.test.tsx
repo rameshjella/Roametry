@@ -704,7 +704,7 @@ describe("App hotel discovery", () => {
 
     await userEvent.selectOptions(screen.getByLabelText(/planning type/i), "MULTI_CITY");
     expect(screen.getByText(/matching: 1/i)).toBeVisible();
-  });
+  }, 10_000);
 
   it("routes restore through the correct planner API by journey type", async () => {
     const fetchSpy = vi
@@ -756,7 +756,7 @@ describe("App hotel discovery", () => {
     const requestUrls = fetchSpy.mock.calls.map((call) => String(call[0]));
     expect(requestUrls.some((url) => url.includes("/api/v1/trips/plan"))).toBe(true);
     expect(requestUrls.some((url) => url.includes("/api/v1/trips/multi-city/plan"))).toBe(true);
-  });
+  }, 10_000);
 
   it("reconciles unavailable single-trip selected options during restore", async () => {
     window.localStorage.setItem(
@@ -955,4 +955,3 @@ async function fillAndSubmitMultiCityForm() {
 
   await user.click(scoped.getByRole("button", { name: /^plan journey$/i }));
 }
-

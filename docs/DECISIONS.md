@@ -186,3 +186,11 @@ Scoring scale: 1 (weak) to 5 (strong).
 - Recovery suggestions are advisory metadata only; temporary suggestions are never persisted automatically.
 - New API surface is additive (`POST /api/v1/trips/recovery`); existing planning/scenario endpoints remain unchanged.
 
+## BUILD-16 Recovery Validation and Multi-City Diagnostics Decisions
+- Keep BUILD-15 recovery contract backward-compatible; extend suggestion payload additively with optional structured diagnostic metadata.
+- Diagnostic derivation remains owned by `TripConstraintRecoveryService` and uses canonical planner output only.
+- Multi-city affected scope may be precise (`Leg N`, `Stay N`) only when canonical leg/stay fields prove the violation; otherwise fall back to broader scope (`Journey-wide`/unknown-safe fallback).
+- Recovery apply/reset remains explicit and non-destructive; no automatic application of "best" suggestion.
+- Local E2E remains opt-in via env gate; when gate is enabled, backend reachability failure must fail clearly (not silently skip execution).
+- Introduce a narrow local script path (`scripts/run-local-e2e.ps1`) to verify backend health, set env vars, and run live E2E deterministically.
+

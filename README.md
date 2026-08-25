@@ -3,12 +3,20 @@
 Roametry is an intelligent travel-planning application focused on explainable, personalized, and adaptable trip planning.
 
 ## Current Status
-BUILD-12 is complete.
+BUILD-16 is complete.
 
 Roametry now includes deterministic single-destination and multi-city planning,
-what-if scenario analysis, and local-first multi-city decision continuity:
+what-if scenario analysis, local-first decision continuity, preference-aware
+planning, and bounded constraint recovery with structured diagnostics:
 
-React UI -> API client -> FastAPI API -> MultiCityPlanningService + TripPlanningService + TripScenarioService orchestration boundaries -> FlightSearchService + HotelSearchService -> provider boundaries -> deterministic trip composition -> deep comparison and what-if analysis -> local Decision Workspace save/restore/recalculate.
+React UI -> API client -> FastAPI API -> MultiCityPlanningService + TripPlanningService + TripScenarioService + TripConstraintRecoveryService orchestration boundaries -> FlightSearchService + HotelSearchService -> provider boundaries -> deterministic trip composition -> deep comparison and what-if analysis -> local Decision Workspace save/restore/recalculate.
+
+## What BUILD-16 Implements
+- Structured deterministic recovery diagnostics for single-trip and multi-city flows.
+- Multi-city affected-scope identification for leg/stay/multiple-entity/journey-wide cases when canonical data supports precision.
+- Truthful diagnostic fallback to broader scope (`Journey-wide`) when exact offender scope is unsupported.
+- Backward-compatible recovery contract extension (`suggestions[].diagnostic`) while preserving BUILD-15 fields.
+- Local live E2E activation path via `scripts/run-local-e2e.ps1` with backend health verification and explicit failure on unreachable backend.
 
 ## What BUILD-12 Implements
 - Backward-compatible Decision Workspace schema evolution with explicit planning type (`SINGLE_TRIP` / `MULTI_CITY`).
@@ -199,8 +207,28 @@ npm run dev
 - `POST /api/v1/flights/search`
 - `POST /api/v1/hotels/search`
 - `POST /api/v1/trips/plan`
+- `POST /api/v1/trips/plan-with-preferences`
 - `POST /api/v1/trips/scenario`
 - `POST /api/v1/trips/multi-city/plan`
+- `POST /api/v1/trips/multi-city/plan-with-preferences`
+- `POST /api/v1/trips/recovery`
+
+## Run Live Local E2E
+Use the explicit local E2E command path (keeps gating in place and fails clearly if backend is unreachable):
+
+```powershell
+./scripts/run-local-e2e.ps1 -StartBackend
+```
+
+If backend is already running:
+
+```powershell
+./scripts/run-local-e2e.ps1
+```
+
+This command sets:
+- `ROAMETRY_RUN_LOCAL_E2E=true`
+- `ROAMETRY_E2E_BACKEND_URL=http://127.0.0.1:8000` (default)
 
 ## Run Tests
 ### Backend tests

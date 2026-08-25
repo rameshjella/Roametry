@@ -748,6 +748,12 @@ export function TripPlanningForm({
           />
         </div>
 
+        <TripPreferencePanel
+          profile={preferences}
+          onChange={setPreferences}
+          idPrefix="trip-pref"
+        />
+
         <button type="submit" className="primary-button" disabled={isLoading}>
           {isLoading ? "Building your trip options..." : "Plan my trip"}
         </button>
@@ -1297,4 +1303,3 @@ function hasHardConstraints(profile: TravelPreferenceProfile): boolean {
     hard.maximum_rooms !== null
   );
 }
-

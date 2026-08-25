@@ -409,6 +409,26 @@ export type ConstraintRecoverySuggestion = {
   proposed_value: string;
   relaxation_type: "INCREASE_MAX" | "DECREASE_MIN";
   affected_scope: string;
+  diagnostic?: {
+    scope:
+      | "JOURNEY_WIDE"
+      | "LEG_WIDE"
+      | "FLIGHT_LEG"
+      | "STAY"
+      | "MULTIPLE_LEGS"
+      | "MULTIPLE_STAYS"
+      | "UNKNOWN";
+    constraint_type: string;
+    metric: string | null;
+    violation_direction: "ABOVE_MAX" | "BELOW_MIN" | "UNKNOWN";
+    required_value: number | null;
+    observed_value: number | null;
+    leg_sequence: number | null;
+    stay_sequence: number | null;
+    destination: string | null;
+    affected_leg_sequences: number[];
+    affected_stay_sequences: number[];
+  } | null;
   eligible_option_count: number;
   candidate_recovery_ratio: number;
   best_option_id: string | null;
@@ -453,4 +473,3 @@ export type ConstraintRecoveryResponse = {
   source: "DEMO" | "LIVE" | "MIXED" | "UNKNOWN";
   warnings: string[];
 };
-

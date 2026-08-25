@@ -50,7 +50,20 @@ const recoveryPayload = {
       original_value: "0",
       proposed_value: "1",
       relaxation_type: "INCREASE_MAX" as const,
-      affected_scope: "Journey-wide flights",
+      affected_scope: "Leg 2",
+      diagnostic: {
+        scope: "FLIGHT_LEG" as const,
+        constraint_type: "maximum_flight_stops",
+        metric: "stops",
+        violation_direction: "ABOVE_MAX" as const,
+        required_value: 0,
+        observed_value: 1,
+        leg_sequence: 2,
+        stay_sequence: null,
+        destination: "Goa",
+        affected_leg_sequences: [],
+        affected_stay_sequences: [],
+      },
       eligible_option_count: 2,
       candidate_recovery_ratio: 0.66,
       best_option_id: "TRIP-1",
@@ -102,6 +115,9 @@ describe("ConstraintRecoveryPanel", () => {
 
     expect(screen.getByText(/no options satisfy all of your must-have/i)).toBeVisible();
     expect(screen.getByText(/relaxation - not your original requirements/i)).toBeVisible();
+    expect(screen.getByText(/affected scope: leg 2/i)).toBeVisible();
+    expect(screen.getByText(/current: 1 stop\(s\)/i)).toBeVisible();
+    expect(screen.getByText(/your limit: 0 stop\(s\)/i)).toBeVisible();
 
     await userEvent.click(screen.getByRole("button", { name: /apply to planning/i }));
     expect(onApply).toHaveBeenCalledWith("REC-maximum_flight_stops-1");

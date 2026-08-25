@@ -7,6 +7,7 @@ from app.application.trip_preference_service import ConstraintAwarePlanningServi
 from app.models.trips import (
     ConstraintAwareMultiCityPlanningResponse,
     ConstraintAwareTripPlanningResponse,
+    ConstraintRecoveryDiagnostic,
     ConstraintRecoveryMetadata,
     ConstraintRecoveryOriginalOutcome,
     ConstraintRecoveryRequest,
@@ -16,7 +17,9 @@ from app.models.trips import (
     ConstraintAwareTripOptionResult,
     ConstraintAwareMultiCityOptionResult,
     JourneyKind,
+    MultiCityTripOption,
     TripSourceMode,
+    TripOption,
     TravelPreferenceProfile,
 )
 
@@ -75,7 +78,18 @@ class TripConstraintRecoveryService:
                 warnings=["No relaxable hard constraints were provided."],
             )
 
-        evaluated: list[tuple[_RelaxationCandidate, int, float | None, int | None, str | None, str | None, str]] = []
+        evaluated: list[
+            tuple[
+                _RelaxationCandidate,
+                int,
+                float | None,
+                int | None,
+                str | None,
+                str | None,
+                ConstraintRecoveryDiagnostic | None,
+                str,
+            ]
+        ] = []
         for candidate in candidates:
             relaxed_profile = self._build_relaxed_profile(request.preference_profile, candidate)
             relaxed_response = self._evaluate_with_preferences(
@@ -87,6 +101,12 @@ class TripConstraintRecoveryService:
             best_id, best_cost, best_score, best_fit = self._best_option_projection(
                 request.journey_kind, relaxed_response
             )
+            best_option = self._resolve_best_option(request.journey_kind, relaxed_response)
+            diagnostic = self._build_recovery_diagnostic(
+                candidate,
+                request.journey_kind,
+                best_option,
+            )
             evaluated.append(
                 (
                     candidate,
@@ -95,6 +115,7 @@ class TripConstraintRecoveryService:
                     best_score,
                     best_fit,
                     best_id,
+                    diagnostic,
                     self._resolve_source_mode(request.journey_kind, relaxed_response),
                 )
             )
@@ -137,7 +158,16 @@ class TripConstraintRecoveryService:
         limited = ranked[: request.recovery_limit]
         suggestions: list[ConstraintRecoverySuggestion] = []
         for index, item in enumerate(limited, start=1):
-            candidate, eligible_count, best_cost, best_score, best_fit, best_id, _source = item
+            (
+                candidate,
+                eligible_count,
+                best_cost,
+                best_score,
+                best_fit,
+                best_id,
+                diagnostic,
+                _source,
+            ) = item
             proposed_preferences = self._build_relaxed_profile(
                 request.preference_profile,
                 candidate,
@@ -159,7 +189,8 @@ class TripConstraintRecoveryService:
                     original_value=self._format_constraint_value(candidate.constraint_id, candidate.original_value),
                     proposed_value=self._format_constraint_value(candidate.constraint_id, candidate.proposed_value),
                     relaxation_type=candidate.relaxation_type,
-                    affected_scope=candidate.affected_scope,
+                    affected_scope=self._format_affected_scope(diagnostic, candidate.affected_scope),
+                    diagnostic=diagnostic,
                     eligible_option_count=eligible_count,
                     candidate_recovery_ratio=round(
                         eligible_count / max(1, original_outcome.total_candidates), 4
@@ -404,6 +435,358 @@ class TripConstraintRecoveryService:
             next_profile.hard_constraints.minimum_hotel_rating = float(candidate.proposed_value)
 
         return next_profile
+
+    def _resolve_best_option(
+        self,
+        journey_kind: JourneyKind,
+        response: ConstraintAwareTripPlanningResponse | ConstraintAwareMultiCityPlanningResponse,
+    ) -> TripOption | MultiCityTripOption | None:
+        if journey_kind == "SINGLE_TRIP":
+            single_response = cast(ConstraintAwareTripPlanningResponse, response)
+            evaluated_rows = cast(
+                list[ConstraintAwareTripOptionResult], single_response.evaluated_options
+            )
+            for row in evaluated_rows:
+                if not row.decision_fit.eligible:
+                    continue
+                option = next(
+                    (
+                        item
+                        for item in single_response.planning.trip_options
+                        if item.trip_option_id == row.trip_option_id
+                    ),
+                    None,
+                )
+                if option is not None:
+                    return option
+            return None
+
+        multi_response = cast(ConstraintAwareMultiCityPlanningResponse, response)
+        evaluated_rows = cast(
+            list[ConstraintAwareMultiCityOptionResult], multi_response.evaluated_options
+        )
+        for row in evaluated_rows:
+            if not row.decision_fit.eligible:
+                continue
+            option = next(
+                (
+                    item
+                    for item in multi_response.planning.trip_options
+                    if item.multi_city_option_id == row.multi_city_option_id
+                ),
+                None,
+            )
+            if option is not None:
+                return option
+        return None
+
+    def _build_recovery_diagnostic(
+        self,
+        candidate: _RelaxationCandidate,
+        journey_kind: JourneyKind,
+        best_option: TripOption | MultiCityTripOption | None,
+    ) -> ConstraintRecoveryDiagnostic | None:
+        if best_option is None:
+            return ConstraintRecoveryDiagnostic(
+                scope="UNKNOWN",
+                constraint_type=candidate.constraint_id,
+                required_value=self._clean_number(candidate.original_value),
+            )
+
+        required_value = self._clean_number(candidate.original_value)
+
+        if candidate.constraint_id == "maximum_budget_inr":
+            observed = self._clean_number(best_option.pricing_summary.estimated_trip_total)
+            return ConstraintRecoveryDiagnostic(
+                scope="JOURNEY_WIDE",
+                constraint_type=candidate.constraint_id,
+                metric="estimated_trip_total_inr",
+                violation_direction="ABOVE_MAX",
+                required_value=required_value,
+                observed_value=observed,
+            )
+
+        if candidate.constraint_id == "maximum_flight_stops":
+            if journey_kind == "SINGLE_TRIP":
+                option = cast(TripOption, best_option)
+                observed = option.flight.stops
+                if observed <= int(candidate.original_value):
+                    return ConstraintRecoveryDiagnostic(
+                        scope="UNKNOWN",
+                        constraint_type=candidate.constraint_id,
+                        metric="stops",
+                        violation_direction="UNKNOWN",
+                        required_value=int(candidate.original_value),
+                        observed_value=observed,
+                        leg_sequence=1,
+                        destination=option.flight.destination.city,
+                    )
+                return ConstraintRecoveryDiagnostic(
+                    scope="FLIGHT_LEG",
+                    constraint_type=candidate.constraint_id,
+                    metric="stops",
+                    violation_direction="ABOVE_MAX",
+                    required_value=int(candidate.original_value),
+                    observed_value=observed,
+                    leg_sequence=1,
+                    destination=option.flight.destination.city,
+                )
+
+            option = cast(MultiCityTripOption, best_option)
+            violating = [
+                leg
+                for leg in option.legs
+                if leg.flight.stops > int(candidate.original_value)
+            ]
+            if len(violating) == 1:
+                leg = violating[0]
+                return ConstraintRecoveryDiagnostic(
+                    scope="FLIGHT_LEG",
+                    constraint_type=candidate.constraint_id,
+                    metric="stops",
+                    violation_direction="ABOVE_MAX",
+                    required_value=int(candidate.original_value),
+                    observed_value=leg.flight.stops,
+                    leg_sequence=leg.sequence,
+                    destination=leg.flight.destination.city,
+                )
+            if len(violating) > 1:
+                return ConstraintRecoveryDiagnostic(
+                    scope="MULTIPLE_LEGS",
+                    constraint_type=candidate.constraint_id,
+                    metric="stops",
+                    violation_direction="ABOVE_MAX",
+                    required_value=int(candidate.original_value),
+                    affected_leg_sequences=sorted([leg.sequence for leg in violating]),
+                )
+            return ConstraintRecoveryDiagnostic(
+                scope="UNKNOWN",
+                constraint_type=candidate.constraint_id,
+                metric="stops",
+                violation_direction="UNKNOWN",
+                required_value=int(candidate.original_value),
+            )
+
+        if candidate.constraint_id == "maximum_flight_duration_minutes":
+            if journey_kind == "SINGLE_TRIP":
+                option = cast(TripOption, best_option)
+                observed = option.flight.duration_minutes
+                if observed <= int(candidate.original_value):
+                    return ConstraintRecoveryDiagnostic(
+                        scope="UNKNOWN",
+                        constraint_type=candidate.constraint_id,
+                        metric="duration_minutes",
+                        violation_direction="UNKNOWN",
+                        required_value=int(candidate.original_value),
+                        observed_value=observed,
+                        leg_sequence=1,
+                        destination=option.flight.destination.city,
+                    )
+                return ConstraintRecoveryDiagnostic(
+                    scope="FLIGHT_LEG",
+                    constraint_type=candidate.constraint_id,
+                    metric="duration_minutes",
+                    violation_direction="ABOVE_MAX",
+                    required_value=int(candidate.original_value),
+                    observed_value=observed,
+                    leg_sequence=1,
+                    destination=option.flight.destination.city,
+                )
+
+            option = cast(MultiCityTripOption, best_option)
+            violating = [
+                leg
+                for leg in option.legs
+                if leg.flight.duration_minutes > int(candidate.original_value)
+            ]
+            if len(violating) == 1:
+                leg = violating[0]
+                return ConstraintRecoveryDiagnostic(
+                    scope="FLIGHT_LEG",
+                    constraint_type=candidate.constraint_id,
+                    metric="duration_minutes",
+                    violation_direction="ABOVE_MAX",
+                    required_value=int(candidate.original_value),
+                    observed_value=leg.flight.duration_minutes,
+                    leg_sequence=leg.sequence,
+                    destination=leg.flight.destination.city,
+                )
+            if len(violating) > 1:
+                return ConstraintRecoveryDiagnostic(
+                    scope="MULTIPLE_LEGS",
+                    constraint_type=candidate.constraint_id,
+                    metric="duration_minutes",
+                    violation_direction="ABOVE_MAX",
+                    required_value=int(candidate.original_value),
+                    affected_leg_sequences=sorted([leg.sequence for leg in violating]),
+                )
+            return ConstraintRecoveryDiagnostic(
+                scope="UNKNOWN",
+                constraint_type=candidate.constraint_id,
+                metric="duration_minutes",
+                violation_direction="UNKNOWN",
+                required_value=int(candidate.original_value),
+            )
+
+        if candidate.constraint_id == "maximum_hotel_nightly_price":
+            if journey_kind == "SINGLE_TRIP":
+                option = cast(TripOption, best_option)
+                observed = option.hotel.price.nightly_price
+                if observed <= candidate.original_value:
+                    return ConstraintRecoveryDiagnostic(
+                        scope="UNKNOWN",
+                        constraint_type=candidate.constraint_id,
+                        metric="nightly_price_inr",
+                        violation_direction="UNKNOWN",
+                        required_value=required_value,
+                        observed_value=self._clean_number(observed),
+                        stay_sequence=1,
+                        destination=option.stay_summary.city,
+                    )
+                return ConstraintRecoveryDiagnostic(
+                    scope="STAY",
+                    constraint_type=candidate.constraint_id,
+                    metric="nightly_price_inr",
+                    violation_direction="ABOVE_MAX",
+                    required_value=required_value,
+                    observed_value=self._clean_number(observed),
+                    stay_sequence=1,
+                    destination=option.stay_summary.city,
+                )
+
+            option = cast(MultiCityTripOption, best_option)
+            violating = [
+                stay
+                for stay in option.stays
+                if stay.hotel.price.nightly_price > candidate.original_value
+            ]
+            if len(violating) == 1:
+                stay = violating[0]
+                return ConstraintRecoveryDiagnostic(
+                    scope="STAY",
+                    constraint_type=candidate.constraint_id,
+                    metric="nightly_price_inr",
+                    violation_direction="ABOVE_MAX",
+                    required_value=required_value,
+                    observed_value=self._clean_number(stay.hotel.price.nightly_price),
+                    stay_sequence=stay.sequence,
+                    destination=stay.destination_city,
+                )
+            if len(violating) > 1:
+                return ConstraintRecoveryDiagnostic(
+                    scope="MULTIPLE_STAYS",
+                    constraint_type=candidate.constraint_id,
+                    metric="nightly_price_inr",
+                    violation_direction="ABOVE_MAX",
+                    required_value=required_value,
+                    affected_stay_sequences=sorted([stay.sequence for stay in violating]),
+                )
+            return ConstraintRecoveryDiagnostic(
+                scope="UNKNOWN",
+                constraint_type=candidate.constraint_id,
+                metric="nightly_price_inr",
+                violation_direction="UNKNOWN",
+                required_value=required_value,
+            )
+
+        if candidate.constraint_id == "minimum_hotel_rating":
+            if journey_kind == "SINGLE_TRIP":
+                option = cast(TripOption, best_option)
+                observed = option.hotel.demo_rating
+                if observed >= candidate.original_value:
+                    return ConstraintRecoveryDiagnostic(
+                        scope="UNKNOWN",
+                        constraint_type=candidate.constraint_id,
+                        metric="hotel_rating",
+                        violation_direction="UNKNOWN",
+                        required_value=required_value,
+                        observed_value=self._clean_number(observed),
+                        stay_sequence=1,
+                        destination=option.stay_summary.city,
+                    )
+                return ConstraintRecoveryDiagnostic(
+                    scope="STAY",
+                    constraint_type=candidate.constraint_id,
+                    metric="hotel_rating",
+                    violation_direction="BELOW_MIN",
+                    required_value=required_value,
+                    observed_value=self._clean_number(observed),
+                    stay_sequence=1,
+                    destination=option.stay_summary.city,
+                )
+
+            option = cast(MultiCityTripOption, best_option)
+            violating = [
+                stay for stay in option.stays if stay.hotel.demo_rating < candidate.original_value
+            ]
+            if len(violating) == 1:
+                stay = violating[0]
+                return ConstraintRecoveryDiagnostic(
+                    scope="STAY",
+                    constraint_type=candidate.constraint_id,
+                    metric="hotel_rating",
+                    violation_direction="BELOW_MIN",
+                    required_value=required_value,
+                    observed_value=self._clean_number(stay.hotel.demo_rating),
+                    stay_sequence=stay.sequence,
+                    destination=stay.destination_city,
+                )
+            if len(violating) > 1:
+                return ConstraintRecoveryDiagnostic(
+                    scope="MULTIPLE_STAYS",
+                    constraint_type=candidate.constraint_id,
+                    metric="hotel_rating",
+                    violation_direction="BELOW_MIN",
+                    required_value=required_value,
+                    affected_stay_sequences=sorted([stay.sequence for stay in violating]),
+                )
+            return ConstraintRecoveryDiagnostic(
+                scope="UNKNOWN",
+                constraint_type=candidate.constraint_id,
+                metric="hotel_rating",
+                violation_direction="UNKNOWN",
+                required_value=required_value,
+            )
+
+        return ConstraintRecoveryDiagnostic(
+            scope="UNKNOWN",
+            constraint_type=candidate.constraint_id,
+            required_value=required_value,
+        )
+
+    @staticmethod
+    def _clean_number(value: float) -> float | int:
+        whole = int(value)
+        if float(whole) == float(value):
+            return whole
+        return round(value, 2)
+
+    @staticmethod
+    def _format_affected_scope(
+        diagnostic: ConstraintRecoveryDiagnostic | None,
+        fallback: str,
+    ) -> str:
+        if diagnostic is None:
+            return fallback
+        if diagnostic.scope == "JOURNEY_WIDE":
+            return "Journey-wide"
+        if diagnostic.scope == "FLIGHT_LEG" and diagnostic.leg_sequence is not None:
+            return f"Leg {diagnostic.leg_sequence}"
+        if diagnostic.scope == "STAY" and diagnostic.stay_sequence is not None:
+            if diagnostic.destination:
+                return f"Stay {diagnostic.stay_sequence} - {diagnostic.destination}"
+            return f"Stay {diagnostic.stay_sequence}"
+        if diagnostic.scope == "MULTIPLE_LEGS" and diagnostic.affected_leg_sequences:
+            values = ", ".join(str(item) for item in diagnostic.affected_leg_sequences)
+            return f"Legs {values}"
+        if diagnostic.scope == "MULTIPLE_STAYS" and diagnostic.affected_stay_sequences:
+            values = ", ".join(str(item) for item in diagnostic.affected_stay_sequences)
+            return f"Stays {values}"
+        if diagnostic.scope == "LEG_WIDE":
+            return "Leg-wide"
+        if diagnostic.scope == "UNKNOWN":
+            return "Journey-wide"
+        return fallback
 
     @staticmethod
     def _constraint_label(constraint_id: str) -> str:

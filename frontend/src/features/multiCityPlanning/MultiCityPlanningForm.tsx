@@ -750,7 +750,11 @@ export function MultiCityPlanningForm({
           />
         </div>
 
-        <TripPreferencePanel profile={preferences} onChange={setPreferences} />
+        <TripPreferencePanel
+          profile={preferences}
+          onChange={setPreferences}
+          idPrefix="multi-pref"
+        />
 
         <button type="submit" className="primary-button" disabled={status === "LOADING"}>
           {status === "LOADING" ? "Planning your journey..." : "Plan Journey"}
@@ -1080,4 +1084,3 @@ function hasHardConstraints(profile: TravelPreferenceProfile): boolean {
     hard.maximum_rooms !== null
   );
 }
-

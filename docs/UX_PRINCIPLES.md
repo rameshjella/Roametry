@@ -57,5 +57,11 @@ Deliver a premium travel-planning experience centered on clarity, confidence, an
 - Comparison controls must avoid misleading mixed-type comparisons and provide clear feedback when blocked.
 - Save/update/discard behavior should remain explicit and reversible for both single and multi-city flows.
 
+## BUILD-16 UX Guardrails
+- Recovery cards must keep existing calm card layout while improving affected-scope clarity.
+- Scope text should be compact and specific when canonical diagnostics support precision (for example, `Leg 2`, `Stay 2 - Goa`).
+- Diagnostic value lines (current vs required) must remain readable without relying on color.
+- Apply/reset controls remain explicit, keyboard-operable, and visually stable on narrow layouts.
+
 ## Guardrail
 Final product UI must not look like an uncustomized framework default.

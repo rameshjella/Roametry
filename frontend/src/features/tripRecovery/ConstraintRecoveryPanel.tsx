@@ -56,6 +56,16 @@ export function ConstraintRecoveryPanel({
                 Best fit: {suggestion.fit ?? "N/A"} | Score: {suggestion.score ?? "N/A"}
               </p>
               <p>Affected scope: {suggestion.affected_scope}</p>
+              {suggestion.diagnostic?.observed_value !== null && suggestion.diagnostic?.observed_value !== undefined ? (
+                <p>
+                  Current: {formatDiagnosticValue(suggestion.diagnostic.metric, suggestion.diagnostic.observed_value)}
+                </p>
+              ) : null}
+              {suggestion.diagnostic?.required_value !== null && suggestion.diagnostic?.required_value !== undefined ? (
+                <p>
+                  Your limit: {formatDiagnosticValue(suggestion.diagnostic.metric, suggestion.diagnostic.required_value)}
+                </p>
+              ) : null}
               {suggestion.tradeoffs.length > 0 ? (
                 <ul>
                   {suggestion.tradeoffs.map((line) => (
@@ -84,3 +94,18 @@ export function ConstraintRecoveryPanel({
   );
 }
 
+function formatDiagnosticValue(metric: string | null | undefined, value: number): string {
+  if (metric === "estimated_trip_total_inr" || metric === "nightly_price_inr") {
+    return `INR ${Math.round(value).toLocaleString()}`;
+  }
+  if (metric === "duration_minutes") {
+    return `${Math.round(value)} minutes`;
+  }
+  if (metric === "hotel_rating") {
+    return value.toFixed(1);
+  }
+  if (metric === "stops") {
+    return `${Math.round(value)} stop(s)`;
+  }
+  return String(value);
+}

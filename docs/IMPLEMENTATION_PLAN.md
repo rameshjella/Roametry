@@ -16,6 +16,7 @@
 13. BUILD-13 Unified Decision Workspace (single-trip and multi-city decisions managed from one central workspace context).
 14. BUILD-14 Constraint-Aware Trip Intelligence (deterministic hard constraints, soft preferences, avoid penalties, and explainable ranking).
 15. BUILD-15 Constraint Relaxation and Decision Recovery (bounded non-destructive what-if relaxations with explicit user-apply semantics).
+16. BUILD-16 Recovery Validation and Multi-City Constraint Diagnostics (live local E2E execution path + truthful structured affected-scope diagnostics).
 
 ## BUILD-06 Scope Lock
 - Add canonical trip request/response contracts.
@@ -90,6 +91,13 @@
 - Keep original request and preference profile immutable during recovery evaluation.
 - Add explicit frontend recovery panel with apply/reset actions and warning language.
 - Treat applied relaxation as user-modified planning state; persist only explicit user-applied preference changes.
+
+## BUILD-16 Scope Lock
+- Preserve BUILD-15 recovery behavior and ranking while adding structured diagnostics to recovery suggestions.
+- Improve multi-city recovery scope precision (leg/stay/multi-entity/journey-wide) only when canonical data supports it.
+- Keep fallback scope truthful when pinpoint diagnosis is unsupported.
+- Preserve current architecture boundaries (no provider bypass, no frontend business-rule duplication).
+- Add repeatable local E2E command path with backend reachability checks while keeping explicit env gate.
 
 ## Dependencies Between Builds
 - BUILD-06 depends on BUILD-04 and BUILD-05 domain services and provider boundaries.
