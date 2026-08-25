@@ -18,7 +18,7 @@ def test_status_endpoint() -> None:
 
     assert response.status_code == 200
     payload = response.json()
-    assert payload["build"] == "BUILD-11"
+    assert payload["build"] == "BUILD-12"
     assert payload["architecture"] == "react_frontend_plus_python_api"
 
 

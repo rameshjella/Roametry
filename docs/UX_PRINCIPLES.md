@@ -51,5 +51,11 @@ Deliver a premium travel-planning experience centered on clarity, confidence, an
 - Results should surface route sequence and total cost first, with leg/stay details as progressive disclosure.
 - Mobile layout must stack legs/stays and prevent horizontal overflow in core workflows.
 
+## BUILD-12 UX Guardrails
+- Saved decision cards must clearly identify planning type (Single Trip vs Multi-City).
+- Restore actions must make recalculation explicit so users do not confuse restored context with stale results.
+- Comparison controls must avoid misleading mixed-type comparisons and provide clear feedback when blocked.
+- Save/update/discard behavior should remain explicit and reversible for both single and multi-city flows.
+
 ## Guardrail
 Final product UI must not look like an uncustomized framework default.

@@ -46,6 +46,14 @@ maybeDescribe("App local e2e discovery", () => {
 
     expect(await scoped.findByText(/demo travel data/i)).toBeVisible();
     expect(scoped.getByText(/hyd -> del -> goi/i)).toBeVisible();
+
+    await user.click(scoped.getByRole("button", { name: /^save scenario$/i }));
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: /^save scenario$/i }));
+    expect(await scoped.findByText(/saved to your decision workspace/i)).toBeVisible();
+
+    await user.click(scoped.getByRole("button", { name: /^restore$/i }));
+    expect(await scoped.findByText(/restored and recalculated/i)).toBeVisible();
   });
 
   it("submits a real flight search to FastAPI and renders demo results", async () => {

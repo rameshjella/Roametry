@@ -21,6 +21,7 @@ import {
 } from "../decisionWorkspace/scenarioRepository";
 import { normalizeScenarioName } from "../decisionWorkspace/scenarioValidation";
 import {
+  isSingleTripScenario,
   type SaveScenarioInput,
   type SavedScenarioDefinition,
 } from "../decisionWorkspace/types";
@@ -302,6 +303,7 @@ export function TripPlanningForm() {
 
     const input: SaveScenarioInput = {
       name,
+      journey_kind: "SINGLE_TRIP",
       base_request: lastPlanRequest,
       scenario: currentAdjustments,
       selected_option_ids: selectedOptionIds,
@@ -343,6 +345,11 @@ export function TripPlanningForm() {
       const scenario = repository.get(scenarioId);
       if (!scenario) {
         setWorkspaceMessage("Saved scenario not found.");
+        return;
+      }
+
+      if (!isSingleTripScenario(scenario)) {
+        setWorkspaceMessage("This decision belongs to Multi-City Journey Planner. Restore it there.");
         return;
       }
 
@@ -657,6 +664,7 @@ export function TripPlanningForm() {
 
       <DecisionWorkspace
         scenarios={savedScenarios}
+        allowedJourneyKinds={["SINGLE_TRIP"]}
         activeScenarioId={activeSavedScenarioId}
         modified={modifiedFromSaved}
         onPlanFirst={() => {
@@ -1033,6 +1041,9 @@ function buildScenarioSnapshot(
       hotel_total: null,
       fit_label: null,
       currency: "INR",
+      route_summary: null,
+      leg_count: 1,
+      stay_count: 1,
     };
   }
 
@@ -1043,6 +1054,9 @@ function buildScenarioSnapshot(
     hotel_total: best.pricing_summary.hotel_total,
     fit_label: best.fit_summary.label,
     currency: best.pricing_summary.currency,
+    route_summary: `${best.flight.origin.code} -> ${best.flight.destination.code}`,
+    leg_count: 1,
+    stay_count: 1,
   };
 }
 

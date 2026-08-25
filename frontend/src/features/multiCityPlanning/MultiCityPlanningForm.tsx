@@ -1,4 +1,4 @@
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, type Dispatch, type SetStateAction, useEffect, useMemo, useState } from "react";
 
 import { ApiClientError, ValidationApiError } from "../../services/apiClient";
 import { planMultiCityJourney } from "../../services/tripPlanningApi";
@@ -8,6 +8,19 @@ import type {
   MultiCityPriority,
   MultiCityTripRequest,
 } from "../../types/trips";
+import { DecisionWorkspace } from "../decisionWorkspace/DecisionWorkspace";
+import { SaveScenarioDialog } from "../decisionWorkspace/SaveScenarioDialog";
+import { LocalDecisionWorkspaceRepository } from "../decisionWorkspace/localDecisionWorkspaceRepository";
+import {
+  DecisionWorkspaceRepositoryError,
+  type DecisionWorkspaceRepository,
+} from "../decisionWorkspace/scenarioRepository";
+import { normalizeScenarioName } from "../decisionWorkspace/scenarioValidation";
+import {
+  isMultiCityScenario,
+  type SaveScenarioInput,
+  type SavedScenarioDefinition,
+} from "../decisionWorkspace/types";
 
 type UiStatus =
   | "IDLE"
@@ -30,6 +43,8 @@ type StayInput = {
   checkOutDate: string;
 };
 
+type SaveDialogMode = "NEW" | "UPDATE";
+
 const initialLegs: LegInput[] = [
   { origin: "HYD", destination: "DEL", departureDate: "" },
   { origin: "DEL", destination: "GOI", departureDate: "" },
@@ -39,6 +54,8 @@ const initialStays: StayInput[] = [
   { destination: "DEL", checkInDate: "", checkOutDate: "" },
   { destination: "GOI", checkInDate: "", checkOutDate: "" },
 ];
+
+const MAX_COMPARE_SELECTION = 3;
 
 export function MultiCityPlanningForm() {
   const [legs, setLegs] = useState<LegInput[]>(initialLegs);
@@ -52,6 +69,31 @@ export function MultiCityPlanningForm() {
   const [response, setResponse] = useState<MultiCityPlanningResponse | null>(null);
   const [validationMessages, setValidationMessages] = useState<ValidationMessage[]>([]);
   const [apiMessage, setApiMessage] = useState("");
+  const [selectedOptionIds, setSelectedOptionIds] = useState<string[]>([]);
+  const [selectionMessage, setSelectionMessage] = useState("");
+  const [lastPlanRequest, setLastPlanRequest] = useState<MultiCityTripRequest | null>(null);
+
+  const [savedScenarios, setSavedScenarios] = useState<SavedScenarioDefinition[]>([]);
+  const [workspaceMessage, setWorkspaceMessage] = useState("");
+  const [saveDialogOpen, setSaveDialogOpen] = useState(false);
+  const [saveDialogMode, setSaveDialogMode] = useState<SaveDialogMode>("NEW");
+  const [saveDialogError, setSaveDialogError] = useState("");
+  const [saveDialogDefaultName, setSaveDialogDefaultName] = useState("");
+  const [activeSavedScenarioId, setActiveSavedScenarioId] = useState<string | null>(null);
+  const [activeSavedScenarioName, setActiveSavedScenarioName] = useState("");
+  const [restoredFingerprint, setRestoredFingerprint] = useState("");
+
+  const repository: DecisionWorkspaceRepository = useMemo(
+    () =>
+      new LocalDecisionWorkspaceRepository(
+        typeof window === "undefined" ? null : window.localStorage
+      ),
+    []
+  );
+
+  useEffect(() => {
+    loadSavedScenarios(repository, setSavedScenarios, setWorkspaceMessage);
+  }, [repository]);
 
   const messageMap = useMemo(() => {
     return validationMessages.reduce<Record<string, string>>((acc, message) => {
@@ -62,34 +104,8 @@ export function MultiCityPlanningForm() {
     }, {});
   }, [validationMessages]);
 
-  const onAddStop = () => {
-    setLegs((current) => {
-      const lastDestination = current[current.length - 1]?.destination || "";
-      return [
-        ...current,
-        { origin: lastDestination, destination: "", departureDate: "" },
-      ];
-    });
-
-    setStays((current) => [...current, { destination: "", checkInDate: "", checkOutDate: "" }]);
-  };
-
-  const onRemoveStop = (index: number) => {
-    if (legs.length <= 2) {
-      return;
-    }
-    setLegs((current) => current.filter((_, itemIndex) => itemIndex !== index));
-    setStays((current) => current.filter((_, itemIndex) => itemIndex !== index));
-  };
-
-  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setStatus("LOADING");
-    setValidationMessages([]);
-    setApiMessage("");
-    setResponse(null);
-
-    const payload: MultiCityTripRequest = {
+  const currentRequest: MultiCityTripRequest = useMemo(
+    () => ({
       travelers: Number(travelers),
       rooms: Number(rooms),
       trip_type: "ONE_WAY",
@@ -109,11 +125,57 @@ export function MultiCityPlanningForm() {
         travelers: null,
         rooms: null,
       })),
-    };
+    }),
+    [budgetLimit, legs, priority, rooms, stays, travelers]
+  );
+
+  const currentFingerprint = useMemo(() => {
+    return JSON.stringify({
+      request: currentRequest,
+      selectedOptionIds: [...selectedOptionIds].sort(),
+    });
+  }, [currentRequest, selectedOptionIds]);
+
+  const modifiedFromSaved =
+    Boolean(activeSavedScenarioId) &&
+    Boolean(restoredFingerprint) &&
+    currentFingerprint !== restoredFingerprint;
+
+  const onAddStop = () => {
+    setLegs((current) => {
+      const lastDestination = current[current.length - 1]?.destination || "";
+      return [...current, { origin: lastDestination, destination: "", departureDate: "" }];
+    });
+
+    setStays((current) => [...current, { destination: "", checkInDate: "", checkOutDate: "" }]);
+  };
+
+  const onRemoveStop = (index: number) => {
+    if (legs.length <= 2) {
+      return;
+    }
+    setLegs((current) => current.filter((_, itemIndex) => itemIndex !== index));
+    setStays((current) => current.filter((_, itemIndex) => itemIndex !== index));
+  };
+
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setStatus("LOADING");
+    setValidationMessages([]);
+    setApiMessage("");
+    setSelectionMessage("");
+    setResponse(null);
+    setActiveSavedScenarioId(null);
+    setActiveSavedScenarioName("");
+    setRestoredFingerprint("");
+
+    const payload = currentRequest;
 
     try {
       const result = await planMultiCityJourney(payload);
       setResponse(result);
+      setLastPlanRequest(payload);
+      setSelectedOptionIds([]);
 
       if (result.planning_status === "PARTIAL_SUCCESS") {
         setStatus("PARTIAL_SUCCESS");
@@ -135,6 +197,186 @@ export function MultiCityPlanningForm() {
           : "Unable to plan a multi-city journey right now."
       );
       setStatus("API_ERROR");
+    }
+  };
+
+  const onToggleSelection = (optionId: string) => {
+    setSelectionMessage("");
+    setSelectedOptionIds((current) => {
+      if (current.includes(optionId)) {
+        return current.filter((item) => item !== optionId);
+      }
+      if (current.length >= MAX_COMPARE_SELECTION) {
+        setSelectionMessage("You can compare up to 3 options at a time.");
+        return current;
+      }
+      return [...current, optionId];
+    });
+  };
+
+  const onOpenSaveDialog = (mode: SaveDialogMode) => {
+    if (!lastPlanRequest || !response) {
+      setWorkspaceMessage("Plan a multi-city journey before saving a decision.");
+      return;
+    }
+
+    setSaveDialogMode(mode);
+    setSaveDialogError("");
+    setSaveDialogDefaultName(
+      mode === "UPDATE" && activeSavedScenarioName
+        ? activeSavedScenarioName
+        : suggestedScenarioName(lastPlanRequest.legs)
+    );
+    setSaveDialogOpen(true);
+  };
+
+  const onConfirmSaveScenario = (name: string) => {
+    if (!lastPlanRequest || !response) {
+      return;
+    }
+
+    const input: SaveScenarioInput = {
+      name,
+      journey_kind: "MULTI_CITY",
+      multi_city_request: lastPlanRequest,
+      scenario: {
+        travelers: null,
+        rooms: null,
+        budget_limit: lastPlanRequest.budget_limit,
+        priority: lastPlanRequest.priority,
+      },
+      selected_option_ids: selectedOptionIds,
+      snapshot: buildMultiCitySnapshot(response),
+    };
+
+    try {
+      let stored: SavedScenarioDefinition;
+      if (saveDialogMode === "UPDATE" && activeSavedScenarioId) {
+        stored = repository.update(activeSavedScenarioId, input);
+      } else {
+        stored = repository.save(input);
+      }
+
+      loadSavedScenarios(repository, setSavedScenarios, setWorkspaceMessage);
+      setActiveSavedScenarioId(stored.id);
+      setActiveSavedScenarioName(stored.name);
+      setRestoredFingerprint(currentFingerprint);
+      setWorkspaceMessage(
+        saveDialogMode === "UPDATE"
+          ? "Saved multi-city decision updated successfully."
+          : "Multi-city decision saved to your Decision Workspace."
+      );
+      setSaveDialogOpen(false);
+    } catch (error) {
+      setSaveDialogError(error instanceof Error ? error.message : "Unable to save decision.");
+    }
+  };
+
+  const onRestoreScenario = async (scenarioId: string) => {
+    try {
+      const scenario = repository.get(scenarioId);
+      if (!scenario) {
+        setWorkspaceMessage("Saved scenario not found.");
+        return;
+      }
+
+      if (!isMultiCityScenario(scenario)) {
+        setWorkspaceMessage("This decision belongs to Trip Planning. Restore it there.");
+        return;
+      }
+
+      setWorkspaceMessage("Recalculating your saved multi-city decision...");
+      setStatus("LOADING");
+
+      const request = scenario.multi_city_request;
+      setLegs(
+        request.legs.map((item) => ({
+          origin: item.origin,
+          destination: item.destination,
+          departureDate: item.departure_date,
+        }))
+      );
+      setStays(
+        request.stays.map((item) => ({
+          destination: item.destination,
+          checkInDate: item.check_in_date,
+          checkOutDate: item.check_out_date,
+        }))
+      );
+      setTravelers(String(request.travelers));
+      setRooms(String(request.rooms));
+      setPriority(request.priority);
+      setBudgetLimit(request.budget_limit !== null ? String(request.budget_limit) : "");
+      setLastPlanRequest(request);
+
+      const restored = await planMultiCityJourney(request);
+      setResponse(restored);
+      const validSelected = scenario.selected_option_ids.filter((id) =>
+        restored.trip_options.some((item) => item.multi_city_option_id === id)
+      );
+      setSelectedOptionIds(validSelected);
+      if (scenario.selected_option_ids.length > 0 && validSelected.length === 0) {
+        setSelectionMessage("Previously selected option is no longer available after recalculation.");
+      } else {
+        setSelectionMessage("");
+      }
+
+      if (restored.planning_status === "PARTIAL_SUCCESS") {
+        setStatus("PARTIAL_SUCCESS");
+      } else if (restored.trip_options.length === 0) {
+        setStatus("EMPTY");
+      } else {
+        setStatus("SUCCESS");
+      }
+
+      const fingerprint = JSON.stringify({
+        request,
+        selectedOptionIds: [...validSelected].sort(),
+      });
+      setRestoredFingerprint(fingerprint);
+      setActiveSavedScenarioId(scenario.id);
+      setActiveSavedScenarioName(scenario.name);
+      setWorkspaceMessage("Multi-city decision restored and recalculated.");
+    } catch (error) {
+      setWorkspaceMessage(
+        error instanceof Error ? error.message : "Unable to restore the saved decision."
+      );
+      setStatus("API_ERROR");
+      setApiMessage("Unable to recalculate multi-city decision right now.");
+    }
+  };
+
+  const onRenameScenario = (id: string, name: string) => {
+    try {
+      const updated = repository.rename(id, name);
+      loadSavedScenarios(repository, setSavedScenarios, setWorkspaceMessage);
+      if (activeSavedScenarioId === id) {
+        setActiveSavedScenarioName(updated.name);
+      }
+      setWorkspaceMessage("Scenario renamed.");
+    } catch (error) {
+      setWorkspaceMessage(error instanceof Error ? error.message : "Unable to rename scenario.");
+    }
+  };
+
+  const onDeleteScenario = (id: string) => {
+    try {
+      repository.delete(id);
+      loadSavedScenarios(repository, setSavedScenarios, setWorkspaceMessage);
+      if (activeSavedScenarioId === id) {
+        setActiveSavedScenarioId(null);
+        setActiveSavedScenarioName("");
+        setRestoredFingerprint("");
+      }
+      setWorkspaceMessage("Scenario deleted.");
+    } catch (error) {
+      setWorkspaceMessage(error instanceof Error ? error.message : "Unable to delete scenario.");
+    }
+  };
+
+  const onDiscardChanges = () => {
+    if (activeSavedScenarioId) {
+      void onRestoreScenario(activeSavedScenarioId);
     }
   };
 
@@ -364,7 +606,42 @@ export function MultiCityPlanningForm() {
         </p>
       ) : null}
 
-      {status === "SUCCESS" && response ? <MultiCityResults response={response} /> : null}
+      {status === "SUCCESS" && response ? (
+        <>
+          <div className="trip-action-row">
+            <button type="button" className="secondary-button" onClick={() => onOpenSaveDialog("NEW")}>
+              Save scenario
+            </button>
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() => onOpenSaveDialog("UPDATE")}
+              disabled={!activeSavedScenarioId}
+            >
+              Update saved scenario
+            </button>
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={onDiscardChanges}
+              disabled={!modifiedFromSaved}
+            >
+              Discard changes
+            </button>
+          </div>
+          {activeSavedScenarioId ? (
+            <p className="status-note" role="status">
+              Saved: {activeSavedScenarioName || "Scenario"} • Current: {modifiedFromSaved ? "Modified" : "Unchanged"}
+            </p>
+          ) : null}
+          <MultiCityResults
+            response={response}
+            selectedOptionIds={selectedOptionIds}
+            onToggleSelection={onToggleSelection}
+            selectionMessage={selectionMessage}
+          />
+        </>
+      ) : null}
 
       {status === "PARTIAL_SUCCESS" && response ? (
         <section className="result-card" role="status" aria-live="polite">
@@ -420,19 +697,64 @@ export function MultiCityPlanningForm() {
           Validation issues were found in your multi-city request.
         </p>
       ) : null}
+
+      <DecisionWorkspace
+        scenarios={savedScenarios}
+        allowedJourneyKinds={["MULTI_CITY"]}
+        activeScenarioId={activeSavedScenarioId}
+        modified={modifiedFromSaved}
+        onPlanFirst={() => {
+          setWorkspaceMessage("Use the Multi-City Journey Planner above to save your first decision.");
+        }}
+        onRestore={(id) => {
+          void onRestoreScenario(id);
+        }}
+        onRename={onRenameScenario}
+        onDelete={onDeleteScenario}
+      />
+
+      {workspaceMessage ? (
+        <p className="status-note" role="status">
+          {workspaceMessage}
+        </p>
+      ) : null}
+
+      <SaveScenarioDialog
+        open={saveDialogOpen}
+        mode={saveDialogMode}
+        defaultName={saveDialogDefaultName}
+        errorMessage={saveDialogError}
+        onCancel={() => {
+          setSaveDialogOpen(false);
+          setSaveDialogError("");
+        }}
+        onConfirm={onConfirmSaveScenario}
+      />
     </section>
   );
 }
 
-function MultiCityResults({ response }: { response: MultiCityPlanningResponse }) {
+function MultiCityResults({
+  response,
+  selectedOptionIds,
+  onToggleSelection,
+  selectionMessage,
+}: {
+  response: MultiCityPlanningResponse;
+  selectedOptionIds: string[];
+  onToggleSelection: (optionId: string) => void;
+  selectionMessage: string;
+}) {
   return (
     <section className="trip-results" aria-live="polite">
       <p className="status-note">
         {response.metadata.option_count} journey option(s). Bounded by top {response.metadata.max_flights_per_leg} flights per leg and top {response.metadata.max_hotels_per_stay} hotels per stay.
       </p>
+      <p className="status-note">Selected for compare: {selectedOptionIds.length} / {MAX_COMPARE_SELECTION}</p>
       <p className="source-badge" role="status">
         Demo travel data: {response.source.source_mode}
       </p>
+      {selectionMessage ? <p className="field-error" role="status">{selectionMessage}</p> : null}
 
       {response.trip_options.map((option) => (
         <article key={option.multi_city_option_id} className="result-card trip-option-card">
@@ -441,6 +763,18 @@ function MultiCityResults({ response }: { response: MultiCityPlanningResponse })
             <p className="price-tag">
               INR {Math.round(option.pricing_summary.estimated_trip_total).toLocaleString()}
             </p>
+          </div>
+          <div className="trip-option-actions">
+            <button
+              type="button"
+              className="secondary-button"
+              aria-pressed={selectedOptionIds.includes(option.multi_city_option_id)}
+              onClick={() => onToggleSelection(option.multi_city_option_id)}
+            >
+              {selectedOptionIds.includes(option.multi_city_option_id)
+                ? "Selected for compare"
+                : "Select for compare"}
+            </button>
           </div>
           <p>{option.route}</p>
           <div className="trip-option-grid">
@@ -484,3 +818,63 @@ function MultiCityResults({ response }: { response: MultiCityPlanningResponse })
   );
 }
 
+function suggestedScenarioName(legs: MultiCityTripRequest["legs"]): string {
+  if (legs.length === 0) {
+    return "Journey - Balanced";
+  }
+  const first = normalizeScenarioName(legs[0].origin) || "Start";
+  const last = normalizeScenarioName(legs[legs.length - 1].destination) || "Trip";
+  return `${first} to ${last} - Multi-City`;
+}
+
+function buildMultiCitySnapshot(
+  response: MultiCityPlanningResponse
+): SaveScenarioInput["snapshot"] {
+  const best = response.trip_options[0];
+  const routeSummary = best?.route ?? null;
+  const legCount = best?.legs.length ?? response.request.legs.length;
+  const stayCount = best?.stays.length ?? response.request.stays.length;
+
+  if (!best) {
+    return {
+      best_trip_option_id: null,
+      estimated_trip_total: null,
+      flight_total: null,
+      hotel_total: null,
+      fit_label: null,
+      currency: "INR",
+      route_summary: routeSummary,
+      leg_count: legCount,
+      stay_count: stayCount,
+    };
+  }
+
+  return {
+    best_trip_option_id: best.multi_city_option_id,
+    estimated_trip_total: best.pricing_summary.estimated_trip_total,
+    flight_total: best.pricing_summary.flight_total,
+    hotel_total: best.pricing_summary.hotel_total,
+    fit_label: best.fit_summary.label,
+    currency: best.pricing_summary.currency,
+    route_summary: routeSummary,
+    leg_count: legCount,
+    stay_count: stayCount,
+  };
+}
+
+function loadSavedScenarios(
+  repository: DecisionWorkspaceRepository,
+  setScenarios: Dispatch<SetStateAction<SavedScenarioDefinition[]>>,
+  setMessage: Dispatch<SetStateAction<string>>
+): void {
+  try {
+    setScenarios(repository.list());
+  } catch (error) {
+    setScenarios([]);
+    setMessage(
+      error instanceof DecisionWorkspaceRepositoryError
+        ? error.message
+        : "Decision Workspace is temporarily unavailable."
+    );
+  }
+}

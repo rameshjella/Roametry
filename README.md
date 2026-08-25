@@ -3,12 +3,21 @@
 Roametry is an intelligent travel-planning application focused on explainable, personalized, and adaptable trip planning.
 
 ## Current Status
-BUILD-11 is complete.
+BUILD-12 is complete.
 
 Roametry now includes deterministic single-destination and multi-city planning,
-what-if scenario analysis, and a local-first Decision Workspace:
+what-if scenario analysis, and local-first multi-city decision continuity:
 
-React UI -> API client -> FastAPI API -> MultiCityPlanningService + TripPlanningService + TripScenarioService orchestration boundaries -> FlightSearchService + HotelSearchService -> provider boundaries -> deterministic trip composition -> deep comparison and what-if analysis -> local Decision Workspace save/restore.
+React UI -> API client -> FastAPI API -> MultiCityPlanningService + TripPlanningService + TripScenarioService orchestration boundaries -> FlightSearchService + HotelSearchService -> provider boundaries -> deterministic trip composition -> deep comparison and what-if analysis -> local Decision Workspace save/restore/recalculate.
+
+## What BUILD-12 Implements
+- Backward-compatible Decision Workspace schema evolution with explicit planning type (`SINGLE_TRIP` / `MULTI_CITY`).
+- Multi-city decisions now save via the existing repository abstraction (no new persistence architecture).
+- Multi-city restores reconstruct canonical request state and recalculate through `POST /api/v1/trips/multi-city/plan`.
+- Legacy BUILD-08/09/10 saved single-trip records are migrated safely at read-time and remain usable.
+- Saved-scenario comparison remains deterministic and now supports multi-city fields (route, leg/stay count) for same-type comparisons.
+- Incompatible comparison selection across planning types is blocked with explicit messaging.
+- Decision snapshots stay compact (canonical request + adjustments + selected option ids + small summary), without persisting provider payload arrays.
 
 ## What BUILD-11 Implements
 - Multi-city journey planning endpoint: `POST /api/v1/trips/multi-city/plan`.

@@ -18,8 +18,9 @@ function buildScenario(
 ): SavedScenarioDefinition {
   return {
     id,
-    schema_version: 1,
+    schema_version: 2,
     name,
+    journey_kind: "SINGLE_TRIP",
     base_request: {
       origin: "HYD",
       destination: "GOI",
@@ -43,6 +44,9 @@ function buildScenario(
       hotel_total: total,
       fit_label: fit,
       currency: "INR",
+      route_summary: "HYD -> GOI",
+      leg_count: 1,
+      stay_count: 1,
     },
     created_at: "2026-08-25T10:00:00Z",
     updated_at: "2026-08-25T10:00:00Z",

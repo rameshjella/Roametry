@@ -1,4 +1,9 @@
-import type { SavedScenarioDefinition } from "./types";
+import {
+  scenarioRooms,
+  scenarioRouteSummary,
+  scenarioTravelers,
+  type SavedScenarioDefinition,
+} from "./types";
 
 export type DecisionPresetId =
   | "LOWEST_COST"
@@ -123,14 +128,14 @@ export function buildWhatChangedLines(
     }
   }
 
-  const travelersDiff = effectiveTravelers(scenario) - effectiveTravelers(baseline);
+  const travelersDiff = scenarioTravelers(scenario) - scenarioTravelers(baseline);
   if (travelersDiff !== 0) {
     lines.push(
       `${Math.abs(travelersDiff)} ${Math.abs(travelersDiff) === 1 ? "traveler" : "travelers"} ${travelersDiff < 0 ? "fewer" : "more"}`
     );
   }
 
-  const roomsDiff = effectiveRooms(scenario) - effectiveRooms(baseline);
+  const roomsDiff = scenarioRooms(scenario) - scenarioRooms(baseline);
   if (roomsDiff !== 0) {
     lines.push(`${Math.abs(roomsDiff)} ${Math.abs(roomsDiff) === 1 ? "room" : "rooms"} ${roomsDiff < 0 ? "fewer" : "more"}`);
   }
@@ -151,16 +156,28 @@ export function buildWhatChangedLines(
     );
   }
 
-  if (scenario.base_request.destination !== baseline.base_request.destination) {
-    lines.push(`Destination changed to ${scenario.base_request.destination}`);
+  const scenarioRoute = scenarioRouteSummary(scenario);
+  const baselineRoute = scenarioRouteSummary(baseline);
+  if (scenarioRoute !== baselineRoute) {
+    lines.push(`Journey changed: ${scenarioRoute}`);
   }
 
   if (
-    scenario.base_request.departure_date !== baseline.base_request.departure_date ||
-    scenario.base_request.return_date !== baseline.base_request.return_date
+    scenario.snapshot.leg_count !== baseline.snapshot.leg_count &&
+    scenario.snapshot.leg_count !== null &&
+    baseline.snapshot.leg_count !== null
   ) {
+    lines.push(`${scenario.snapshot.leg_count}-leg journey vs ${baseline.snapshot.leg_count}-leg journey`);
+  }
+
+  if (
+    scenario.snapshot.stay_count !== baseline.snapshot.stay_count &&
+    scenario.snapshot.stay_count !== null &&
+    baseline.snapshot.stay_count !== null
+  ) {
+    const diff = scenario.snapshot.stay_count - baseline.snapshot.stay_count;
     lines.push(
-      `Trip dates: ${scenario.base_request.departure_date} to ${scenario.base_request.return_date}`
+      `${Math.abs(diff)} ${Math.abs(diff) === 1 ? "hotel stay" : "hotel stays"} ${diff > 0 ? "more" : "fewer"}`
     );
   }
 
@@ -307,13 +324,6 @@ function formatBudgetDelta(
   return "Budget unchanged";
 }
 
-function effectiveTravelers(scenario: SavedScenarioDefinition): number {
-  return scenario.scenario.travelers ?? scenario.base_request.travelers;
-}
-
-function effectiveRooms(scenario: SavedScenarioDefinition): number {
-  return scenario.scenario.rooms ?? scenario.base_request.rooms;
-}
 
 function formatPriority(value: string): string {
   if (value === "LOWEST_COST") {
@@ -321,6 +331,9 @@ function formatPriority(value: string): string {
   }
   if (value === "COMFORT") {
     return "Comfort";
+  }
+  if (value === "BEST_VALUE") {
+    return "Best Value";
   }
   return "Best Balance";
 }

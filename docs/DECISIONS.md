@@ -152,3 +152,13 @@ Scoring scale: 1 (weak) to 5 (strong).
 - Partial and empty outcomes are explicit; no fabricated complete journeys.
 - BUILD-11 adds no paid service, no live provider, no booking/auth/payment/database, and no AI/LLM dependency.
 
+## BUILD-12 Multi-City Decision Continuity Decisions
+- BUILD-08/09/10 Decision Workspace abstractions are extended instead of replaced.
+- Saved scenarios evolve to schema v2 with explicit planning type: `SINGLE_TRIP` or `MULTI_CITY`.
+- Backward compatibility is preserved: legacy single-trip records without planning type are interpreted safely as `SINGLE_TRIP`.
+- Save payload remains compact and canonical; provider result arrays are not persisted.
+- Multi-city restore must reconstruct request state and recalculate through `POST /api/v1/trips/multi-city/plan`.
+- Existing single-trip restore path remains `/api/v1/trips/plan` and is unchanged.
+- Comparison across mismatched planning types is explicitly prevented in selection flow.
+- No new database, no cloud persistence, no external AI/LLM dependency, no runtime framework expansion.
+

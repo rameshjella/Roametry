@@ -30,6 +30,7 @@ function createMemoryStorage(): Storage {
 function baseInput(name: string) {
   return {
     name,
+    journey_kind: "SINGLE_TRIP" as const,
     base_request: {
       origin: "HYD",
       destination: "GOI",
@@ -53,6 +54,9 @@ function baseInput(name: string) {
       hotel_total: null,
       fit_label: null,
       currency: "INR",
+      route_summary: "HYD -> GOI",
+      leg_count: 1,
+      stay_count: 1,
     },
   };
 }
@@ -64,6 +68,8 @@ describe("LocalDecisionWorkspaceRepository", () => {
     const saved = repo.save(baseInput("Goa - Balanced"));
 
     expect(saved.name).toBe("Goa - Balanced");
+    expect(saved.schema_version).toBe(2);
+    expect(saved.journey_kind).toBe("SINGLE_TRIP");
     expect(repo.list().length).toBe(1);
   });
 
@@ -101,6 +107,53 @@ describe("LocalDecisionWorkspaceRepository", () => {
     const repo = new LocalDecisionWorkspaceRepository(storage);
 
     expect(() => repo.list()).toThrow(/data issues/i);
+  });
+
+  it("migrates legacy v1 saved scenarios without dropping them", () => {
+    const storage = createMemoryStorage();
+    storage.setItem(
+      "roametry.saved_scenarios.v1",
+      JSON.stringify([
+        {
+          id: "legacy-1",
+          schema_version: 1,
+          name: "Legacy Goa",
+          base_request: {
+            origin: "HYD",
+            destination: "GOI",
+            departure_date: "2026-12-10",
+            return_date: "2026-12-13",
+            travelers: 2,
+            rooms: 1,
+            trip_type: "ROUND_TRIP",
+          },
+          scenario: {
+            travelers: null,
+            rooms: null,
+            budget_limit: null,
+            priority: "BALANCED",
+          },
+          selected_option_ids: [],
+          snapshot: {
+            best_trip_option_id: null,
+            estimated_trip_total: null,
+            flight_total: null,
+            hotel_total: null,
+            fit_label: null,
+            currency: "INR",
+          },
+          created_at: "2026-08-25T10:00:00Z",
+          updated_at: "2026-08-25T10:00:00Z",
+        },
+      ])
+    );
+
+    const repo = new LocalDecisionWorkspaceRepository(storage);
+    const migrated = repo.list();
+
+    expect(migrated).toHaveLength(1);
+    expect(migrated[0].journey_kind).toBe("SINGLE_TRIP");
+    expect(migrated[0].schema_version).toBe(2);
   });
 });
 

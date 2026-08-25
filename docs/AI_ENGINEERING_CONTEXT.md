@@ -67,6 +67,13 @@ Compact engineering memory for future AI coding agents working on Roametry.
 - Partial/empty behavior must be explicit; never fabricate complete journey options.
 - No live providers, booking/payment/auth, database, or AI/LLM/runtime dependency expansion.
 
+## BUILD-12 Lock
+- Extend `DecisionWorkspaceRepository` / `LocalDecisionWorkspaceRepository`; do not introduce a second persistence architecture.
+- Saved decisions must include explicit planning type and remain backward compatible with legacy single-trip records.
+- Multi-city restore must recalculate via `POST /api/v1/trips/multi-city/plan`; do not persist large provider result payloads.
+- Multi-city decisions reuse the existing Decision Workspace repository abstraction and restore through deterministic recalculation rather than persisting provider result payloads.
+- Comparison selection must stay deterministic and reject incompatible mixed planning-type pairs.
+
 ## Global Working Rules
 1. Inspect before implementing.
 2. Preserve working functionality.

@@ -18,7 +18,7 @@ Roametry helps travelers move from constraints and preferences to an explainable
 - Cross-domain planning owned by application orchestration.
 - Demo-ready flow with offline-capable deterministic providers.
 
-## Current Capability (BUILD-11)
+## Current Capability (BUILD-12)
 - Trip Planning is now the primary customer workflow: one trip request drives flight + hotel discovery.
 - Cross-domain composition is implemented as `TripPlanningService` at the application boundary.
 - Canonical trip contracts (`TripPlanningRequest`, `TripPlanningResponse`, `TripOption`) expose deterministic compare-ready output.
@@ -43,3 +43,6 @@ Roametry helps travelers move from constraints and preferences to an explainable
 - Multi-city composition is bounded and deterministic (no unbounded cartesian explosion).
 - Multi-city pricing is transparently additive across all legs and stays.
 - Multi-city result cards expose route sequence, totals, deterministic explanations, and demo provenance.
+- Saved decisions now support explicit planning type and include multi-city continuity through restore + deterministic recalculation.
+- Existing single-trip saved decisions continue to work through backward-compatible read migration.
+- Decision continuity remains local-first and compact, without persisting large provider result payloads.

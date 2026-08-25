@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import { within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -162,6 +163,8 @@ const successPayload = {
 describe("MultiCityPlanningForm", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    window.localStorage.clear();
+    window.sessionStorage.clear();
   });
 
   it("renders journey builder with editable legs and stays", () => {
@@ -309,6 +312,67 @@ describe("MultiCityPlanningForm", () => {
     await fillRequiredDates();
     await userEvent.click(screen.getByRole("button", { name: /^plan journey$/i }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/multi-city planning is unavailable/i);
+  });
+
+  it("saves and restores a multi-city decision with recalculation", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(successPayload), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(successPayload), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+      );
+
+    render(<MultiCityPlanningForm />);
+    await fillRequiredDates();
+    await userEvent.click(screen.getByRole("button", { name: /^plan journey$/i }));
+
+    await userEvent.click(await screen.findByRole("button", { name: /select for compare/i }));
+    await userEvent.click((await screen.findAllByRole("button", { name: /^save scenario$/i }))[0]);
+    const dialog = screen.getByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: /^save scenario$/i }));
+
+    expect(await screen.findByRole("heading", { name: /hyd to goi - multi-city/i })).toBeVisible();
+
+    await userEvent.click(screen.getByRole("button", { name: /^restore$/i }));
+    expect(await screen.findByText(/restored and recalculated/i)).toBeVisible();
+  });
+
+  it("marks restored multi-city decision as modified and supports discard", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(successPayload), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(successPayload), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+      );
+
+    render(<MultiCityPlanningForm />);
+    await fillRequiredDates();
+    await userEvent.click(screen.getByRole("button", { name: /^plan journey$/i }));
+    await userEvent.click((await screen.findAllByRole("button", { name: /^save scenario$/i }))[0]);
+    const dialog = screen.getByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: /^save scenario$/i }));
+
+    const travelers = screen.getByLabelText(/^journey travelers$/i);
+    await userEvent.clear(travelers);
+    await userEvent.type(travelers, "3");
+
+    expect(screen.getByRole("button", { name: /discard changes/i })).toBeEnabled();
+    await userEvent.click(screen.getByRole("button", { name: /discard changes/i }));
+    expect(await screen.findByText(/restored and recalculated/i)).toBeVisible();
   });
 });
 

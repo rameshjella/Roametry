@@ -3,7 +3,13 @@ import { useMemo, useState } from "react";
 import { ScenarioComparison } from "./ScenarioComparison";
 import { SavedScenarioCard } from "./SavedScenarioCard";
 import { SessionBaselineRepository } from "./sessionBaselineRepository";
-import type { SavedScenarioDefinition } from "./types";
+import {
+  scenarioDestinationLabel,
+  scenarioRouteSummary,
+  scenarioTripType,
+  type JourneyKind,
+  type SavedScenarioDefinition,
+} from "./types";
 
 const MAX_SAVED_COMPARE = 3;
 
@@ -17,6 +23,7 @@ type SortMode =
 
 export function DecisionWorkspace({
   scenarios,
+  allowedJourneyKinds,
   activeScenarioId,
   modified,
   onPlanFirst,
@@ -25,6 +32,7 @@ export function DecisionWorkspace({
   onDelete,
 }: {
   scenarios: SavedScenarioDefinition[];
+  allowedJourneyKinds?: JourneyKind[];
   activeScenarioId: string | null;
   modified: boolean;
   onPlanFirst: () => void;
@@ -40,13 +48,29 @@ export function DecisionWorkspace({
   const [sortMode, setSortMode] = useState<SortMode>("UPDATED_DESC");
   const [destinationFilter, setDestinationFilter] = useState<string>("ALL");
   const [priorityFilter, setPriorityFilter] = useState<string>("ALL");
+  const [journeyFilter, setJourneyFilter] = useState<string>(
+    allowedJourneyKinds && allowedJourneyKinds.length === 1
+      ? allowedJourneyKinds[0]
+      : "ALL"
+  );
   const [tripTypeFilter, setTripTypeFilter] = useState<string>("ALL");
   const [budgetFilter, setBudgetFilter] = useState<string>("ALL");
   const [modifiedFilter, setModifiedFilter] = useState<string>("ALL");
 
   const baselineSessionRepository = useMemo(
-    () => new SessionBaselineRepository(typeof window === "undefined" ? null : window.sessionStorage),
+    () =>
+      new SessionBaselineRepository(
+        typeof window === "undefined" ? null : window.sessionStorage
+      ),
     []
+  );
+
+  const viewableScenarios = useMemo(
+    () =>
+      allowedJourneyKinds && allowedJourneyKinds.length > 0
+        ? scenarios.filter((item) => allowedJourneyKinds.includes(item.journey_kind))
+        : scenarios,
+    [allowedJourneyKinds, scenarios]
   );
 
   const selectedScenarios = useMemo(
@@ -54,39 +78,53 @@ export function DecisionWorkspace({
     [scenarios, selectedIds]
   );
 
+  const compatibleSelectedScenarios = useMemo(() => {
+    if (selectedScenarios.length < 2) {
+      return selectedScenarios;
+    }
+    const firstKind = selectedScenarios[0].journey_kind;
+    return selectedScenarios.filter((item) => item.journey_kind === firstKind);
+  }, [selectedScenarios]);
+
   const destinations = useMemo(
     () => [
       ...new Set(
-        scenarios.map((item) => item.base_request.destination).filter(Boolean).sort()
+        viewableScenarios
+          .map((item) => scenarioDestinationLabel(item))
+          .filter(Boolean)
+          .sort()
       ),
     ],
-    [scenarios]
+    [viewableScenarios]
   );
 
   const priorities = useMemo(
     () => [
       ...new Set(
-        scenarios.map((item) => item.scenario.priority).filter(Boolean).sort()
+        viewableScenarios.map((item) => item.scenario.priority).filter(Boolean).sort()
       ),
     ],
-    [scenarios]
+    [viewableScenarios]
   );
 
   const filteredScenarios = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
 
-    return scenarios.filter((item) => {
-      const routeText = `${item.base_request.origin} ${item.base_request.destination}`.toLowerCase();
+    return viewableScenarios.filter((item) => {
+      const routeText = scenarioRouteSummary(item).toLowerCase();
       const priorityText = item.scenario.priority.toLowerCase();
-      const searchable = `${item.name} ${routeText} ${priorityText}`.toLowerCase();
+      const kindText = item.journey_kind.toLowerCase();
+      const searchable = `${item.name} ${routeText} ${priorityText} ${kindText}`.toLowerCase();
 
       const searchPass = !normalizedSearch || searchable.includes(normalizedSearch);
       const destinationPass =
-        destinationFilter === "ALL" || item.base_request.destination === destinationFilter;
+        destinationFilter === "ALL" || scenarioDestinationLabel(item) === destinationFilter;
       const priorityPass =
         priorityFilter === "ALL" || item.scenario.priority === priorityFilter;
+      const journeyPass =
+        journeyFilter === "ALL" || item.journey_kind === journeyFilter;
       const tripTypePass =
-        tripTypeFilter === "ALL" || item.base_request.trip_type === tripTypeFilter;
+        tripTypeFilter === "ALL" || scenarioTripType(item) === tripTypeFilter;
       const budgetPass =
         budgetFilter === "ALL" ||
         (budgetFilter === "WITH_BUDGET" && item.scenario.budget_limit !== null) ||
@@ -100,16 +138,18 @@ export function DecisionWorkspace({
         searchPass &&
         destinationPass &&
         priorityPass &&
+        journeyPass &&
         tripTypePass &&
         budgetPass &&
         modifiedPass
       );
     });
   }, [
-    scenarios,
+    viewableScenarios,
     search,
     destinationFilter,
     priorityFilter,
+    journeyFilter,
     tripTypeFilter,
     budgetFilter,
     modifiedFilter,
@@ -173,7 +213,7 @@ export function DecisionWorkspace({
     for (const item of sortedScenarios) {
       const key =
         groupMode === "DESTINATION"
-          ? item.base_request.destination
+          ? scenarioDestinationLabel(item)
           : formatPriority(item.scenario.priority);
       if (!groups.has(key)) {
         groups.set(key, []);
@@ -187,11 +227,12 @@ export function DecisionWorkspace({
     }));
   }, [sortedScenarios, groupMode]);
 
-  const hasScenarioData = scenarios.length > 0;
+  const hasScenarioData = viewableScenarios.length > 0;
   const hasMatches = sortedScenarios.length > 0;
   const hasFilters =
     destinationFilter !== "ALL" ||
     priorityFilter !== "ALL" ||
+    journeyFilter !== "ALL" ||
     tripTypeFilter !== "ALL" ||
     budgetFilter !== "ALL" ||
     modifiedFilter !== "ALL";
@@ -207,6 +248,14 @@ export function DecisionWorkspace({
         setMessage("You can compare up to 3 saved scenarios.");
         return current;
       }
+
+      const selected = scenarios.find((item) => item.id === id);
+      const firstSelected = scenarios.find((item) => item.id === current[0]);
+      if (selected && firstSelected && selected.journey_kind !== firstSelected.journey_kind) {
+        setMessage("Compare scenarios with the same planning type.");
+        return current;
+      }
+
       return [...current, id];
     });
   };
@@ -215,6 +264,11 @@ export function DecisionWorkspace({
     setSearch("");
     setDestinationFilter("ALL");
     setPriorityFilter("ALL");
+    setJourneyFilter(
+      allowedJourneyKinds && allowedJourneyKinds.length === 1
+        ? allowedJourneyKinds[0]
+        : "ALL"
+    );
     setTripTypeFilter("ALL");
     setBudgetFilter("ALL");
     setModifiedFilter("ALL");
@@ -251,7 +305,7 @@ export function DecisionWorkspace({
       {hasScenarioData ? (
         <>
           <div className="workspace-meta-row">
-            <p className="status-note">Saved: {scenarios.length}</p>
+            <p className="status-note">Saved: {viewableScenarios.length}</p>
             <p className="status-note">Matching: {sortedScenarios.length}</p>
             <p className="status-note">Selected: {selectedIds.length} / 3</p>
           </div>
@@ -325,6 +379,23 @@ export function DecisionWorkspace({
                     {formatPriority(priority)}
                   </option>
                 ))}
+              </select>
+            </div>
+
+            <div className="field-group">
+              <label htmlFor="workspace-journey-filter">Planning type</label>
+              <select
+                id="workspace-journey-filter"
+                value={journeyFilter}
+                onChange={(event) => setJourneyFilter(event.target.value)}
+              >
+                {(!allowedJourneyKinds || allowedJourneyKinds.length > 1) && <option value="ALL">All</option>}
+                {(allowedJourneyKinds ?? ["SINGLE_TRIP", "MULTI_CITY"]).includes("SINGLE_TRIP") ? (
+                  <option value="SINGLE_TRIP">Single Trip</option>
+                ) : null}
+                {(allowedJourneyKinds ?? ["SINGLE_TRIP", "MULTI_CITY"]).includes("MULTI_CITY") ? (
+                  <option value="MULTI_CITY">Multi-City</option>
+                ) : null}
               </select>
             </div>
 
@@ -426,7 +497,7 @@ export function DecisionWorkspace({
           ) : null}
 
           <ScenarioComparison
-            scenarios={selectedScenarios}
+            scenarios={compatibleSelectedScenarios}
             baselineSession={baselineSessionRepository}
           />
         </>
@@ -441,6 +512,9 @@ function formatPriority(value: string): string {
   }
   if (value === "COMFORT") {
     return "Comfort";
+  }
+  if (value === "BEST_VALUE") {
+    return "Best Value";
   }
   return "Balanced";
 }

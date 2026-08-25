@@ -1,6 +1,11 @@
 import { useState } from "react";
 
-import type { SavedScenarioDefinition } from "./types";
+import {
+  scenarioRouteSummary,
+  scenarioRooms,
+  scenarioTravelers,
+  type SavedScenarioDefinition,
+} from "./types";
 
 type Props = {
   scenario: SavedScenarioDefinition;
@@ -39,15 +44,19 @@ export function SavedScenarioCard({
         <p className="status-note">Updated {formatDate(scenario.updated_at)}</p>
       </div>
 
+      <p className="source-badge">{scenario.journey_kind === "MULTI_CITY" ? "Multi-City" : "Single Trip"}</p>
+
       <p>
-        {scenario.base_request.origin} → {scenario.base_request.destination}
+        {scenarioRouteSummary(scenario)}
       </p>
       <p>
-        {scenario.base_request.departure_date} to {scenario.base_request.return_date}
+        {scenarioTravelers(scenario)} travelers • {scenarioRooms(scenario)} rooms
       </p>
-      <p>
-        {scenario.base_request.travelers} travelers • {scenario.base_request.rooms} rooms
-      </p>
+      {scenario.snapshot.leg_count !== null || scenario.snapshot.stay_count !== null ? (
+        <p>
+          {scenario.snapshot.leg_count ?? 0} leg(s) • {scenario.snapshot.stay_count ?? 0} stay(s)
+        </p>
+      ) : null}
       <p>
         Estimated total: {totalText}
       </p>
@@ -171,6 +180,9 @@ function formatPriority(priority: string): string {
   }
   if (priority === "COMFORT") {
     return "Comfort";
+  }
+  if (priority === "BEST_VALUE") {
+    return "Best Value";
   }
   return "Balanced";
 }

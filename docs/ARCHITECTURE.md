@@ -110,6 +110,16 @@ React Multi-City Journey Planner UI
 -> canonical `MultiCityTripOption` list
 -> journey-oriented result cards
 
+## BUILD-12 Multi-City Decision Continuity Realization
+BUILD-12 extends existing Decision Workspace abstractions to include multi-city decisions:
+
+React Trip Planning + Multi-City Planner
+-> shared `DecisionWorkspaceRepository` abstraction
+-> `LocalDecisionWorkspaceRepository`
+-> schema-aware saved scenario records (`SINGLE_TRIP` / `MULTI_CITY`)
+-> restore through existing deterministic APIs (`/api/v1/trips/plan`, `/api/v1/trips/multi-city/plan`)
+-> recalculated results and safe selected-option reconciliation
+
 ## Chosen Style
 Roametry remains a modular monolith with strict boundaries:
 
@@ -173,6 +183,12 @@ Frontend UI (React)
 - Pricing remains additive and transparent: transportation total + accommodation total.
 - Ranking is deterministic by selected priority and explicit tie-breakers.
 - Partial and empty outcomes are returned explicitly per leg/stay domain scope.
+
+## BUILD-12 Data and Determinism Notes
+- Saved decisions remain compact: canonical request + deterministic adjustments + selected option ids + small snapshot.
+- Multi-city decisions reuse the existing Decision Workspace repository abstraction and restore through deterministic recalculation rather than persisting provider result payloads.
+- Legacy single-trip records are interpreted safely and normalized at read-time without destructive rewrites.
+- Comparison selection stays capped at 3 and prevents incompatible cross-type comparison.
 
 ## Data Strategy
 - Free-provider-first by default.

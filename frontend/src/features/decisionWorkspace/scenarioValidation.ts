@@ -1,7 +1,12 @@
-import type { TripPlanningRequest, TripScenarioAdjustments } from "../../types/trips";
+import type {
+  MultiCityTripRequest,
+  TripPlanningRequest,
+} from "../../types/trips";
 import {
   DECISION_WORKSPACE_SCHEMA_VERSION,
+  type DecisionScenarioAdjustments,
   type SaveScenarioInput,
+  type SavedScenarioBase,
   type SavedScenarioDefinition,
   type SavedScenarioSnapshot,
 } from "./types";
@@ -47,7 +52,16 @@ export function isTripPlanningRequest(value: unknown): value is TripPlanningRequ
   );
 }
 
-export function isScenarioAdjustments(value: unknown): value is TripScenarioAdjustments {
+function isDecisionScenarioPriority(value: unknown): boolean {
+  return (
+    value === "LOWEST_COST" ||
+    value === "BALANCED" ||
+    value === "COMFORT" ||
+    value === "BEST_VALUE"
+  );
+}
+
+export function isScenarioAdjustments(value: unknown): value is DecisionScenarioAdjustments {
   if (!value || typeof value !== "object") {
     return false;
   }
@@ -55,12 +69,67 @@ export function isScenarioAdjustments(value: unknown): value is TripScenarioAdju
   const travelersValid = candidate.travelers === null || typeof candidate.travelers === "number";
   const roomsValid = candidate.rooms === null || typeof candidate.rooms === "number";
   const budgetValid = candidate.budget_limit === null || typeof candidate.budget_limit === "number";
-  const priorityValid =
-    candidate.priority === "LOWEST_COST" ||
-    candidate.priority === "BALANCED" ||
-    candidate.priority === "COMFORT";
+  const priorityValid = isDecisionScenarioPriority(candidate.priority);
 
   return travelersValid && roomsValid && budgetValid && priorityValid;
+}
+
+export function isMultiCityTripRequest(value: unknown): value is MultiCityTripRequest {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+  const candidate = value as Record<string, unknown>;
+  if (
+    typeof candidate.travelers !== "number" ||
+    typeof candidate.rooms !== "number" ||
+    (candidate.trip_type !== "ONE_WAY" && candidate.trip_type !== "ROUND_TRIP") ||
+    !isDecisionScenarioPriority(candidate.priority)
+  ) {
+    return false;
+  }
+
+  if (!(candidate.budget_limit === null || typeof candidate.budget_limit === "number")) {
+    return false;
+  }
+
+  if (!Array.isArray(candidate.legs) || candidate.legs.length < 2) {
+    return false;
+  }
+  if (!Array.isArray(candidate.stays) || candidate.stays.length < 1) {
+    return false;
+  }
+
+  const legsValid = candidate.legs.every((leg) => {
+    if (!leg || typeof leg !== "object") {
+      return false;
+    }
+    const row = leg as Record<string, unknown>;
+    return (
+      typeof row.sequence === "number" &&
+      typeof row.origin === "string" &&
+      typeof row.destination === "string" &&
+      typeof row.departure_date === "string"
+    );
+  });
+
+  if (!legsValid) {
+    return false;
+  }
+
+  return candidate.stays.every((stay) => {
+    if (!stay || typeof stay !== "object") {
+      return false;
+    }
+    const row = stay as Record<string, unknown>;
+    return (
+      typeof row.sequence === "number" &&
+      typeof row.destination === "string" &&
+      typeof row.check_in_date === "string" &&
+      typeof row.check_out_date === "string" &&
+      (row.travelers === null || typeof row.travelers === "number") &&
+      (row.rooms === null || typeof row.rooms === "number")
+    );
+  });
 }
 
 export function isScenarioSnapshot(value: unknown): value is SavedScenarioSnapshot {
@@ -79,13 +148,19 @@ export function isScenarioSnapshot(value: unknown): value is SavedScenarioSnapsh
       candidate.fit_label === "VALUE" ||
       candidate.fit_label === "BALANCED" ||
       candidate.fit_label === "COMFORT") &&
-    typeof candidate.currency === "string"
+    typeof candidate.currency === "string" &&
+    (candidate.route_summary === undefined || candidate.route_summary === null || typeof candidate.route_summary === "string") &&
+    (candidate.leg_count === undefined || candidate.leg_count === null || typeof candidate.leg_count === "number") &&
+    (candidate.stay_count === undefined || candidate.stay_count === null || typeof candidate.stay_count === "number")
   );
 }
 
-export function isSavedScenarioDefinition(
-  value: unknown
-): value is SavedScenarioDefinition {
+type LegacySavedScenarioDefinition = Omit<SavedScenarioBase, "schema_version"> & {
+  schema_version: number;
+  base_request: TripPlanningRequest;
+};
+
+function isLegacySavedScenario(value: unknown): value is LegacySavedScenarioDefinition {
   if (!value || typeof value !== "object") {
     return false;
   }
@@ -104,11 +179,86 @@ export function isSavedScenarioDefinition(
   );
 }
 
+function isSavedScenarioV2(value: unknown): value is SavedScenarioDefinition {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+  const candidate = value as Record<string, unknown>;
+  const baseValid =
+    typeof candidate.id === "string" &&
+    typeof candidate.schema_version === "number" &&
+    typeof candidate.name === "string" &&
+    isScenarioAdjustments(candidate.scenario) &&
+    Array.isArray(candidate.selected_option_ids) &&
+    candidate.selected_option_ids.every((item) => typeof item === "string") &&
+    isScenarioSnapshot(candidate.snapshot) &&
+    typeof candidate.created_at === "string" &&
+    typeof candidate.updated_at === "string";
+
+  if (!baseValid) {
+    return false;
+  }
+
+  if (candidate.journey_kind === "SINGLE_TRIP") {
+    return isTripPlanningRequest(candidate.base_request);
+  }
+
+  if (candidate.journey_kind === "MULTI_CITY") {
+    return isMultiCityTripRequest(candidate.multi_city_request);
+  }
+
+  return false;
+}
+
+function normalizeSnapshot(
+  snapshot: SavedScenarioSnapshot,
+  routeSummary: string | null,
+  legCount: number | null,
+  stayCount: number | null
+): SavedScenarioSnapshot {
+  return {
+    ...snapshot,
+    route_summary:
+      snapshot.route_summary !== undefined ? snapshot.route_summary : routeSummary,
+    leg_count: snapshot.leg_count !== undefined ? snapshot.leg_count : legCount,
+    stay_count: snapshot.stay_count !== undefined ? snapshot.stay_count : stayCount,
+  };
+}
+
+function migrateLegacyScenario(
+  legacy: LegacySavedScenarioDefinition
+): SavedScenarioDefinition {
+  return {
+    ...legacy,
+    schema_version: DECISION_WORKSPACE_SCHEMA_VERSION,
+    journey_kind: "SINGLE_TRIP",
+    snapshot: normalizeSnapshot(
+      legacy.snapshot,
+      `${legacy.base_request.origin} -> ${legacy.base_request.destination}`,
+      1,
+      1
+    ),
+  };
+}
+
+export function isSavedScenarioDefinition(
+  value: unknown
+): value is SavedScenarioDefinition {
+  return isSavedScenarioV2(value) || isLegacySavedScenario(value);
+}
+
 export function validateScenarioInput(input: SaveScenarioInput): SaveScenarioInput {
   validateScenarioName(input.name);
 
-  if (!isTripPlanningRequest(input.base_request)) {
+  if (input.journey_kind === "SINGLE_TRIP" && !isTripPlanningRequest(input.base_request)) {
     throw new ScenarioValidationError("Saved scenario request is invalid.");
+  }
+
+  if (
+    input.journey_kind === "MULTI_CITY" &&
+    !isMultiCityTripRequest(input.multi_city_request)
+  ) {
+    throw new ScenarioValidationError("Saved multi-city scenario request is invalid.");
   }
 
   if (!isScenarioAdjustments(input.scenario)) {
@@ -137,14 +287,50 @@ export function sanitizeSavedScenarios(
     return [];
   }
 
-  return rawItems
-    .filter((item) => isSavedScenarioDefinition(item))
-    .filter((item) => item.schema_version === DECISION_WORKSPACE_SCHEMA_VERSION)
-    .map((item) => ({
-      ...item,
-      name: normalizeScenarioName(item.name),
-      selected_option_ids: [...new Set(item.selected_option_ids)].slice(0, 3),
-    }))
-    .filter((item) => item.name.length > 0);
+  const normalized: SavedScenarioDefinition[] = [];
+  for (const item of rawItems) {
+    if (!isSavedScenarioDefinition(item)) {
+      continue;
+    }
+
+    const migrated = isLegacySavedScenario(item)
+      ? migrateLegacyScenario(item)
+      : {
+          ...item,
+          schema_version: DECISION_WORKSPACE_SCHEMA_VERSION,
+          snapshot:
+            item.journey_kind === "SINGLE_TRIP"
+              ? normalizeSnapshot(
+                  item.snapshot,
+                  `${item.base_request.origin} -> ${item.base_request.destination}`,
+                  1,
+                  1
+                )
+              : normalizeSnapshot(
+                  item.snapshot,
+                  item.multi_city_request.legs.length > 0
+                    ? [
+                        item.multi_city_request.legs[0].origin,
+                        ...item.multi_city_request.legs.map((leg) => leg.destination),
+                      ].join(" -> ")
+                    : null,
+                  item.multi_city_request.legs.length,
+                  item.multi_city_request.stays.length
+                ),
+        };
+
+    const name = normalizeScenarioName(migrated.name);
+    if (!name) {
+      continue;
+    }
+
+    normalized.push({
+      ...migrated,
+      name,
+      selected_option_ids: [...new Set(migrated.selected_option_ids)].slice(0, 3),
+    });
+  }
+
+  return normalized;
 }
 

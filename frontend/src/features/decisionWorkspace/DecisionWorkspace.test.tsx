@@ -16,8 +16,9 @@ function buildScenario(
 ): SavedScenarioDefinition {
   return {
     id,
-    schema_version: 1,
+    schema_version: 2,
     name,
+    journey_kind: "SINGLE_TRIP",
     base_request: {
       origin: "HYD",
       destination,
@@ -41,6 +42,9 @@ function buildScenario(
       hotel_total: total - 9000,
       fit_label: priority === "LOWEST_COST" ? "VALUE" : priority,
       currency: "INR",
+      route_summary: `HYD -> ${destination}`,
+      leg_count: 1,
+      stay_count: 1,
     },
     created_at: createdAt,
     updated_at: updatedAt,

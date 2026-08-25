@@ -11,7 +11,12 @@ import {
   buildBaselineComparisonKey,
   type DecisionWorkspaceBaselineSessionRepository,
 } from "./sessionBaselineRepository";
-import type { SavedScenarioDefinition } from "./types";
+import {
+  scenarioRooms,
+  scenarioRouteSummary,
+  scenarioTravelers,
+  type SavedScenarioDefinition,
+} from "./types";
 
 export function ScenarioComparison({
   scenarios,
@@ -187,16 +192,17 @@ export function ScenarioComparison({
                 <p className="status-note">Signals: {signals.join(" | ")}</p>
               ) : null}
               <p>
-                {scenario.base_request.origin}
-                {" -> "}
-                {scenario.base_request.destination}
+                {scenarioRouteSummary(scenario)}
               </p>
               <p>
-                {scenario.base_request.departure_date} to {scenario.base_request.return_date}
+                {scenarioTravelers(scenario)} travelers • {scenarioRooms(scenario)} rooms
               </p>
-              <p>
-                {scenario.base_request.travelers} travelers • {scenario.base_request.rooms} rooms
-              </p>
+              <p>Type: {scenario.journey_kind === "MULTI_CITY" ? "Multi-City" : "Single Trip"}</p>
+              {scenario.snapshot.leg_count !== null || scenario.snapshot.stay_count !== null ? (
+                <p>
+                  {scenario.snapshot.leg_count ?? 0} leg(s) • {scenario.snapshot.stay_count ?? 0} stay(s)
+                </p>
+              ) : null}
               <p>Priority: {formatPriority(scenario.scenario.priority)}</p>
               <p>
                 Budget: {scenario.scenario.budget_limit !== null ? `INR ${Math.round(scenario.scenario.budget_limit).toLocaleString()}` : "No limit"}
@@ -226,6 +232,9 @@ function formatPriority(value: string): string {
   }
   if (value === "COMFORT") {
     return "Comfort";
+  }
+  if (value === "BEST_VALUE") {
+    return "Best Value";
   }
   return "Balanced";
 }

@@ -46,7 +46,10 @@ export class LocalDecisionWorkspaceRepository
       id: buildScenarioId(),
       schema_version: DECISION_WORKSPACE_SCHEMA_VERSION,
       name: validated.name,
-      base_request: validated.base_request,
+      journey_kind: validated.journey_kind,
+      ...(validated.journey_kind === "SINGLE_TRIP"
+        ? { base_request: validated.base_request }
+        : { multi_city_request: validated.multi_city_request }),
       scenario: validated.scenario,
       selected_option_ids: validated.selected_option_ids,
       snapshot: validated.snapshot,
@@ -80,10 +83,22 @@ export class LocalDecisionWorkspaceRepository
       );
     }
 
+    let requestPatch: Partial<SavedScenarioDefinition> = {};
+    if (current.journey_kind === "SINGLE_TRIP" && input.base_request) {
+      requestPatch = { base_request: input.base_request };
+    }
+    if (current.journey_kind === "MULTI_CITY" && input.multi_city_request) {
+      requestPatch = { multi_city_request: input.multi_city_request };
+    }
+
     const updated: SavedScenarioDefinition = {
       ...current,
-      ...input,
+      ...requestPatch,
+      ...(input.scenario ? { scenario: input.scenario } : {}),
+      ...(input.selected_option_ids ? { selected_option_ids: input.selected_option_ids } : {}),
+      ...(input.snapshot ? { snapshot: input.snapshot } : {}),
       name: nextName,
+      schema_version: DECISION_WORKSPACE_SCHEMA_VERSION,
       updated_at: new Date().toISOString(),
     };
 
