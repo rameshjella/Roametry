@@ -1,6 +1,7 @@
 import { FlightDiscoveryForm } from "../features/flightDiscovery/FlightDiscoveryForm";
 import { HotelDiscoveryForm } from "../features/hotelDiscovery/HotelDiscoveryForm";
 import { PlanningPreviewForm } from "../features/planningPreview/PlanningPreviewForm";
+import { TripPlanningForm } from "../features/tripPlanning/TripPlanningForm";
 
 export function App() {
   return (
@@ -8,17 +9,17 @@ export function App() {
       <section className="hero-card" aria-labelledby="roametry-title">
         <p className="brand">Roametry</p>
         <h1 id="roametry-title">
-          Discover flights and stays with clear source transparency.
+          Plan, compare, and understand complete trip options with transparent costs.
         </h1>
         <p className="subtext">
-          BUILD-05 adds hotel discovery as a second real travel-domain capability,
-          while preserving BUILD-04 flight discovery and BUILD-03 planning preview.
+          BUILD-06 introduces cross-domain trip planning that combines deterministic
+          flight + hotel discovery into coherent trip options.
         </p>
       </section>
+      <TripPlanningForm />
       <HotelDiscoveryForm />
       <FlightDiscoveryForm />
       <PlanningPreviewForm />
     </main>
   );
 }
-

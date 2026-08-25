@@ -3,17 +3,30 @@
 Roametry is an intelligent travel-planning application focused on explainable, personalized, and adaptable trip planning.
 
 ## Current Status
-BUILD-05 is complete.
+BUILD-06 is complete.
 
-Two real travel-domain capabilities are now working:
+Roametry now includes the first cross-domain travel planning experience:
 
-React UI -> API client -> FastAPI API -> domain application service -> provider boundary -> deterministic demo provider -> normalized response -> React UI.
+React UI -> API client -> FastAPI API -> TripPlanningService orchestration boundary -> FlightSearchService + HotelSearchService -> provider boundaries -> deterministic trip composition -> compare-ready trip options.
 
 ## Locked Architecture
 - Frontend: React + TypeScript (`frontend/`)
 - Backend/API boundary: Python FastAPI (`app.main:app`)
 - Internal style: API-first modular monolith
 - Rules: domain/application logic remains UI-framework independent
+
+## What BUILD-06 Implements
+- Dedicated Trip Planning UI where the user enters trip details once.
+- FastAPI versioned endpoint: `POST /api/v1/trips/plan`.
+- Application-level orchestration via `TripPlanningService`.
+- Domain independence preserved: TripPlanningService calls `FlightSearchService` and `HotelSearchService`; no flight-hotel direct coupling.
+- Canonical trip contracts: `TripPlanningRequest`, `TripPlanningResponse`, and `TripOption`.
+- Deterministic bounded combination strategy (top 3 flights + top 3 hotels, max 5 trip options).
+- Transparent pricing breakdown (`flight_total`, `hotel_total`, `estimated_trip_total`) with explicit estimate semantics.
+- Deterministic trip-fit labels and explanation bullets.
+- Partial-result handling (`PARTIAL_SUCCESS`) with truthful domain outcome messages.
+- Explicit trip-level provenance and demo transparency language.
+- Preserved BUILD-05 hotel discovery, BUILD-04 flight discovery, and BUILD-03 planning preview.
 
 ## What BUILD-05 Implements
 - Hotel discovery UI with destination/date/guest/room search, loading, success, empty, validation error, and API error states.
@@ -39,15 +52,9 @@ React UI -> API client -> FastAPI API -> domain application service -> provider 
 ## What Is Intentionally Not Implemented Yet
 - No live flight provider integration yet (demo provider only).
 - No live hotel provider integration yet (demo provider only).
-- No train/attractions/weather provider integration.
-- No coordinator/agent domain behavior.
-- No TripState orchestration.
-- No ranking/optimization/Trip Fit/Trip Health/itinerary generation.
 - No booking/payment/authentication.
 - No database persistence.
-- No LLM integration.
-
-Note: BUILD-04 flight and BUILD-05 hotel discovery run in deterministic demo mode by default. No live providers are connected yet.
+- No LLM or agent framework integration.
 
 ## Prerequisites
 - Python 3.12+
@@ -104,6 +111,7 @@ npm run dev
 - `POST /api/v1/planning/preview`
 - `POST /api/v1/flights/search`
 - `POST /api/v1/hotels/search`
+- `POST /api/v1/trips/plan`
 
 ## Run Tests
 ### Backend tests
@@ -117,27 +125,12 @@ Set-Location frontend
 npm run test
 ```
 
-## Current Vertical Slice UX States
-- IDLE
-- LOADING
-- SUCCESS
-- EMPTY
-- VALIDATION ERROR
-- API ERROR
-
 ## Project Structure
-- `app/` backend API boundary, application services, models, config, utilities.
+- `app/` backend API boundary, application services, models, providers.
 - `frontend/` React + TypeScript UI app.
 - `tests/` backend unit/integration/ui Python tests.
 - `docs/` product/architecture/decision/governance/ledger documents.
 - `data/` demo/cache placeholders.
 
-## Development Workflow
-1. Inspect current build scope and existing implementation.
-2. Keep UI, API boundary, and application logic separated.
-3. Add deterministic behavior and tests for each vertical slice.
-4. Validate runtime startup and tests before completion.
-5. Update architecture/decision docs and phase ledger.
-
 ## Next Build
-BUILD-06: introduce first cross-domain aggregation workflow (flight + hotel) with explicit explainability scaffolding, without booking flows.
+BUILD-07: deepen trip-option exploration and what-if comparison interactions on top of BUILD-06 orchestration contracts.

@@ -4,16 +4,22 @@
 1. BUILD-01 Foundation, governance, runnable shell.
 2. BUILD-02 Frontend architecture decision gate and API boundary lock.
 3. BUILD-03 React foundation and first end-to-end planning-preview vertical slice.
-4. BUILD-04 First domain capability slice (flight discovery + provider abstraction + deterministic canonical contract).
-5. BUILD-05 Second domain capability slice (hotel discovery + provider abstraction + deterministic canonical contract).
-6. BUILD-06 First cross-domain aggregation slice with explainability scaffolding.
+4. BUILD-04 Flight discovery + provider abstraction + deterministic canonical contract.
+5. BUILD-05 Hotel discovery + provider abstraction + deterministic canonical contract.
+6. BUILD-06 Cross-domain trip planning and compare orchestration.
+
+## BUILD-06 Scope Lock
+- Add canonical trip request/response contracts.
+- Add `TripPlanningService` orchestration boundary (no flight/hotel coupling).
+- Add `POST /api/v1/trips/plan` API route.
+- Add dedicated Trip Planning frontend flow via `tripPlanningApi.ts`.
+- Add deterministic trip-option composition, ordering, pricing, and explanation.
+- Add partial-result handling and domain outcome metadata.
+- Add regression-safe backend/frontend tests.
 
 ## Dependencies Between Builds
-- BUILD-02 depends on BUILD-01 structure, config, and test conventions.
-- BUILD-03 depends on BUILD-02 architecture lock (React + FastAPI boundary).
-- BUILD-04 depends on BUILD-03 validated vertical-slice foundations.
-- BUILD-05 depends on BUILD-04 initial domain/provider contract patterns.
-- Later builds depend on passed quality gates from previous builds.
+- BUILD-06 depends on BUILD-04 and BUILD-05 domain services and provider boundaries.
+- Later builds depend on BUILD-06 trip orchestration contracts and tests.
 
 ## Quality Gates Per Build
 - Runnable application state maintained.

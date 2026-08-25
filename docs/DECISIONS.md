@@ -88,3 +88,16 @@ Scoring scale: 1 (weak) to 5 (strong).
 - Hotel pricing semantics are explicit: nightly price, nights, total stay price.
 - Deterministic ordering strategy is locked for BUILD-05: total stay price, demo rating, distance.
 
+## BUILD-06 Trip Planning Decisions
+- `POST /api/v1/trips/plan` is the first cross-domain planning endpoint.
+- Cross-domain relationships are owned only by `TripPlanningService`.
+- `TripPlanningService` invokes `FlightSearchService` and `HotelSearchService` only; it never calls providers directly.
+- Public contract is trip-centric (`TripPlanningRequest`, `TripPlanningResponse`, `TripOption`) rather than parallel raw domain payloads.
+- Combination is bounded for usability and performance: top 3 flights, top 3 hotels, max 5 trip options.
+- Trip ordering is deterministic: estimated total, flight total, hotel total, stable id.
+- Partial-result behavior is explicit (`PARTIAL_SUCCESS` with domain outcomes), with HTTP 207 at API boundary.
+- Pricing semantics are locked for BUILD-06:
+  - `flight_total` uses canonical flight option price amount.
+  - `hotel_total` uses canonical hotel total stay price.
+  - `estimated_trip_total = flight_total + hotel_total`.
+- No booking, payment, authentication, database, LLM, or agent framework is added in BUILD-06.

@@ -14,6 +14,9 @@ maybeDescribe("App local e2e discovery", () => {
     if (!backendUrl) {
       return;
     }
+    if (!(await isBackendReachable(backendUrl))) {
+      return;
+    }
 
     vi.stubEnv("VITE_API_BASE_URL", backendUrl);
 
@@ -39,6 +42,9 @@ maybeDescribe("App local e2e discovery", () => {
     if (!backendUrl) {
       return;
     }
+    if (!(await isBackendReachable(backendUrl))) {
+      return;
+    }
 
     vi.stubEnv("VITE_API_BASE_URL", backendUrl);
 
@@ -62,4 +68,52 @@ maybeDescribe("App local e2e discovery", () => {
     expect(await screen.findByText(/demo hotel data/i)).toBeVisible();
     expect(screen.getByText(/azure coast retreat/i)).toBeVisible();
   });
+
+  it("submits a real trip planning request and renders combined option", async () => {
+    if (!backendUrl) {
+      return;
+    }
+    if (!(await isBackendReachable(backendUrl))) {
+      return;
+    }
+
+    vi.stubEnv("VITE_API_BASE_URL", backendUrl);
+
+    render(<App />);
+
+    const user = userEvent.setup();
+
+    const origin = screen.getByLabelText(/^trip origin$/i);
+    await user.clear(origin);
+    await user.type(origin, "HYD");
+
+    const destination = screen.getByLabelText(/^trip destination$/i);
+    await user.clear(destination);
+    await user.type(destination, "GOI");
+
+    await user.type(screen.getByLabelText(/^trip departure date$/i), "2026-12-10");
+    await user.type(screen.getByLabelText(/^trip return date$/i), "2026-12-13");
+
+    const travelers = screen.getByLabelText(/^trip travelers$/i);
+    await user.clear(travelers);
+    await user.type(travelers, "2");
+
+    const rooms = screen.getByLabelText(/^trip rooms$/i);
+    await user.clear(rooms);
+    await user.type(rooms, "1");
+
+    await user.click(screen.getByRole("button", { name: /plan my trip/i }));
+
+    expect(await screen.findByText(/demo travel data/i)).toBeVisible();
+    expect(screen.getAllByText(/estimated trip total includes flight total/i).length).toBeGreaterThan(0);
+  });
 });
+
+async function isBackendReachable(baseUrl: string): Promise<boolean> {
+  try {
+    const response = await fetch(`${baseUrl}/health`);
+    return response.ok;
+  } catch {
+    return false;
+  }
+}

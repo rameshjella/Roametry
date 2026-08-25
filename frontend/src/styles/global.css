@@ -237,6 +237,39 @@ button:focus-visible {
   background: #fff8fb;
 }
 
+.trip-results {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+}
+
+.trip-option-card {
+  margin-top: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.trip-option-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.trip-option-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.trip-option-grid h4 {
+  margin: 0 0 0.2rem;
+}
+
+.trip-option-grid p {
+  margin: 0;
+}
+
 @media (max-width: 720px) {
   .preview-form {
     grid-template-columns: 1fr;
@@ -260,5 +293,13 @@ button:focus-visible {
     flex-direction: column;
     align-items: flex-start;
   }
-}
 
+  .trip-option-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .trip-option-grid {
+    grid-template-columns: 1fr;
+  }
+}

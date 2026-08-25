@@ -100,6 +100,82 @@ const successFlightPayload = {
   warnings: ["Demo mode is active. Flight options are deterministic sample data."],
 };
 
+const successTripPayload = {
+  slice: "BUILD-06_TRIP_PLANNING",
+  planning_status: "COMPLETE",
+  request: {
+    origin: "HYD",
+    destination: "GOI",
+    departure_date: "2026-12-10",
+    return_date: "2026-12-13",
+    travelers: 2,
+    rooms: 1,
+    trip_type: "ROUND_TRIP",
+    origin_airport_code: "HYD",
+    destination_airport_code: "GOI",
+    destination_city: "Goa",
+  },
+  summary: {
+    route: "HYD -> Goa",
+    departure_date: "2026-12-10",
+    return_date: "2026-12-13",
+    nights: 3,
+    travelers: 2,
+    rooms: 1,
+  },
+  trip_options: [
+    {
+      trip_option_id: "TRIP-DEMO-HYD-GOI-1-DEMO-GOA-2",
+      flight: successFlightPayload.results[0],
+      hotel: successHotelPayload.results[0],
+      stay_summary: {
+        city: "Goa",
+        nights: 3,
+        check_in_date: "2026-12-10",
+        check_out_date: "2026-12-13",
+      },
+      pricing_summary: {
+        flight_total: 8450,
+        hotel_total: 19200,
+        estimated_trip_total: 27650,
+        currency: "INR",
+        notes: ["Estimated trip total = flight total + hotel total stay price."],
+      },
+      fit_summary: {
+        label: "VALUE",
+        reasons: ["Strong flight value", "Good hotel value"],
+      },
+      explanation: [
+        "Strong flight value",
+        "Good hotel value",
+        "Fits 3-night stay window",
+      ],
+      source: {
+        flight_source: "DEMO",
+        hotel_source: "DEMO",
+        trip_source_mode: "DEMO",
+      },
+    },
+  ],
+  metadata: {
+    option_count: 1,
+    option_limit: 5,
+    ordering_strategy: ["estimated_trip_total_asc"],
+    combination_strategy: "bounded",
+    generated_at: "2026-08-25T14:00:00",
+  },
+  source: {
+    source_mode: "DEMO",
+    flight_source: successFlightPayload.source,
+    hotel_source: successHotelPayload.source,
+  },
+  domain_outcomes: [
+    { domain: "flight", status: "SUCCESS", result_count: 1, message: "Flight options available." },
+    { domain: "hotel", status: "SUCCESS", result_count: 1, message: "Hotel options available." },
+  ],
+  warnings: [],
+};
+
 describe("App hotel discovery", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -108,6 +184,8 @@ describe("App hotel discovery", () => {
   it("renders hotel search inputs and preserves existing sections", () => {
     render(<App />);
 
+    expect(screen.getByLabelText(/^trip origin$/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^trip destination$/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/^hotel destination$/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/^check-in date$/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/^check-out date$/i)).toBeInTheDocument();
@@ -115,6 +193,49 @@ describe("App hotel discovery", () => {
     expect(screen.getByLabelText(/^rooms$/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /flight discovery/i })).toBeVisible();
     expect(screen.getByRole("heading", { name: /planning preview/i })).toBeVisible();
+  });
+
+  it("submits trip planning request and renders combined pricing", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify(successTripPayload), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+
+    render(<App />);
+    await fillAndSubmitTripForm();
+
+    expect(await screen.findByRole("heading", { name: /^value$/i })).toBeVisible();
+    expect(screen.getByText(/inr 27,650/i)).toBeVisible();
+    expect(screen.getByText(/estimated trip total includes flight total/i)).toBeVisible();
+    expect(screen.getByText(/strong flight value/i)).toBeVisible();
+  });
+
+  it("renders partial trip result state", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          ...successTripPayload,
+          planning_status: "PARTIAL_SUCCESS",
+          trip_options: [],
+          domain_outcomes: [
+            { domain: "flight", status: "PROVIDER_ERROR", result_count: 0, message: "Flight service is temporarily unavailable." },
+            { domain: "hotel", status: "SUCCESS", result_count: 1, message: "Hotel options available." },
+          ],
+        }),
+        {
+          status: 207,
+          headers: { "Content-Type": "application/json" },
+        }
+      )
+    );
+
+    render(<App />);
+    await fillAndSubmitTripForm();
+
+    expect(await screen.findByText(/partial trip results/i)).toBeVisible();
+    expect(screen.getByText(/flight service is temporarily unavailable/i)).toBeVisible();
   });
 
   it("submits valid hotel search and renders stay details", async () => {
@@ -288,3 +409,46 @@ async function fillAndSubmitFlightForm(
 
   await user.click(screen.getByRole("button", { name: /search flights/i }));
 }
+
+async function fillAndSubmitTripForm(
+  overrides?: Partial<{
+    origin: string;
+    destination: string;
+    departure: string;
+    returnDate: string;
+    travelers: string;
+    rooms: string;
+  }>
+) {
+  const user = userEvent.setup();
+  const values = {
+    origin: overrides?.origin ?? "HYD",
+    destination: overrides?.destination ?? "GOI",
+    departure: overrides?.departure ?? "2026-12-10",
+    returnDate: overrides?.returnDate ?? "2026-12-13",
+    travelers: overrides?.travelers ?? "2",
+    rooms: overrides?.rooms ?? "1",
+  };
+
+  const origin = screen.getByLabelText(/^trip origin$/i);
+  await user.clear(origin);
+  await user.type(origin, values.origin);
+
+  const destination = screen.getByLabelText(/^trip destination$/i);
+  await user.clear(destination);
+  await user.type(destination, values.destination);
+
+  await user.type(screen.getByLabelText(/^trip departure date$/i), values.departure);
+  await user.type(screen.getByLabelText(/^trip return date$/i), values.returnDate);
+
+  const travelers = screen.getByLabelText(/^trip travelers$/i);
+  await user.clear(travelers);
+  await user.type(travelers, values.travelers);
+
+  const rooms = screen.getByLabelText(/^trip rooms$/i);
+  await user.clear(rooms);
+  await user.type(rooms, values.rooms);
+
+  await user.click(screen.getByRole("button", { name: /plan my trip/i }));
+}
+

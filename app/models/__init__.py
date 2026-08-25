@@ -21,6 +21,11 @@ from app.models.planning_preview import (
     PlanningPreviewResponse,
     ValidationMessage,
 )
+from app.models.trips import (
+    TripOption,
+    TripPlanningRequest,
+    TripPlanningResponse,
+)
 
 __all__ = [
     "ApiErrorResponse",
@@ -38,4 +43,7 @@ __all__ = [
     "PlanningPreviewRequest",
     "PlanningPreviewResponse",
     "ValidationMessage",
+    "TripOption",
+    "TripPlanningRequest",
+    "TripPlanningResponse",
 ]
