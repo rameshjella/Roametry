@@ -25,6 +25,8 @@ from app.models.trips import (
     TripOption,
     TripPlanningRequest,
     TripPlanningResponse,
+    TripScenarioRequest,
+    TripScenarioResponse,
 )
 
 __all__ = [
@@ -46,4 +48,6 @@ __all__ = [
     "TripOption",
     "TripPlanningRequest",
     "TripPlanningResponse",
+    "TripScenarioRequest",
+    "TripScenarioResponse",
 ]

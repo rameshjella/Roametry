@@ -1,9 +1,16 @@
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, type Dispatch, type SetStateAction, useMemo, useState } from "react";
 
 import { ApiClientError, ValidationApiError } from "../../services/apiClient";
-import { planTrip } from "../../services/tripPlanningApi";
+import { evaluateTripScenario, planTrip } from "../../services/tripPlanningApi";
 import type { ValidationMessage } from "../../types/planning";
-import type { TripOption, TripPlanningRequest, TripPlanningResponse } from "../../types/trips";
+import type {
+  ScenarioPriority,
+  TripOption,
+  TripPlanningRequest,
+  TripPlanningResponse,
+  TripScenarioRequest,
+  TripScenarioResponse,
+} from "../../types/trips";
 
 type FormState = {
   origin: string;
@@ -23,6 +30,15 @@ type UiStatus =
   | "VALIDATION_ERROR"
   | "API_ERROR";
 
+type ScenarioUiStatus = "IDLE" | "LOADING" | "SUCCESS" | "EMPTY" | "API_ERROR";
+
+type ScenarioFormState = {
+  travelers: string;
+  rooms: string;
+  budgetLimit: string;
+  priority: ScenarioPriority;
+};
+
 const initialState: FormState = {
   origin: "HYD",
   destination: "GOI",
@@ -32,12 +48,31 @@ const initialState: FormState = {
   rooms: "1",
 };
 
+const initialScenarioState: ScenarioFormState = {
+  travelers: "",
+  rooms: "",
+  budgetLimit: "",
+  priority: "BALANCED",
+};
+
+const MAX_COMPARE_SELECTION = 3;
+
 export function TripPlanningForm() {
   const [form, setForm] = useState<FormState>(initialState);
   const [status, setStatus] = useState<UiStatus>("IDLE");
   const [response, setResponse] = useState<TripPlanningResponse | null>(null);
   const [validationMessages, setValidationMessages] = useState<ValidationMessage[]>([]);
   const [apiMessage, setApiMessage] = useState("");
+  const [lastPlanRequest, setLastPlanRequest] = useState<TripPlanningRequest | null>(null);
+  const [selectedOptionIds, setSelectedOptionIds] = useState<string[]>([]);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [selectionMessage, setSelectionMessage] = useState("");
+
+  const [scenarioForm, setScenarioForm] = useState<ScenarioFormState>(initialScenarioState);
+  const [scenarioStatus, setScenarioStatus] = useState<ScenarioUiStatus>("IDLE");
+  const [scenarioMessage, setScenarioMessage] = useState("");
+  const [scenarioResult, setScenarioResult] = useState<TripScenarioResponse | null>(null);
+  const [lastScenarioKey, setLastScenarioKey] = useState("");
 
   const isLoading = status === "LOADING";
 
@@ -56,6 +91,14 @@ export function TripPlanningForm() {
     setValidationMessages([]);
     setApiMessage("");
     setResponse(null);
+    setSelectedOptionIds([]);
+    setCompareOpen(false);
+    setSelectionMessage("");
+    setScenarioForm(initialScenarioState);
+    setScenarioStatus("IDLE");
+    setScenarioMessage("");
+    setScenarioResult(null);
+    setLastScenarioKey("");
 
     const payload: TripPlanningRequest = {
       origin: form.origin,
@@ -70,6 +113,7 @@ export function TripPlanningForm() {
     try {
       const result = await planTrip(payload);
       setResponse(result);
+      setLastPlanRequest(payload);
 
       if (result.planning_status === "PARTIAL_SUCCESS") {
         setStatus("PARTIAL_SUCCESS");
@@ -92,6 +136,81 @@ export function TripPlanningForm() {
       );
       setStatus("API_ERROR");
     }
+  };
+
+  const currentResult = scenarioResult?.adjusted ?? response;
+
+  const selectedOriginalOptions = useMemo(() => {
+    if (!response) {
+      return [];
+    }
+    const lookup = new Map(response.trip_options.map((item) => [item.trip_option_id, item]));
+    return selectedOptionIds
+      .map((id) => lookup.get(id))
+      .filter((item): item is TripOption => Boolean(item));
+  }, [response, selectedOptionIds]);
+
+  const onToggleSelection = (optionId: string) => {
+    setSelectionMessage("");
+    setSelectedOptionIds((current) => {
+      if (current.includes(optionId)) {
+        return current.filter((item) => item !== optionId);
+      }
+      if (current.length >= MAX_COMPARE_SELECTION) {
+        setSelectionMessage("You can compare up to 3 options at a time.");
+        return current;
+      }
+      return [...current, optionId];
+    });
+  };
+
+  const onApplyScenario = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!lastPlanRequest || selectedOptionIds.length === 0) {
+      setSelectionMessage("Select at least one trip option to run a scenario.");
+      return;
+    }
+
+    const payload: TripScenarioRequest = {
+      base_request: lastPlanRequest,
+      selected_option_ids: selectedOptionIds,
+      scenario: {
+        travelers: scenarioForm.travelers ? Number(scenarioForm.travelers) : null,
+        rooms: scenarioForm.rooms ? Number(scenarioForm.rooms) : null,
+        budget_limit: scenarioForm.budgetLimit ? Number(scenarioForm.budgetLimit) : null,
+        priority: scenarioForm.priority,
+      },
+    };
+
+    const requestKey = JSON.stringify(payload);
+    if (requestKey === lastScenarioKey) {
+      setScenarioMessage("Scenario inputs are unchanged; results are already up to date.");
+      return;
+    }
+
+    try {
+      setScenarioStatus("LOADING");
+      setScenarioMessage("");
+      const result = await evaluateTripScenario(payload);
+      setScenarioResult(result);
+      setLastScenarioKey(requestKey);
+      setScenarioStatus(result.adjusted.trip_options.length > 0 ? "SUCCESS" : "EMPTY");
+    } catch (error) {
+      setScenarioStatus("API_ERROR");
+      setScenarioMessage(
+        error instanceof ApiClientError
+          ? error.message
+          : "Unable to recalculate scenario right now."
+      );
+    }
+  };
+
+  const onResetScenario = () => {
+    setScenarioForm(initialScenarioState);
+    setScenarioStatus("IDLE");
+    setScenarioMessage("");
+    setScenarioResult(null);
+    setLastScenarioKey("");
   };
 
   return (
@@ -192,7 +311,30 @@ export function TripPlanningForm() {
         </p>
       ) : null}
 
-      {status === "SUCCESS" && response ? <TripOptionsView response={response} /> : null}
+      {status === "SUCCESS" && response ? (
+        <TripOptionsView
+          response={currentResult ?? response}
+          selectedOptionIds={selectedOptionIds}
+          onToggleSelection={onToggleSelection}
+          onOpenCompare={() => setCompareOpen(true)}
+          selectionMessage={selectionMessage}
+        />
+      ) : null}
+
+      {status === "SUCCESS" && compareOpen ? (
+        <ComparisonWorkspace
+          selectedOptionIds={selectedOptionIds}
+          selectedOriginalOptions={selectedOriginalOptions}
+          scenarioForm={scenarioForm}
+          setScenarioForm={setScenarioForm}
+          scenarioStatus={scenarioStatus}
+          scenarioMessage={scenarioMessage}
+          scenarioResult={scenarioResult}
+          onApplyScenario={onApplyScenario}
+          onResetScenario={onResetScenario}
+          onClose={() => setCompareOpen(false)}
+        />
+      ) : null}
 
       {status === "PARTIAL_SUCCESS" && response ? (
         <section className="result-card" role="status" aria-live="polite">
@@ -243,34 +385,81 @@ export function TripPlanningForm() {
   );
 }
 
-function TripOptionsView({ response }: { response: TripPlanningResponse }) {
+function TripOptionsView({
+  response,
+  selectedOptionIds,
+  onToggleSelection,
+  onOpenCompare,
+  selectionMessage,
+}: {
+  response: TripPlanningResponse;
+  selectedOptionIds: string[];
+  onToggleSelection: (optionId: string) => void;
+  onOpenCompare: () => void;
+  selectionMessage: string;
+}) {
   return (
     <section className="trip-results" aria-live="polite">
       <p className="status-note">
         {response.metadata.option_count} options ready for comparison. Ordered by
         estimated trip total.
       </p>
+      <p className="status-note">Selected for compare: {selectedOptionIds.length} / {MAX_COMPARE_SELECTION}</p>
       <p className="source-badge" role="status">
         {response.source.source_mode === "DEMO" ? "Demo travel data" : "Trip source mode"}
         {": "}
         {response.source.source_mode}
       </p>
+      {selectionMessage ? <p className="field-error" role="status">{selectionMessage}</p> : null}
+      <div className="trip-action-row">
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={onOpenCompare}
+          disabled={selectedOptionIds.length === 0}
+        >
+          Compare selected options
+        </button>
+      </div>
       {response.trip_options.map((option) => (
-        <TripOptionCard key={option.trip_option_id} option={option} />
+        <TripOptionCard
+          key={option.trip_option_id}
+          option={option}
+          selected={selectedOptionIds.includes(option.trip_option_id)}
+          onToggleSelection={onToggleSelection}
+        />
       ))}
     </section>
   );
 }
 
-function TripOptionCard({ option }: { option: TripOption }) {
+function TripOptionCard({
+  option,
+  selected,
+  onToggleSelection,
+}: {
+  option: TripOption;
+  selected: boolean;
+  onToggleSelection: (optionId: string) => void;
+}) {
   return (
-    <article className="result-card trip-option-card">
+    <article className={`result-card trip-option-card ${selected ? "trip-option-card-selected" : ""}`}>
       <div className="trip-option-header">
         <h3>{option.fit_summary.label}</h3>
         <p className="price-tag">
           {option.pricing_summary.currency}{" "}
           {Math.round(option.pricing_summary.estimated_trip_total).toLocaleString()}
         </p>
+      </div>
+      <div className="trip-option-actions">
+        <button
+          type="button"
+          className="secondary-button"
+          aria-pressed={selected}
+          onClick={() => onToggleSelection(option.trip_option_id)}
+        >
+          {selected ? "Selected for compare" : "Select for compare"}
+        </button>
       </div>
       <p>
         {option.flight.origin.code} - {option.flight.destination.code} | {option.stay_summary.nights}
@@ -304,6 +493,216 @@ function TripOptionCard({ option }: { option: TripOption }) {
       </ul>
     </article>
   );
+}
+
+function ComparisonWorkspace({
+  selectedOptionIds,
+  selectedOriginalOptions,
+  scenarioForm,
+  setScenarioForm,
+  scenarioStatus,
+  scenarioMessage,
+  scenarioResult,
+  onApplyScenario,
+  onResetScenario,
+  onClose,
+}: {
+  selectedOptionIds: string[];
+  selectedOriginalOptions: TripOption[];
+  scenarioForm: ScenarioFormState;
+  setScenarioForm: Dispatch<SetStateAction<ScenarioFormState>>;
+  scenarioStatus: ScenarioUiStatus;
+  scenarioMessage: string;
+  scenarioResult: TripScenarioResponse | null;
+  onApplyScenario: (event: FormEvent<HTMLFormElement>) => Promise<void>;
+  onResetScenario: () => void;
+  onClose: () => void;
+}) {
+  const adjustedMap = useMemo(() => {
+    const options = scenarioResult?.adjusted.trip_options ?? [];
+    return new Map(options.map((item) => [item.trip_option_id, item]));
+  }, [scenarioResult]);
+
+  return (
+    <section className="surface-card comparison-workspace" aria-labelledby="trip-comparison-title">
+      <div className="comparison-header">
+        <h3 id="trip-comparison-title">Deep comparison</h3>
+        <div className="comparison-header-actions">
+          <button type="button" className="secondary-button" onClick={onClose}>
+            Close compare
+          </button>
+          <button type="button" className="secondary-button" onClick={onResetScenario}>
+            Reset scenario
+          </button>
+        </div>
+      </div>
+      <p className="status-note">Comparing {selectedOptionIds.length} selected option(s).</p>
+
+      <form className="scenario-form" onSubmit={onApplyScenario}>
+        <h4>What-if scenario</h4>
+        <p className="status-note">Adjust deterministic priorities and recalculate.</p>
+        <div className="scenario-grid">
+          <div className="field-group">
+            <label htmlFor="scenario-travelers">Scenario travelers</label>
+            <input
+              id="scenario-travelers"
+              type="number"
+              min={1}
+              max={9}
+              value={scenarioForm.travelers}
+              onChange={(event) =>
+                setScenarioForm((current) => ({ ...current, travelers: event.target.value }))
+              }
+              placeholder="Keep original"
+            />
+          </div>
+          <div className="field-group">
+            <label htmlFor="scenario-rooms">Scenario rooms</label>
+            <input
+              id="scenario-rooms"
+              type="number"
+              min={1}
+              max={4}
+              value={scenarioForm.rooms}
+              onChange={(event) =>
+                setScenarioForm((current) => ({ ...current, rooms: event.target.value }))
+              }
+              placeholder="Keep original"
+            />
+          </div>
+          <div className="field-group">
+            <label htmlFor="scenario-budget">Scenario budget limit (INR)</label>
+            <input
+              id="scenario-budget"
+              type="number"
+              min={1}
+              value={scenarioForm.budgetLimit}
+              onChange={(event) =>
+                setScenarioForm((current) => ({ ...current, budgetLimit: event.target.value }))
+              }
+              placeholder="Optional"
+            />
+          </div>
+          <div className="field-group">
+            <label htmlFor="scenario-priority">Scenario priority</label>
+            <select
+              id="scenario-priority"
+              value={scenarioForm.priority}
+              onChange={(event) =>
+                setScenarioForm((current) => ({
+                  ...current,
+                  priority: event.target.value as ScenarioPriority,
+                }))
+              }
+            >
+              <option value="LOWEST_COST">Lowest Cost</option>
+              <option value="BALANCED">Balanced</option>
+              <option value="COMFORT">Comfort</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" className="primary-button" disabled={scenarioStatus === "LOADING"}>
+          {scenarioStatus === "LOADING" ? "Recalculating scenario..." : "Apply scenario"}
+        </button>
+      </form>
+
+      {scenarioStatus === "LOADING" ? <p className="status-note" role="status">Recalculating scenario...</p> : null}
+      {scenarioMessage ? <p className="status-note">{scenarioMessage}</p> : null}
+      {scenarioStatus === "API_ERROR" ? (
+        <section className="status-error" role="alert">
+          <h4>Scenario recalculation unavailable</h4>
+          <p>{scenarioMessage || "Please retry in a moment."}</p>
+        </section>
+      ) : null}
+      {scenarioStatus === "EMPTY" ? (
+        <section className="result-card" role="status">
+          <h4>No options for adjusted scenario</h4>
+          <p>Try relaxing your budget limit or changing traveler/room settings.</p>
+        </section>
+      ) : null}
+
+      {scenarioResult ? (
+        <section className="scenario-delta-panel" aria-live="polite">
+          <h4>What changed?</h4>
+          <ul>
+            {scenarioResult.option_deltas.flatMap((item) =>
+              item.change_reasons.map((reason) => (
+                <li key={`${item.trip_option_id}-${reason}`}>{reason}</li>
+              ))
+            )}
+          </ul>
+          <p className="status-note">
+            Decision signals: lowest total {scenarioResult.decision_signals.lowest_total_option_id ?? "N/A"},
+            shortest flight {scenarioResult.decision_signals.shortest_flight_option_id ?? "N/A"},
+            fewest stops {scenarioResult.decision_signals.fewest_stops_option_id ?? "N/A"}.
+          </p>
+        </section>
+      ) : null}
+
+      <div className="comparison-grid" role="list" aria-label="Selected trip comparison">
+        {selectedOriginalOptions.map((option) => {
+          const adjusted = adjustedMap.get(option.trip_option_id) ?? null;
+          const delta = scenarioResult?.option_deltas.find(
+            (item) => item.trip_option_id === option.trip_option_id
+          );
+          return (
+            <article key={option.trip_option_id} className="comparison-card" role="listitem">
+              <h4>{option.trip_option_id}</h4>
+              <p className="status-note">Trip overview</p>
+              <p>{option.flight.origin.code} - {option.flight.destination.code}</p>
+              <p>{option.stay_summary.nights}-night stay • {option.hotel.property_name}</p>
+
+              <p className="status-note">Flight</p>
+              <p>Duration: {option.flight.duration_text}</p>
+              <p>Stops: {option.flight.stops}</p>
+              <p>Schedule: {formatDateTime(option.flight.departure_time)} - {formatDateTime(option.flight.arrival_time)}</p>
+
+              <p className="status-note">Stay</p>
+              <p>Nightly: {option.hotel.price.currency} {Math.round(option.hotel.price.nightly_price).toLocaleString()}</p>
+              <p>Total stay: {option.hotel.price.currency} {Math.round(option.pricing_summary.hotel_total).toLocaleString()}</p>
+              <p>{option.hotel.fit_hints.location_convenience_hint}</p>
+              <p>{option.hotel.fit_hints.amenity_match_hint}</p>
+
+              <p className="status-note">Cost</p>
+              <p>Original total: {option.pricing_summary.currency} {Math.round(option.pricing_summary.estimated_trip_total).toLocaleString()}</p>
+              {adjusted ? (
+                <p>Adjusted total: {adjusted.pricing_summary.currency} {Math.round(adjusted.pricing_summary.estimated_trip_total).toLocaleString()}</p>
+              ) : null}
+
+              <p className="status-note">Fit and trade-offs</p>
+              <p>Original fit: {option.fit_summary.label}</p>
+              <p>Adjusted fit: {adjusted?.fit_summary.label ?? "Not available"}</p>
+              {delta?.absolute_total_change !== null && delta?.absolute_total_change !== undefined ? (
+                <p>
+                  Change: {delta.absolute_total_change > 0 ? "+" : ""}
+                  {Math.round(delta.absolute_total_change).toLocaleString()} INR
+                </p>
+              ) : null}
+
+              <p className="status-note">Why this option</p>
+              <ul>
+                {option.explanation.map((line) => (
+                  <li key={`${option.trip_option_id}-${line}`}>{line}</li>
+                ))}
+              </ul>
+
+              <p className="status-note">Provenance: {option.source.trip_source_mode}</p>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function formatDateTime(value: string): string {
+  const date = new Date(value);
+  return date.toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 

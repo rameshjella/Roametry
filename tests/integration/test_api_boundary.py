@@ -18,7 +18,7 @@ def test_status_endpoint() -> None:
 
     assert response.status_code == 200
     payload = response.json()
-    assert payload["build"] == "BUILD-06"
+    assert payload["build"] == "BUILD-07"
     assert payload["architecture"] == "react_frontend_plus_python_api"
 
 
@@ -31,3 +31,4 @@ def test_landing_shell() -> None:
     assert "POST /api/v1/flights/search" in response.text
     assert "POST /api/v1/hotels/search" in response.text
     assert "POST /api/v1/trips/plan" in response.text
+    assert "POST /api/v1/trips/scenario" in response.text

@@ -101,3 +101,74 @@ def test_trip_planning_partial_success_status(monkeypatch) -> None:
     assert any(item["domain"] == "flight" for item in payload["domain_outcomes"])
 
 
+def test_trip_scenario_valid_request_returns_deltas() -> None:
+    planned = client.post(
+        "/api/v1/trips/plan",
+        json={
+            "origin": "HYD",
+            "destination": "GOI",
+            "departure_date": "2026-12-10",
+            "return_date": "2026-12-13",
+            "travelers": 2,
+            "rooms": 1,
+            "trip_type": "ROUND_TRIP",
+        },
+    )
+    selected_id = planned.json()["trip_options"][0]["trip_option_id"]
+
+    response = client.post(
+        "/api/v1/trips/scenario",
+        json={
+            "base_request": {
+                "origin": "HYD",
+                "destination": "GOI",
+                "departure_date": "2026-12-10",
+                "return_date": "2026-12-13",
+                "travelers": 2,
+                "rooms": 1,
+                "trip_type": "ROUND_TRIP",
+            },
+            "selected_option_ids": [selected_id],
+            "scenario": {
+                "travelers": 3,
+                "rooms": 2,
+                "budget_limit": None,
+                "priority": "BALANCED",
+            },
+        },
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["slice"] == "BUILD-07_TRIP_SCENARIO"
+    assert payload["option_deltas"]
+
+
+def test_trip_scenario_invalid_selected_option_returns_422() -> None:
+    response = client.post(
+        "/api/v1/trips/scenario",
+        json={
+            "base_request": {
+                "origin": "HYD",
+                "destination": "GOI",
+                "departure_date": "2026-12-10",
+                "return_date": "2026-12-13",
+                "travelers": 2,
+                "rooms": 1,
+                "trip_type": "ROUND_TRIP",
+            },
+            "selected_option_ids": ["NOT-VALID"],
+            "scenario": {
+                "travelers": None,
+                "rooms": None,
+                "budget_limit": None,
+                "priority": "LOWEST_COST",
+            },
+        },
+    )
+
+    assert response.status_code == 422
+    payload = response.json()
+    assert payload["error"]["type"] == "VALIDATION_ERROR"
+
+

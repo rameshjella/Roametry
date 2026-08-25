@@ -7,6 +7,7 @@
 4. BUILD-04 Flight discovery + provider abstraction + deterministic canonical contract.
 5. BUILD-05 Hotel discovery + provider abstraction + deterministic canonical contract.
 6. BUILD-06 Cross-domain trip planning and compare orchestration.
+7. BUILD-07 Deep comparison and deterministic what-if scenario decision support.
 
 ## BUILD-06 Scope Lock
 - Add canonical trip request/response contracts.
@@ -16,6 +17,13 @@
 - Add deterministic trip-option composition, ordering, pricing, and explanation.
 - Add partial-result handling and domain outcome metadata.
 - Add regression-safe backend/frontend tests.
+
+## BUILD-07 Scope Lock
+- Add TripOption selection and max-3 compare guardrails.
+- Add deep comparison UI with progressive detail and responsive accessibility.
+- Add scenario endpoint contract and `TripScenarioService` orchestration.
+- Add deterministic original-vs-adjusted delta and decision-signal outputs.
+- Add scenario-focused backend/frontend/E2E tests.
 
 ## Dependencies Between Builds
 - BUILD-06 depends on BUILD-04 and BUILD-05 domain services and provider boundaries.

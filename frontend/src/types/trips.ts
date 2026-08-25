@@ -11,6 +11,15 @@ export type TripPlanningRequest = {
   trip_type: "ROUND_TRIP" | "ONE_WAY";
 };
 
+export type ScenarioPriority = "LOWEST_COST" | "BALANCED" | "COMFORT";
+
+export type TripScenarioAdjustments = {
+  travelers: number | null;
+  rooms: number | null;
+  budget_limit: number | null;
+  priority: ScenarioPriority;
+};
+
 export type TripPricingSummary = {
   flight_total: number;
   hotel_total: number;
@@ -94,6 +103,43 @@ export type TripPlanningResponse = {
     result_count: number;
     message: string;
   }>;
+  warnings: string[];
+};
+
+export type TripScenarioRequest = {
+  base_request: TripPlanningRequest;
+  selected_option_ids: string[];
+  scenario: TripScenarioAdjustments;
+};
+
+export type TripScenarioOptionDelta = {
+  trip_option_id: string;
+  original_rank: number;
+  adjusted_rank: number | null;
+  original_total: number;
+  adjusted_total: number | null;
+  absolute_total_change: number | null;
+  percent_total_change: number | null;
+  original_fit: "VALUE" | "BALANCED" | "COMFORT";
+  adjusted_fit: "VALUE" | "BALANCED" | "COMFORT" | null;
+  changed: boolean;
+  change_reasons: string[];
+};
+
+export type TripScenarioResponse = {
+  slice: "BUILD-07_TRIP_SCENARIO";
+  scenario: TripScenarioAdjustments;
+  selected_option_ids: string[];
+  original: TripPlanningResponse;
+  adjusted: TripPlanningResponse;
+  option_deltas: TripScenarioOptionDelta[];
+  decision_signals: {
+    lowest_total_option_id: string | null;
+    shortest_flight_option_id: string | null;
+    fewest_stops_option_id: string | null;
+    lowest_hotel_cost_option_id: string | null;
+    comfort_option_id: string | null;
+  };
   warnings: string[];
 };
 

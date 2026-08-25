@@ -106,6 +106,16 @@ maybeDescribe("App local e2e discovery", () => {
 
     expect(await screen.findByText(/demo travel data/i)).toBeVisible();
     expect(screen.getAllByText(/estimated trip total includes flight total/i).length).toBeGreaterThan(0);
+
+    await user.click(screen.getAllByRole("button", { name: /select for compare/i })[0]);
+    await user.click(screen.getByRole("button", { name: /compare selected options/i }));
+    expect(await screen.findByRole("heading", { name: /deep comparison/i })).toBeVisible();
+
+    await user.type(screen.getByLabelText(/^scenario travelers$/i), "3");
+    await user.type(screen.getByLabelText(/^scenario rooms$/i), "2");
+    await user.click(screen.getByRole("button", { name: /apply scenario/i }));
+
+    expect(await screen.findByText(/what changed/i)).toBeVisible();
   });
 });
 

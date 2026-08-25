@@ -31,6 +31,14 @@ Compact engineering memory for future AI coding agents working on Roametry.
 - Partial-result handling is required; do not fabricate complete trip options.
 - No booking, payment, database, LLM, or agent frameworks in BUILD-06.
 
+## BUILD-07 Lock
+- Scenario endpoint: `POST /api/v1/trips/scenario`.
+- Scenario orchestration owner: `TripScenarioService`.
+- `TripScenarioService` composes `TripPlanningService`; it does not call providers directly.
+- Compare selection cap is 3 options.
+- Scenario outputs must include original and adjusted results with deterministic deltas.
+- No new paid services, no LLM integration, and no runtime dependency expansion.
+
 ## Global Working Rules
 1. Inspect before implementing.
 2. Preserve working functionality.

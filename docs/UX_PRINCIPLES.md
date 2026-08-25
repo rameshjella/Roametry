@@ -8,6 +8,7 @@ Deliver a premium travel-planning experience centered on clarity, confidence, an
 - Clarity: strong hierarchy and explicit labels.
 - Explainability: show why recommendations are made.
 - Comparison-first planning: present flight + stay trade-offs in one coherent option card.
+- Decision cockpit behavior: support selection, deep comparison, and reversible scenario experimentation.
 - Consistency: reusable design patterns and language.
 - Responsive design: graceful behavior across viewport sizes.
 - Accessibility: readable contrast, keyboard-friendly interactions, clear semantics.
@@ -19,6 +20,11 @@ Deliver a premium travel-planning experience centered on clarity, confidence, an
 - Empty
 - Validation error
 - API error
+
+## BUILD-07 UX Guardrails
+- Maximum 3 compare selections with clear selected state.
+- What-if controls must be explicit user inputs and fully reversible.
+- Original vs adjusted outcomes must be visible together with deterministic change explanations.
 
 ## Guardrail
 Final product UI must not look like an uncustomized framework default.

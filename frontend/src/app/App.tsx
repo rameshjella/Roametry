@@ -12,8 +12,8 @@ export function App() {
           Plan, compare, and understand complete trip options with transparent costs.
         </h1>
         <p className="subtext">
-          BUILD-06 introduces cross-domain trip planning that combines deterministic
-          flight + hotel discovery into coherent trip options.
+          BUILD-07 adds deep comparison and deterministic what-if scenarios so you can
+          adjust priorities and understand trade-offs before deciding.
         </p>
       </section>
       <TripPlanningForm />

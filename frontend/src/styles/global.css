@@ -120,6 +120,21 @@ button:focus-visible {
   cursor: pointer;
 }
 
+.secondary-button {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 0.6rem 0.9rem;
+  background: #fff;
+  color: var(--color-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.secondary-button[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .primary-button[disabled] {
   opacity: 0.7;
   cursor: wait;
@@ -249,6 +264,11 @@ button:focus-visible {
   gap: var(--space-3);
 }
 
+.trip-option-card-selected {
+  border-color: #a8b7ff;
+  box-shadow: 0 0 0 2px #dce4ff;
+}
+
 .trip-option-header {
   display: flex;
   justify-content: space-between;
@@ -268,6 +288,70 @@ button:focus-visible {
 
 .trip-option-grid p {
   margin: 0;
+}
+
+.trip-option-actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.trip-action-row {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.comparison-workspace {
+  margin-top: var(--space-6);
+  display: grid;
+  gap: var(--space-4);
+}
+
+.comparison-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.comparison-header-actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.scenario-form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.scenario-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.scenario-delta-panel {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  background: #f8faff;
+}
+
+.comparison-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.comparison-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  background: #fff;
+}
+
+.comparison-card p,
+.comparison-card ul {
+  margin: 0.2rem 0;
 }
 
 @media (max-width: 720px) {
@@ -300,6 +384,24 @@ button:focus-visible {
   }
 
   .trip-option-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .comparison-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .comparison-header-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .scenario-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .comparison-grid {
     grid-template-columns: 1fr;
   }
 }

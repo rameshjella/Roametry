@@ -1,10 +1,21 @@
 """Application orchestration service for BUILD-06 trip planning."""
 
 from datetime import UTC, datetime
-from typing import Protocol
+from typing import Protocol, cast
 
-from app.models.flights import FlightProviderError, FlightSearchRequest, FlightValidationError
-from app.models.hotels import HotelProviderError, HotelSearchRequest, HotelValidationError
+from app.models.flights import (
+    FlightProviderError,
+    FlightSearchRequest,
+    FlightSearchResponse,
+    FlightValidationError,
+    SourceMode,
+)
+from app.models.hotels import (
+    HotelProviderError,
+    HotelSearchRequest,
+    HotelSearchResponse,
+    HotelValidationError,
+)
 from app.models.planning_preview import ValidationMessage
 from app.models.trips import (
     DomainOutcome,
@@ -45,11 +56,11 @@ _MAX_HOTELS = 3
 
 
 class FlightSearchUseCase(Protocol):
-    def search(self, request: FlightSearchRequest): ...
+    def search(self, request: FlightSearchRequest) -> FlightSearchResponse: ...
 
 
 class HotelSearchUseCase(Protocol):
-    def search(self, request: HotelSearchRequest): ...
+    def search(self, request: HotelSearchRequest) -> HotelSearchResponse: ...
 
 
 class TripPlanningService:
@@ -71,8 +82,8 @@ class TripPlanningService:
 
         domain_outcomes: list[DomainOutcome] = []
         warnings: list[str] = []
-        flight_response = None
-        hotel_response = None
+        flight_response: FlightSearchResponse | None = None
+        hotel_response: HotelSearchResponse | None = None
         flight_validation_details: list[dict[str, str]] | None = None
         hotel_validation_details: list[dict[str, str]] | None = None
 
@@ -198,7 +209,7 @@ class TripPlanningService:
         )
 
         return TripPlanningResponse(
-            planning_status=planning_status,
+            planning_status=cast(TripPlanningStatus, planning_status),
             request=normalized,
             summary=summary,
             trip_options=trip_options,
@@ -217,7 +228,7 @@ class TripPlanningService:
                 generated_at=datetime.now(UTC),
             ),
             source=TripPlanningSourceMetadata(
-                source_mode=source_mode,
+                source_mode=cast(TripSourceMode, source_mode),
                 flight_source=flight_response.source if flight_response else None,
                 hotel_source=hotel_response.source if hotel_response else None,
             ),
@@ -269,10 +280,10 @@ class TripPlanningService:
     def _compose_trip_options(
         self,
         normalized,
-        flight_response,
-        hotel_response,
-        flight_source_mode: str | None,
-        hotel_source_mode: str | None,
+        flight_response: FlightSearchResponse | None,
+        hotel_response: HotelSearchResponse | None,
+        flight_source_mode: SourceMode | None,
+        hotel_source_mode: SourceMode | None,
     ) -> list[TripOption]:
         if not flight_response or not hotel_response:
             return []
@@ -336,8 +347,8 @@ class TripPlanningService:
         option_id: str,
         flight,
         hotel,
-        flight_source_mode: str | None,
-        hotel_source_mode: str | None,
+        flight_source_mode: SourceMode | None,
+        hotel_source_mode: SourceMode | None,
     ) -> TripOption:
         pricing = TripPricingSummary(
             flight_total=round(flight.price.amount, 2),
@@ -351,6 +362,13 @@ class TripPlanningService:
         )
 
         fit = self._trip_fit(flight, hotel, pricing.estimated_trip_total)
+        resolved_flight_source: SourceMode = cast(SourceMode, flight_source_mode or "DEMO")
+        resolved_hotel_source: SourceMode = cast(SourceMode, hotel_source_mode or "DEMO")
+        resolved_trip_source: TripSourceMode = (
+            "MIXED"
+            if flight_source_mode and hotel_source_mode and flight_source_mode != hotel_source_mode
+            else (flight_source_mode or hotel_source_mode or "UNKNOWN")
+        )
 
         return TripOption(
             trip_option_id=option_id,
@@ -366,13 +384,9 @@ class TripPlanningService:
             fit_summary=fit,
             explanation=self._build_explanation(flight, hotel, fit),
             source=TripOptionSource(
-                flight_source=flight_source_mode or "DEMO",
-                hotel_source=hotel_source_mode or "DEMO",
-                trip_source_mode=(
-                    "MIXED"
-                    if flight_source_mode and hotel_source_mode and flight_source_mode != hotel_source_mode
-                    else (flight_source_mode or hotel_source_mode or "UNKNOWN")
-                ),
+                flight_source=resolved_flight_source,
+                hotel_source=resolved_hotel_source,
+                trip_source_mode=resolved_trip_source,
             ),
         )
 

@@ -101,3 +101,16 @@ Scoring scale: 1 (weak) to 5 (strong).
   - `hotel_total` uses canonical hotel total stay price.
   - `estimated_trip_total = flight_total + hotel_total`.
 - No booking, payment, authentication, database, LLM, or agent framework is added in BUILD-06.
+
+## BUILD-07 Deep Comparison and Scenario Decisions
+- `POST /api/v1/trips/scenario` is introduced for deterministic what-if evaluation.
+- Scenario orchestration is implemented in `TripScenarioService`; it reuses `TripPlanningService` and does not bypass domain boundaries.
+- Compare selection is capped at 3 options for usability and cognitive clarity.
+- Scenario controls are explicit user inputs (not inferred): travelers, rooms, budget limit, and priority.
+- Priority sorting is deterministic:
+  - `LOWEST_COST`: total cost first
+  - `BALANCED`: retain BUILD-06 ordering
+  - `COMFORT`: rating/stops/cost ordering
+- Scenario responses must include original and adjusted outputs, plus deterministic delta explanations.
+- No external AI/LLM, no new runtime dependency, no booking or payment behaviors.
+

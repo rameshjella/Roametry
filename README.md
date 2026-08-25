@@ -3,11 +3,21 @@
 Roametry is an intelligent travel-planning application focused on explainable, personalized, and adaptable trip planning.
 
 ## Current Status
-BUILD-06 is complete.
+BUILD-07 is complete.
 
-Roametry now includes the first cross-domain travel planning experience:
+Roametry now includes deterministic trip comparison and what-if scenario analysis:
 
-React UI -> API client -> FastAPI API -> TripPlanningService orchestration boundary -> FlightSearchService + HotelSearchService -> provider boundaries -> deterministic trip composition -> compare-ready trip options.
+React UI -> API client -> FastAPI API -> TripPlanningService + TripScenarioService orchestration boundaries -> FlightSearchService + HotelSearchService -> provider boundaries -> deterministic trip composition -> deep comparison and what-if analysis.
+
+## What BUILD-07 Implements
+- TripOption selection for deep comparison (max 3) with keyboard-accessible state.
+- Dedicated deep comparison workspace with trip, flight, stay, cost, fit, and provenance dimensions.
+- Deterministic scenario controls: travelers, rooms, budget limit, and priority (`LOWEST_COST`, `BALANCED`, `COMFORT`).
+- FastAPI versioned endpoint: `POST /api/v1/trips/scenario`.
+- Application-level scenario orchestration via `TripScenarioService` (no provider/direct domain coupling).
+- Original-vs-adjusted delta outputs (total change, ranking change, fit change, deterministic reason bullets).
+- Decision signals derived from canonical data (lowest total, shortest flight, fewest stops, lowest hotel cost, comfort).
+- Reset scenario flow preserving original BUILD-06 plan results.
 
 ## Locked Architecture
 - Frontend: React + TypeScript (`frontend/`)
@@ -112,6 +122,7 @@ npm run dev
 - `POST /api/v1/flights/search`
 - `POST /api/v1/hotels/search`
 - `POST /api/v1/trips/plan`
+- `POST /api/v1/trips/scenario`
 
 ## Run Tests
 ### Backend tests
@@ -133,4 +144,4 @@ npm run test
 - `data/` demo/cache placeholders.
 
 ## Next Build
-BUILD-07: deepen trip-option exploration and what-if comparison interactions on top of BUILD-06 orchestration contracts.
+BUILD-08: focused decision-memory and saved-scenario UX (still deterministic and provider-independent).

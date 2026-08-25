@@ -53,6 +53,19 @@ React Trip Planning UI
 -> canonical `TripOption` list
 -> compare/decide UI
 
+## BUILD-07 Deep Comparison and Scenario Realization
+BUILD-07 extends deterministic planning with decision-support interaction:
+
+React Trip Planning compare workspace
+-> `tripPlanningApi.ts`
+-> `POST /api/v1/trips/scenario`
+-> `TripScenarioService`
+-> `TripPlanningService`
+-> `FlightSearchService` + `HotelSearchService`
+-> provider boundaries
+-> canonical original-vs-adjusted scenario response
+-> React what-changed and decision-signal rendering
+
 ## Chosen Style
 Roametry remains a modular monolith with strict boundaries:
 
@@ -67,6 +80,7 @@ Frontend UI (React)
 - FastAPI route handlers remain thin; use cases execute in application services.
 - Flight and Hotel domains remain independent.
 - Cross-domain relationships are owned only by `TripPlanningService`.
+- Scenario evaluation is owned by `TripScenarioService` and composes `TripPlanningService`.
 - Providers stay behind interfaces; Trip Planning never calls providers directly.
 
 ## Current Runtime Foundation
@@ -76,6 +90,7 @@ Frontend UI (React)
 - `POST /api/v1/flights/search`
 - `POST /api/v1/hotels/search`
 - `POST /api/v1/trips/plan`
+- `POST /api/v1/trips/scenario`
 
 ## BUILD-06 Data and Determinism Notes
 - Trip input is normalized once, then mapped to domain requests.
@@ -83,6 +98,11 @@ Frontend UI (React)
 - Ordering is deterministic: estimated trip total, then component totals, then stable id.
 - Pricing remains transparent and estimated (no final-cost claims).
 - Partial domain failures return structured partial results without fabricated options.
+
+## BUILD-07 Data and Determinism Notes
+- Scenario adjustments are deterministic and typed (travelers, rooms, budget, priority).
+- Original and adjusted results are returned together for non-destructive comparison.
+- Ranking and change explanations are rule-derived from canonical data only.
 
 ## Data Strategy
 - Free-provider-first by default.

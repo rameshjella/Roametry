@@ -176,6 +176,102 @@ const successTripPayload = {
   warnings: [],
 };
 
+const multiTripPayload = {
+  ...successTripPayload,
+  trip_options: [
+    successTripPayload.trip_options[0],
+    {
+      ...successTripPayload.trip_options[0],
+      trip_option_id: "TRIP-DEMO-HYD-GOI-2-DEMO-GOA-1",
+      pricing_summary: {
+        ...successTripPayload.trip_options[0].pricing_summary,
+        flight_total: 9300,
+        hotel_total: 19200,
+        estimated_trip_total: 28500,
+      },
+      fit_summary: { label: "BALANCED", reasons: ["Balanced flight and stay trade-off"] },
+    },
+    {
+      ...successTripPayload.trip_options[0],
+      trip_option_id: "TRIP-DEMO-HYD-GOI-3-DEMO-GOA-3",
+      pricing_summary: {
+        ...successTripPayload.trip_options[0].pricing_summary,
+        flight_total: 10400,
+        hotel_total: 23600,
+        estimated_trip_total: 34000,
+      },
+      fit_summary: { label: "COMFORT", reasons: ["High-rated stay", "Non-stop flight"] },
+    },
+    {
+      ...successTripPayload.trip_options[0],
+      trip_option_id: "TRIP-DEMO-HYD-GOI-4-DEMO-GOA-4",
+      pricing_summary: {
+        ...successTripPayload.trip_options[0].pricing_summary,
+        flight_total: 8800,
+        hotel_total: 20400,
+        estimated_trip_total: 29200,
+      },
+      fit_summary: { label: "VALUE", reasons: ["Strong flight value", "Good hotel value"] },
+    },
+  ],
+  metadata: {
+    ...successTripPayload.metadata,
+    option_count: 4,
+  },
+};
+
+const scenarioPayload = {
+  slice: "BUILD-07_TRIP_SCENARIO",
+  scenario: {
+    travelers: 3,
+    rooms: 2,
+    budget_limit: null,
+    priority: "BALANCED",
+  },
+  selected_option_ids: [successTripPayload.trip_options[0].trip_option_id],
+  original: successTripPayload,
+  adjusted: {
+    ...successTripPayload,
+    trip_options: [
+      {
+        ...successTripPayload.trip_options[0],
+        pricing_summary: {
+          ...successTripPayload.trip_options[0].pricing_summary,
+          flight_total: 8900,
+          hotel_total: 25200,
+          estimated_trip_total: 34100,
+        },
+      },
+    ],
+  },
+  option_deltas: [
+    {
+      trip_option_id: successTripPayload.trip_options[0].trip_option_id,
+      original_rank: 1,
+      adjusted_rank: 1,
+      original_total: 27650,
+      adjusted_total: 34100,
+      absolute_total_change: 6450,
+      percent_total_change: 23.33,
+      original_fit: "VALUE",
+      adjusted_fit: "VALUE",
+      changed: true,
+      change_reasons: [
+        "Trip total increased by INR 6,450.",
+        "Hotel total changed because room count changed.",
+      ],
+    },
+  ],
+  decision_signals: {
+    lowest_total_option_id: successTripPayload.trip_options[0].trip_option_id,
+    shortest_flight_option_id: successTripPayload.trip_options[0].trip_option_id,
+    fewest_stops_option_id: successTripPayload.trip_options[0].trip_option_id,
+    lowest_hotel_cost_option_id: successTripPayload.trip_options[0].trip_option_id,
+    comfort_option_id: successTripPayload.trip_options[0].trip_option_id,
+  },
+  warnings: [],
+};
+
 describe("App hotel discovery", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -236,6 +332,84 @@ describe("App hotel discovery", () => {
 
     expect(await screen.findByText(/partial trip results/i)).toBeVisible();
     expect(screen.getByText(/flight service is temporarily unavailable/i)).toBeVisible();
+  });
+
+  it("enforces max trip-option selection of 3", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify(multiTripPayload), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+
+    render(<App />);
+    await fillAndSubmitTripForm();
+
+    const selectButtons = await screen.findAllByRole("button", { name: /select for compare/i });
+    await userEvent.click(selectButtons[0]);
+    await userEvent.click(selectButtons[1]);
+    await userEvent.click(selectButtons[2]);
+    await userEvent.click(selectButtons[3]);
+
+    expect(screen.getByText(/selected for compare: 3/i)).toBeVisible();
+    expect(screen.getByText(/up to 3 options/i)).toBeVisible();
+  });
+
+  it("applies scenario and shows what-changed explanation", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(successTripPayload), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(scenarioPayload), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+      );
+
+    render(<App />);
+    await fillAndSubmitTripForm();
+
+    await userEvent.click(await screen.findByRole("button", { name: /select for compare/i }));
+    await userEvent.click(screen.getByRole("button", { name: /compare selected options/i }));
+
+    await userEvent.type(screen.getByLabelText(/^scenario travelers$/i), "3");
+    await userEvent.type(screen.getByLabelText(/^scenario rooms$/i), "2");
+    await userEvent.click(screen.getByRole("button", { name: /apply scenario/i }));
+
+    expect(await screen.findByText(/what changed/i)).toBeVisible();
+    expect(screen.getByText(/hotel total changed because room count changed/i)).toBeVisible();
+  });
+
+  it("resets scenario state", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(successTripPayload), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(scenarioPayload), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+      );
+
+    render(<App />);
+    await fillAndSubmitTripForm();
+
+    await userEvent.click(await screen.findByRole("button", { name: /select for compare/i }));
+    await userEvent.click(screen.getByRole("button", { name: /compare selected options/i }));
+    await userEvent.type(screen.getByLabelText(/^scenario travelers$/i), "3");
+    await userEvent.click(screen.getByRole("button", { name: /apply scenario/i }));
+    await screen.findByText(/what changed/i);
+
+    await userEvent.click(screen.getByRole("button", { name: /reset scenario/i }));
+    expect(screen.queryByText(/what changed/i)).not.toBeInTheDocument();
   });
 
   it("submits valid hotel search and renders stay details", async () => {
