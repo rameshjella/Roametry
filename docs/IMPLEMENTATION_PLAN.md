@@ -17,6 +17,7 @@
 14. BUILD-14 Constraint-Aware Trip Intelligence (deterministic hard constraints, soft preferences, avoid penalties, and explainable ranking).
 15. BUILD-15 Constraint Relaxation and Decision Recovery (bounded non-destructive what-if relaxations with explicit user-apply semantics).
 16. BUILD-16 Recovery Validation and Multi-City Constraint Diagnostics (live local E2E execution path + truthful structured affected-scope diagnostics).
+17. BUILD-17 Product Quality Gate and Traceable End-to-End Validation (named local E2E scenarios, acceptance traceability, and regression-safe demo readiness).
 
 ## BUILD-06 Scope Lock
 - Add canonical trip request/response contracts.
@@ -98,6 +99,13 @@
 - Keep fallback scope truthful when pinpoint diagnosis is unsupported.
 - Preserve current architecture boundaries (no provider bypass, no frontend business-rule duplication).
 - Add repeatable local E2E command path with backend reachability checks while keeping explicit env gate.
+
+## BUILD-17 Scope Lock
+- Preserve existing product behavior and architecture; prioritize quality-gate traceability over net-new feature design.
+- Split local live E2E into finer named scenarios with stable IDs and meaningful journey-level assertions.
+- Keep `scripts/run-local-e2e.ps1` as canonical local live-E2E entry point with explicit failure semantics.
+- Map BUILD-17 acceptance criteria to unit/integration/E2E layers using existing documentation mechanisms.
+- Re-verify BUILD-03..BUILD-16 regressions through backend, frontend, and local live-E2E command paths.
 
 ## Dependencies Between Builds
 - BUILD-06 depends on BUILD-04 and BUILD-05 domain services and provider boundaries.

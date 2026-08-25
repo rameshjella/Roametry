@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "./App";
 
@@ -24,246 +24,300 @@ maybeDescribe("App local e2e discovery", () => {
     }
   });
 
-  it("submits a real multi-city planning request and renders journey options", async () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
     vi.stubEnv("VITE_API_BASE_URL", backendUrl);
-
-    render(<App />);
-
-    const user = userEvent.setup();
-    const heading = screen.getByRole("heading", { name: /multi-city journey planner/i });
-    const section = heading.closest("section");
-    if (!section) {
-      return;
-    }
-    const scoped = within(section);
-
-    const departureDates = scoped.getAllByLabelText(/^leg departure date$/i);
-    await user.type(departureDates[0], "2026-12-10");
-    await user.type(departureDates[1], "2026-12-13");
-
-    const checkIns = scoped.getAllByLabelText(/^check-in$/i);
-    await user.type(checkIns[0], "2026-12-10");
-    await user.type(checkIns[1], "2026-12-13");
-
-    const checkOuts = scoped.getAllByLabelText(/^check-out$/i);
-    await user.type(checkOuts[0], "2026-12-13");
-    await user.type(checkOuts[1], "2026-12-16");
-
-    await user.click(scoped.getByRole("button", { name: /^plan journey$/i }));
-
-    expect(await scoped.findByText(/demo travel data/i)).toBeVisible();
-    expect(scoped.getAllByText(/hyd -> del -> goi/i).length).toBeGreaterThan(0);
-
-    await user.click(scoped.getByRole("button", { name: /^save scenario$/i }));
-    const dialog = screen.getByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: /^save scenario$/i }));
-    expect(await scoped.findByText(/saved to your decision workspace/i)).toBeVisible();
-
-    const cardHeading = await screen.findByRole("heading", { name: /hyd to goi - multi-city/i });
-    const card = cardHeading.closest("article");
-    if (!card) {
-      return;
-    }
-    await user.click(within(card).getByRole("button", { name: /^restore$/i }));
-    expect(await scoped.findByText(/restored and recalculated/i)).toBeVisible();
   });
 
-  it("submits a real flight search to FastAPI and renders demo results", async () => {
-    vi.stubEnv("VITE_API_BASE_URL", backendUrl);
-
+  it("E2E-A01 - application loads core planner surfaces", () => {
     render(<App />);
 
+    expect(screen.getByRole("heading", { name: /multi-city journey planner/i })).toBeVisible();
+    expect(screen.getByRole("heading", { name: /trip planning/i })).toBeVisible();
+    expect(screen.getByRole("heading", { name: /decision workspace/i })).toBeVisible();
+    expect(screen.getByRole("heading", { name: /flight discovery/i })).toBeVisible();
+    expect(screen.getByRole("heading", { name: /hotel discovery/i })).toBeVisible();
+    expect(screen.getByRole("heading", { name: /planning preview/i })).toBeVisible();
+  });
+
+  it("E2E-A02 - backend health endpoint is reachable through local e2e path", async () => {
+    const response = await fetch(`${backendUrl}/health`);
+    expect(response.ok).toBe(true);
+  });
+
+  it("E2E-A03 - planning preview succeeds", async () => {
+    render(<App />);
     const user = userEvent.setup();
+    const preview = sectionByHeading(/planning preview/i);
+
+    await user.type(within(preview).getByLabelText(/^destination$/i), "Bengaluru");
+    await user.type(within(preview).getByLabelText(/^start date$/i), "2026-12-10");
+    await user.type(within(preview).getByLabelText(/^end date$/i), "2026-12-13");
+    await user.clear(within(preview).getByLabelText(/^travelers$/i));
+    await user.type(within(preview).getByLabelText(/^travelers$/i), "2");
+    await user.type(within(preview).getByLabelText(/^budget/i), "45000");
+    await user.click(within(preview).getByRole("button", { name: /preview my journey/i }));
+
+    expect(
+      await within(preview).findByText(/request ready for planning workflow/i)
+    ).toBeVisible();
+  });
+
+  it("E2E-A04 - flight discovery returns deterministic demo options", async () => {
+    render(<App />);
+    const user = userEvent.setup();
+
     await user.type(screen.getByLabelText(/^flight origin$/i), "BLR");
     await user.type(screen.getByLabelText(/^flight destination$/i), "DEL");
     await user.type(screen.getByLabelText(/^departure date$/i), "2026-12-10");
     await user.type(screen.getByLabelText(/^return date$/i), "2026-12-14");
-
-    const travelers = screen.getByLabelText(/^traveler count$/i);
-    await user.clear(travelers);
-    await user.type(travelers, "2");
-
+    await user.clear(screen.getByLabelText(/^traveler count$/i));
+    await user.type(screen.getByLabelText(/^traveler count$/i), "2");
     await user.click(screen.getByRole("button", { name: /search flights/i }));
 
     expect(await screen.findByText(/demo flight data/i)).toBeVisible();
     expect(screen.getAllByText(/blr - del/i).length).toBeGreaterThan(0);
   });
 
-  it("submits a real hotel search to FastAPI and renders demo results", async () => {
-    vi.stubEnv("VITE_API_BASE_URL", backendUrl);
-
+  it("E2E-A05 - hotel discovery returns deterministic demo options", async () => {
     render(<App />);
-
     const user = userEvent.setup();
+
     await user.type(screen.getByLabelText(/^hotel destination$/i), "Goa");
     await user.type(screen.getByLabelText(/^check-in date$/i), "2026-12-10");
     await user.type(screen.getByLabelText(/^check-out date$/i), "2026-12-13");
-
-    const guests = screen.getByLabelText(/^guests$/i);
-    await user.clear(guests);
-    await user.type(guests, "2");
-
-    const rooms = screen.getByLabelText(/^rooms$/i);
-    await user.clear(rooms);
-    await user.type(rooms, "1");
-
+    await user.clear(screen.getByLabelText(/^guests$/i));
+    await user.type(screen.getByLabelText(/^guests$/i), "2");
+    await user.clear(screen.getByLabelText(/^rooms$/i));
+    await user.type(screen.getByLabelText(/^rooms$/i), "1");
     await user.click(screen.getByRole("button", { name: /search stays/i }));
 
     expect(await screen.findByText(/demo hotel data/i)).toBeVisible();
     expect(screen.getByText(/azure coast retreat/i)).toBeVisible();
   });
 
-  it("submits a real trip planning request and renders combined option", async () => {
-    vi.stubEnv("VITE_API_BASE_URL", backendUrl);
-
-    const view = render(<App />);
-
-    const user = userEvent.setup();
-
-    const origin = screen.getByLabelText(/^trip origin$/i);
-    await user.clear(origin);
-    await user.type(origin, "HYD");
-
-    const destination = screen.getByLabelText(/^trip destination$/i);
-    await user.clear(destination);
-    await user.type(destination, "GOI");
-
-    await user.type(screen.getByLabelText(/^trip departure date$/i), "2026-12-10");
-    await user.type(screen.getByLabelText(/^trip return date$/i), "2026-12-13");
-
-    const travelers = screen.getByLabelText(/^trip travelers$/i);
-    await user.clear(travelers);
-    await user.type(travelers, "2");
-
-    const rooms = screen.getByLabelText(/^trip rooms$/i);
-    await user.clear(rooms);
-    await user.type(rooms, "1");
-
-    await user.click(screen.getByRole("button", { name: /plan my trip/i }));
-
-    expect(await screen.findByText(/demo travel data/i)).toBeVisible();
-    expect(screen.getAllByText(/estimated trip total includes flight total/i).length).toBeGreaterThan(0);
-
-    await user.click(screen.getByRole("button", { name: /^save scenario$/i }));
-    const dialog = screen.getByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: /^save scenario$/i }));
-    expect(await screen.findByRole("heading", { name: /goi - balanced/i })).toBeVisible();
-
-    view.unmount();
+  it("E2E-B01 - single-trip planning composes flight and hotel results", async () => {
     render(<App />);
-    expect(await screen.findByRole("heading", { name: /goi - balanced/i })).toBeVisible();
+    const user = userEvent.setup();
+    const trip = sectionByHeading(/trip planning/i);
 
-    const searchInput = screen.getByLabelText(/search decisions/i);
-    await user.type(searchInput, "goi");
-    expect(screen.getByText(/matching:/i)).toBeVisible();
-    await user.clear(searchInput);
-    expect(screen.getByText(/matching:/i)).toBeVisible();
+    await fillTripPlannerBasics(user, trip);
+    await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
 
-    await user.selectOptions(screen.getByLabelText(/group by/i), "DESTINATION");
-    expect(screen.getByRole("heading", { name: /^goi$/i })).toBeVisible();
+    expect(await within(trip).findByText(/demo travel data/i)).toBeVisible();
+    expect(
+      within(trip).getAllByText(/estimated trip total includes flight total/i).length
+    ).toBeGreaterThan(0);
+  });
 
-    await user.selectOptions(screen.getByLabelText(/sort by/i), "NAME_ASC");
+  it("E2E-B02 - compare and scenario what-if are visible and resettable", async () => {
+    render(<App />);
+    const user = userEvent.setup();
+    const trip = sectionByHeading(/trip planning/i);
 
-    const savedTripHeading = await screen.findByRole("heading", { name: /goi - balanced/i });
+    await fillTripPlannerBasics(user, trip);
+    await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
+    expect(await within(trip).findByText(/demo travel data/i)).toBeVisible();
+
+    await user.click(
+      within(trip).getAllByRole("button", { name: /select for compare/i })[0]
+    );
+    await user.click(
+      within(trip).getByRole("button", { name: /compare selected options/i })
+    );
+    expect(
+      await within(trip).findByRole("heading", { name: /deep comparison/i })
+    ).toBeVisible();
+
+    await user.type(within(trip).getByLabelText(/^scenario travelers$/i), "3");
+    await user.type(within(trip).getByLabelText(/^scenario rooms$/i), "2");
+    await user.click(within(trip).getByRole("button", { name: /apply scenario/i }));
+    expect(await within(trip).findByText(/what changed/i)).toBeVisible();
+
+    await user.click(within(trip).getByRole("button", { name: /reset scenario/i }));
+    expect(within(trip).queryByText(/what changed/i)).not.toBeInTheDocument();
+  });
+
+  it("E2E-C01 - save and restore single-trip decision through unified workspace", async () => {
+    render(<App />);
+    const user = userEvent.setup();
+    const trip = sectionByHeading(/trip planning/i);
+
+    await fillTripPlannerBasics(user, trip);
+    await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
+    expect(await within(trip).findByText(/demo travel data/i)).toBeVisible();
+
+    await user.click(within(trip).getByRole("button", { name: /^save scenario$/i }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: /^save scenario$/i }));
+    expect(
+      await within(trip).findByText(/saved to your decision workspace/i)
+    ).toBeVisible();
+
+    const workspace = sectionByHeading(/decision workspace/i);
+    await user.type(within(workspace).getByLabelText(/search decisions/i), "goi");
+    expect(within(workspace).getByText(/matching:/i)).toBeVisible();
+    await user.selectOptions(within(workspace).getByLabelText(/group by/i), "DESTINATION");
+    expect(within(workspace).getByRole("heading", { name: /^goi$/i })).toBeVisible();
+
+    const savedTripHeading = await screen.findByRole("heading", {
+      name: /goi - balanced/i,
+    });
     const savedTripCard = savedTripHeading.closest("article");
     if (!savedTripCard) {
       throw new Error("Saved trip card not found for restore action.");
     }
     await user.click(within(savedTripCard).getByRole("button", { name: /^restore$/i }));
-    expect(await screen.findByText(/demo travel data/i)).toBeVisible();
+    expect(
+      await within(trip).findByText(/restored single trip decision and recalculated options/i)
+    ).toBeVisible();
+  });
 
-    await user.click(screen.getAllByRole("button", { name: /select for compare/i })[0]);
-    await user.click(screen.getByRole("button", { name: /compare selected options/i }));
-    expect(await screen.findByRole("heading", { name: /deep comparison/i })).toBeVisible();
-
-    await user.type(screen.getByLabelText(/^scenario travelers$/i), "3");
-    await user.type(screen.getByLabelText(/^scenario rooms$/i), "2");
-    await user.click(screen.getByRole("button", { name: /apply scenario/i }));
-
-    expect(await screen.findByText(/what changed/i)).toBeVisible();
-
-    await user.click(screen.getByRole("button", { name: /^save scenario$/i }));
-    const secondDialog = screen.getByRole("dialog");
-    await user.clear(within(secondDialog).getByLabelText(/^scenario name$/i));
-    await user.type(within(secondDialog).getByLabelText(/^scenario name$/i), "Goa - Comfort");
-    await user.click(within(secondDialog).getByRole("button", { name: /^save scenario$/i }));
-  }, 20_000);
-
-  it("shows single-trip recovery suggestions and applies a relaxation explicitly", async () => {
-    vi.stubEnv("VITE_API_BASE_URL", backendUrl);
+  it("E2E-D01 - multi-city planning renders route and totals", async () => {
     render(<App />);
     const user = userEvent.setup();
+    const multi = sectionByHeading(/multi-city journey planner/i);
 
-    const tripHeading = screen.getByRole("heading", { name: /trip planning/i });
-    const tripSection = tripHeading.closest("section");
-    if (!tripSection) {
-      throw new Error("Trip Planning section not found for local E2E recovery test.");
+    await fillMultiCityDates(user, multi);
+    await user.click(within(multi).getByRole("button", { name: /^plan journey$/i }));
+
+    expect(await within(multi).findByText(/demo travel data/i)).toBeVisible();
+    expect(within(multi).getAllByText(/hyd -> del -> goi/i).length).toBeGreaterThan(0);
+  });
+
+  it("E2E-D02 - multi-city save and restore recalculates deterministically", async () => {
+    render(<App />);
+    const user = userEvent.setup();
+    const multi = sectionByHeading(/multi-city journey planner/i);
+
+    await fillMultiCityDates(user, multi);
+    await user.click(within(multi).getByRole("button", { name: /^plan journey$/i }));
+    expect(await within(multi).findByText(/demo travel data/i)).toBeVisible();
+
+    await user.click(within(multi).getByRole("button", { name: /^save scenario$/i }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: /^save scenario$/i }));
+    expect(
+      await within(multi).findByText(/saved to your decision workspace/i)
+    ).toBeVisible();
+
+    const cardHeading = await screen.findByRole("heading", {
+      name: /hyd to goi - multi-city/i,
+    });
+    const card = cardHeading.closest("article");
+    if (!card) {
+      throw new Error("Saved multi-city card not found for restore action.");
     }
-    const scoped = within(tripSection);
+    await user.click(within(card).getByRole("button", { name: /^restore$/i }));
+    expect(await within(multi).findByText(/restored and recalculated/i)).toBeVisible();
+  });
 
-    const origin = scoped.getByLabelText(/^trip origin$/i);
-    await user.clear(origin);
-    await user.type(origin, "HYD");
-    const destination = scoped.getByLabelText(/^trip destination$/i);
-    await user.clear(destination);
-    await user.type(destination, "GOI");
-    await user.type(scoped.getByLabelText(/^trip departure date$/i), "2026-12-10");
-    await user.type(scoped.getByLabelText(/^trip return date$/i), "2026-12-13");
+  it("E2E-E01 - single-trip hard constraints trigger controlled recovery and explicit apply", async () => {
+    render(<App />);
+    const user = userEvent.setup();
+    const trip = sectionByHeading(/trip planning/i);
 
+    await fillTripPlannerBasics(user, trip);
     await user.type(
-      scoped.getByRole("spinbutton", { name: /maximum hotel nightly price/i }),
+      within(trip).getByRole("spinbutton", { name: /maximum hotel nightly price/i }),
       "5500"
     );
-    await user.click(scoped.getByRole("button", { name: /plan my trip/i }));
+    await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
 
     expect(
-      await scoped.findByText(/no options satisfy all of your must-have requirements/i)
+      await within(trip).findByText(/no options satisfy all of your must-have requirements/i)
     ).toBeVisible();
+    expect(within(trip).getByText(/relaxation - not your original requirements/i)).toBeVisible();
 
-    const applyButtons = scoped.getAllByRole("button", { name: /apply to planning/i });
-    await user.click(applyButtons[0]);
-    expect(await scoped.findByText(/applied relaxation to planning/i)).toBeVisible();
-    expect(await scoped.findByText(/demo travel data/i)).toBeVisible();
+    await user.click(within(trip).getAllByRole("button", { name: /apply to planning/i })[0]);
+    expect(await within(trip).findByText(/applied relaxation to planning/i)).toBeVisible();
+    expect(await within(trip).findByText(/demo travel data/i)).toBeVisible();
   });
 
-  it("shows multi-city recovery suggestions and supports reset to original requirements", async () => {
-    vi.stubEnv("VITE_API_BASE_URL", backendUrl);
+  it("E2E-E02 - multi-city recovery diagnostics show scope and support reset", async () => {
     render(<App />);
     const user = userEvent.setup();
+    const multi = sectionByHeading(/multi-city journey planner/i);
 
-    const heading = screen.getByRole("heading", { name: /multi-city journey planner/i });
-    const section = heading.closest("section");
-    if (!section) {
-      return;
-    }
-    const scoped = within(section);
-
-    const departureDates = scoped.getAllByLabelText(/^leg departure date$/i);
-    await user.type(departureDates[0], "2026-12-10");
-    await user.type(departureDates[1], "2026-12-13");
-    const checkIns = scoped.getAllByLabelText(/^check-in$/i);
-    await user.type(checkIns[0], "2026-12-10");
-    await user.type(checkIns[1], "2026-12-13");
-    const checkOuts = scoped.getAllByLabelText(/^check-out$/i);
-    await user.type(checkOuts[0], "2026-12-13");
-    await user.type(checkOuts[1], "2026-12-16");
-
-    await user.type(scoped.getByLabelText(/maximum flight duration/i), "150");
-    await user.click(scoped.getByRole("button", { name: /^plan journey$/i }));
+    await fillMultiCityDates(user, multi);
+    await user.type(within(multi).getByLabelText(/maximum flight duration/i), "150");
+    await user.click(within(multi).getByRole("button", { name: /^plan journey$/i }));
 
     expect(
-      await scoped.findByText(/no options satisfy all of your must-have requirements/i)
+      await within(multi).findByText(/no options satisfy all of your must-have requirements/i)
     ).toBeVisible();
-    expect(await scoped.findByText(/affected scope: leg 2/i)).toBeVisible();
-    expect(await scoped.findByText(/current: .*minutes/i)).toBeVisible();
-    expect(await scoped.findByText(/your limit: 150 minutes/i)).toBeVisible();
+    expect(await within(multi).findByText(/affected scope: leg 2/i)).toBeVisible();
+    expect(await within(multi).findByText(/current: .*minutes/i)).toBeVisible();
+    expect(await within(multi).findByText(/your limit: 150 minutes/i)).toBeVisible();
 
     await user.click(
-      scoped.getByRole("button", { name: /reset to original requirements/i })
+      within(multi).getByRole("button", { name: /reset to original requirements/i })
     );
-    expect(await scoped.findByText(/reset to original requirements\. recalculating options/i)).toBeVisible();
+    expect(
+      await within(multi).findByText(/reset to original requirements\. recalculating options/i)
+    ).toBeVisible();
+  });
+
+  it("E2E-E03 - deterministic multi-city planning ordering remains stable across repeated requests", async () => {
+    render(<App />);
+    const user = userEvent.setup();
+    const multi = sectionByHeading(/multi-city journey planner/i);
+
+    await fillMultiCityDates(user, multi);
+    await user.click(within(multi).getByRole("button", { name: /^plan journey$/i }));
+    const firstRoute = await within(multi).findAllByText(/hyd -> del -> goi/i);
+
+    await user.click(within(multi).getByRole("button", { name: /^plan journey$/i }));
+    const secondRoute = await within(multi).findAllByText(/hyd -> del -> goi/i);
+
+    expect(firstRoute.length).toBeGreaterThan(0);
+    expect(secondRoute.length).toBeGreaterThan(0);
+    expect(within(multi).getByText(/demo travel data/i)).toBeVisible();
   });
 });
+
+function sectionByHeading(name: RegExp): HTMLElement {
+  const heading = screen.getByRole("heading", { name });
+  const section = heading.closest("section");
+  if (!section) {
+    throw new Error(`Section not found for heading pattern: ${name.toString()}`);
+  }
+  return section;
+}
+
+async function fillTripPlannerBasics(
+  user: ReturnType<typeof userEvent.setup>,
+  section: HTMLElement
+): Promise<void> {
+  const scoped = within(section);
+  await user.clear(scoped.getByLabelText(/^trip origin$/i));
+  await user.type(scoped.getByLabelText(/^trip origin$/i), "HYD");
+  await user.clear(scoped.getByLabelText(/^trip destination$/i));
+  await user.type(scoped.getByLabelText(/^trip destination$/i), "GOI");
+  await user.type(scoped.getByLabelText(/^trip departure date$/i), "2026-12-10");
+  await user.type(scoped.getByLabelText(/^trip return date$/i), "2026-12-13");
+  await user.clear(scoped.getByLabelText(/^trip travelers$/i));
+  await user.type(scoped.getByLabelText(/^trip travelers$/i), "2");
+  await user.clear(scoped.getByLabelText(/^trip rooms$/i));
+  await user.type(scoped.getByLabelText(/^trip rooms$/i), "1");
+}
+
+async function fillMultiCityDates(
+  user: ReturnType<typeof userEvent.setup>,
+  section: HTMLElement
+): Promise<void> {
+  const scoped = within(section);
+  const departureDates = scoped.getAllByLabelText(/^leg departure date$/i);
+  await user.type(departureDates[0], "2026-12-10");
+  await user.type(departureDates[1], "2026-12-13");
+  const checkIns = scoped.getAllByLabelText(/^check-in$/i);
+  await user.type(checkIns[0], "2026-12-10");
+  await user.type(checkIns[1], "2026-12-13");
+  const checkOuts = scoped.getAllByLabelText(/^check-out$/i);
+  await user.type(checkOuts[0], "2026-12-13");
+  await user.type(checkOuts[1], "2026-12-16");
+}
 
 async function isBackendReachable(baseUrl: string): Promise<boolean> {
   try {

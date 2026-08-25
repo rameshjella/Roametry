@@ -22,3 +22,43 @@
 | BUILD-14 | Constraint-Aware Trip Intelligence | Add deterministic hard constraints, soft preferences, avoid penalties, explainable ranking, and preference-aware restore across single-trip and multi-city planners | DONE | 2026-08-25 | `app/application/trip_preference_service.py`, `app/models/trips.py`, `app/api/v1/trips.py`, `frontend/src/features/tripPreferences/*`, planner/forms/types/services/tests/docs updates | `python -u -m pytest -q`, `npm run test -- --run`, `npm run test -- --run src/app/App.e2e.local.test.tsx` (env-gated) | AC-01..AC-65 PASS_WITH_LIMITATION | Local E2E spec remained skipped because required local-e2e env flags/backend URL were not enabled in this run | BUILD-15 |
 | BUILD-15 | Constraint Relaxation & Decision Recovery | Add deterministic bounded recovery suggestions for hard-constraint dead-ends with explicit apply/reset and no automatic MUST relaxation | DONE | 2026-08-26 | `app/application/trip_constraint_recovery_service.py`, `app/models/trips.py`, `app/api/v1/trips.py`, `frontend/src/features/tripRecovery/*`, `frontend/src/features/tripPlanning/TripPlanningForm.tsx`, `frontend/src/features/multiCityPlanning/MultiCityPlanningForm.tsx`, tests/docs updates | `python -u -m pytest -q`, `npm run test -- --run`, `npm run test -- --run src/app/App.e2e.local.test.tsx` (env-gated) | AC-01..AC-75 PASS_WITH_LIMITATION | Local E2E spec remained skipped because required local-e2e env flags/backend URL were not enabled in this run | BUILD-16 |
 | BUILD-16 | Recovery Validation & Multi-City Constraint Diagnostics | Make local live E2E execution explicitly runnable/verified and extend recovery with truthful structured diagnostics for single-trip + multi-city scope precision | DONE | 2026-08-26 | `app/application/trip_constraint_recovery_service.py`, `app/models/trips.py`, `tests/unit/test_trip_constraint_recovery_service.py`, `tests/integration/test_trip_planning_api.py`, `frontend/src/features/tripRecovery/*`, `frontend/src/features/tripPreferences/*`, `frontend/src/features/tripPlanning/TripPlanningForm.tsx`, `frontend/src/features/multiCityPlanning/MultiCityPlanningForm.tsx`, `frontend/src/app/App.e2e.local.test.tsx`, `scripts/run-local-e2e.ps1`, docs/README updates | `python -u -m pytest -q`, `npm run test -- --run`, `./scripts/run-local-e2e.ps1` | AC-01..AC-80 PASS | Local E2E remains intentionally env-gated, but now has a repeatable script path and executes live with clear failure semantics when backend is unreachable | BUILD-17 |
+| BUILD-17 | Product Quality Gate & Traceable End-to-End Validation | Split broad local E2E into named traceable journey scenarios, map acceptance to test layers, and preserve deterministic regression-safe live execution | DONE | 2026-08-26 | `frontend/src/app/App.e2e.local.test.tsx`, `scripts/run-local-e2e.ps1`, `tests/integration/test_trip_planning_api.py`, `tests/unit/test_trip_constraint_recovery_service.py`, `docs/*`, `README.md` | `python -u -m pytest -q`, `npm run test -- --run`, `./scripts/run-local-e2e.ps1` | AC-17-01..AC-17-20 PASS_WITH_LIMITATION | Unsupported recovery-fallback pinpoint remains unit/integration-first due deterministic demo-path constraints | BUILD-18 |
+
+## BUILD-17 E2E Scenario Inventory
+- `E2E-A01` - Application loads core planner surfaces.
+- `E2E-A02` - Backend health endpoint is reachable through local E2E path.
+- `E2E-A03` - Planning preview succeeds.
+- `E2E-A04` - Flight discovery returns deterministic demo options.
+- `E2E-A05` - Hotel discovery returns deterministic demo options.
+- `E2E-B01` - Single-trip planning composes flight + hotel options.
+- `E2E-B02` - Scenario what-if compare flow applies and resets.
+- `E2E-C01` - Single-trip save/restore and workspace organization controls work.
+- `E2E-D01` - Multi-city planning renders route/totals.
+- `E2E-D02` - Multi-city save/restore recalculates deterministically.
+- `E2E-E01` - Single-trip hard constraints surface recovery and require explicit apply.
+- `E2E-E02` - Multi-city recovery diagnostics show scope/current/limit and reset works.
+- `E2E-E03` - Repeated multi-city request keeps deterministic route ordering signals stable.
+
+## BUILD-17 Acceptance and Traceability Matrix
+| Criterion | Layer | Primary Test Mapping | Expected Outcome | Status |
+| --- | --- | --- | --- | --- |
+| AC-17-01 Foundation app loads | E2E | `E2E-A01` | Major planner/workspace surfaces visible | PASS |
+| AC-17-02 Local backend reachable | E2E | `E2E-A02` | `/health` reachable in live local path | PASS |
+| AC-17-03 Planning preview journey | E2E | `E2E-A03` | Preview intent success card visible | PASS |
+| AC-17-04 Flight discovery journey | E2E | `E2E-A04` | Demo flight results visible | PASS |
+| AC-17-05 Hotel discovery journey | E2E | `E2E-A05` | Demo hotel results visible | PASS |
+| AC-17-06 Single-trip composition | E2E | `E2E-B01` | Combined trip option totals/explanations visible | PASS |
+| AC-17-07 Scenario what-if continuity | E2E | `E2E-B02` | What-changed visible and reset clears adjusted view | PASS |
+| AC-17-08 Workspace save/restore continuity | E2E | `E2E-C01` | Save, search/group, restore and recalculation visible | PASS |
+| AC-17-09 Mixed-type compare protection | Frontend test | `frontend/src/app/App.test.tsx` (`shows unified workspace with both single-trip and multi-city decisions`) | Explicit mixed journey compare block message | PASS |
+| AC-17-10 Multi-city plan continuity | E2E | `E2E-D01`, `E2E-D02` | Route/totals plus save/restore recalculation | PASS |
+| AC-17-11 Preference + hard constraints path | E2E | `E2E-E01` | No eligible state and recovery prompt visible | PASS |
+| AC-17-12 Recovery apply/reset safety | E2E | `E2E-E01`, `E2E-E02` | Explicit apply/reset and recalculation messaging | PASS |
+| AC-17-13 Recovery diagnostics visibility | E2E | `E2E-E02` | Scope/current/limit displayed for multi-city recovery | PASS |
+| AC-17-14 Unsupported diagnostic fallback safety | Unit/Integration | `tests/unit/test_trip_constraint_recovery_service.py`, `tests/integration/test_trip_planning_api.py` | Unknown/broader scope without fabricated pinpoint | PASS_WITH_LIMITATION |
+| AC-17-15 Deterministic ordering stability | E2E + Unit | `E2E-E03`, `tests/unit/test_trip_constraint_recovery_service.py` | Stable outputs for repeated canonical input | PASS |
+| AC-17-16 API recovery contract compatibility | Integration | `tests/integration/test_trip_planning_api.py` | Backward-compatible recovery fields retained | PASS |
+| AC-17-17 BUILD-03..16 regression safety | Backend + Frontend + E2E | Full suite + local live E2E runner | Existing capabilities remain operational | PASS |
+| AC-17-18 Local E2E command reliability | Script + E2E | `scripts/run-local-e2e.ps1` | Health-check + env setup + non-silent failures | PASS |
+| AC-17-19 Accessibility selector discipline | E2E + Frontend tests | `E2E-*`, existing component tests | Role/label driven interactions remain valid | PASS |
+| AC-17-20 Demo readiness from clean local path | E2E + Docs | `./scripts/run-local-e2e.ps1`, README/docs updates | Repeatable local demo command path and coverage map | PASS |

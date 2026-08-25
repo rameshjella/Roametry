@@ -265,6 +265,23 @@ Local E2E execution remains explicitly gated (`ROAMETRY_RUN_LOCAL_E2E`) and now 
 - Diagnostic values are derived only from canonical option fields; no inferred/fabricated leg/stay pinpointing is allowed.
 - Unknown/unsupported pinpointing safely falls back to broader scope labels.
 
+## BUILD-17 Product Quality Gate Realization
+BUILD-17 strengthens validation observability while preserving the same runtime architecture:
+
+React UI
+-> local E2E suite with named scenarios (`E2E-*`)
+-> existing API client contracts
+-> FastAPI application boundary
+-> existing application orchestration services
+-> deterministic providers
+
+The BUILD-17 change is validation-layer granularity and traceability, not orchestration redesign.
+
+## BUILD-17 Data and Determinism Notes
+- Local E2E scenarios are split into independently understandable journeys rather than bundled broad flows.
+- Assertions prioritize user-visible behavior (headings, labels, totals, status, diagnostics, compare/recovery controls).
+- Determinism checks are preserved through repeated canonical journey requests where practical.
+
 ## Data Strategy
 - Free-provider-first by default.
 - Demo/mock fallback when live providers are unavailable.

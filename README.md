@@ -3,13 +3,21 @@
 Roametry is an intelligent travel-planning application focused on explainable, personalized, and adaptable trip planning.
 
 ## Current Status
-BUILD-16 is complete.
+BUILD-17 is complete.
 
 Roametry now includes deterministic single-destination and multi-city planning,
 what-if scenario analysis, local-first decision continuity, preference-aware
-planning, and bounded constraint recovery with structured diagnostics:
+planning, bounded constraint recovery with structured diagnostics, and a
+traceable local quality-gate E2E suite:
 
 React UI -> API client -> FastAPI API -> MultiCityPlanningService + TripPlanningService + TripScenarioService + TripConstraintRecoveryService orchestration boundaries -> FlightSearchService + HotelSearchService -> provider boundaries -> deterministic trip composition -> deep comparison and what-if analysis -> local Decision Workspace save/restore/recalculate.
+
+## What BUILD-17 Implements
+- Named local E2E scenarios with stable IDs for foundation, planning, workspace, multi-city, and recovery journeys.
+- GIVEN/WHEN/THEN-aligned customer-journey E2E coverage over the real local backend path.
+- Explicitly traceable local quality-gate execution through `scripts/run-local-e2e.ps1`.
+- E2E suite granularity improved from broad bundled flows to finer scenario-level validation.
+- BUILD-03 through BUILD-16 regression-safe validation retained.
 
 ## What BUILD-16 Implements
 - Structured deterministic recovery diagnostics for single-trip and multi-city flows.
@@ -229,6 +237,8 @@ If backend is already running:
 This command sets:
 - `ROAMETRY_RUN_LOCAL_E2E=true`
 - `ROAMETRY_E2E_BACKEND_URL=http://127.0.0.1:8000` (default)
+
+Current local quality-gate E2E scenarios are emitted as named IDs (for example `E2E-A01`, `E2E-B01`, `E2E-E02`) by `frontend/src/app/App.e2e.local.test.tsx`.
 
 ## Run Tests
 ### Backend tests

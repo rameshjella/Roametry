@@ -18,7 +18,7 @@ Roametry helps travelers move from constraints and preferences to an explainable
 - Cross-domain planning owned by application orchestration.
 - Demo-ready flow with offline-capable deterministic providers.
 
-## Current Capability (BUILD-16)
+## Current Capability (BUILD-17)
 - Trip Planning is now the primary customer workflow: one trip request drives flight + hotel discovery.
 - Cross-domain composition is implemented as `TripPlanningService` at the application boundary.
 - Canonical trip contracts (`TripPlanningRequest`, `TripPlanningResponse`, `TripOption`) expose deterministic compare-ready output.
@@ -50,3 +50,5 @@ Roametry helps travelers move from constraints and preferences to an explainable
 - Recovery suggestions now include deterministic structured diagnostics with truthful affected scope.
 - Multi-city recovery diagnostics can identify specific affected legs/stays when canonical data supports that precision.
 - Local live E2E execution is now available through a repeatable gated command path with backend health verification.
+- Local E2E coverage is now scenario-based and traceable, with stable test IDs tied to customer journeys.
+- Product demo readiness is strengthened by explicit live validation of planning, comparison, workspace continuity, preferences, and recovery flows.

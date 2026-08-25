@@ -194,3 +194,10 @@ Scoring scale: 1 (weak) to 5 (strong).
 - Local E2E remains opt-in via env gate; when gate is enabled, backend reachability failure must fail clearly (not silently skip execution).
 - Introduce a narrow local script path (`scripts/run-local-e2e.ps1`) to verify backend health, set env vars, and run live E2E deterministically.
 
+## BUILD-17 Product Quality Gate Decisions
+- Local E2E scenarios must have stable named IDs (`E2E-*`) to support direct criterion-level traceability.
+- E2E assertions should favor user-visible outcomes over implementation internals.
+- Coverage responsibility remains layered: deterministic logic at unit/integration layers; customer journeys at live E2E layer.
+- Local E2E environment gating remains available for normal frontend runs, but explicit local E2E runner usage must execute tests (not silent skips).
+- BUILD-17 introduces no new runtime dependencies, no cloud test infrastructure, and no architecture boundary changes.
+

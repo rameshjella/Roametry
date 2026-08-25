@@ -63,5 +63,10 @@ Deliver a premium travel-planning experience centered on clarity, confidence, an
 - Diagnostic value lines (current vs required) must remain readable without relying on color.
 - Apply/reset controls remain explicit, keyboard-operable, and visually stable on narrow layouts.
 
+## BUILD-17 UX Guardrails
+- Quality-gate E2E scenarios should assert visible customer-facing state transitions rather than internal implementation details.
+- Test selectors should remain accessibility-first (roles/labels/headings) and avoid brittle DOM-path coupling.
+- Local demo path must remain coherent across planning, comparison, workspace continuity, preferences, and recovery.
+
 ## Guardrail
 Final product UI must not look like an uncustomized framework default.

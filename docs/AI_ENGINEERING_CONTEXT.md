@@ -82,6 +82,13 @@ Compact engineering memory for future AI coding agents working on Roametry.
 - Local E2E remains env-gated (`ROAMETRY_RUN_LOCAL_E2E`, `ROAMETRY_E2E_BACKEND_URL`); when enabled, backend reachability failures must fail loudly.
 - Use `scripts/run-local-e2e.ps1` as the repeatable local execution path for live E2E.
 
+## BUILD-17 Lock
+- BUILD-17 is a quality/validation build: preserve existing architecture and runtime feature semantics.
+- Local E2E scenarios must be traceable with stable IDs and meaningful journey-focused names.
+- Prefer user-visible assertions; avoid testing internal component implementation details.
+- Keep acceptance traceability in existing docs/ledger rather than introducing duplicate documentation systems.
+- Live local E2E execution must remain explicit and truthful (executed/failed/skipped states reported accurately).
+
 ## Global Working Rules
 1. Inspect before implementing.
 2. Preserve working functionality.
