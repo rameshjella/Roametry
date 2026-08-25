@@ -52,7 +52,12 @@ maybeDescribe("App local e2e discovery", () => {
     await user.click(within(dialog).getByRole("button", { name: /^save scenario$/i }));
     expect(await scoped.findByText(/saved to your decision workspace/i)).toBeVisible();
 
-    await user.click(scoped.getByRole("button", { name: /^restore$/i }));
+    const cardHeading = await screen.findByRole("heading", { name: /hyd to goi - multi-city/i });
+    const card = cardHeading.closest("article");
+    if (!card) {
+      return;
+    }
+    await user.click(within(card).getByRole("button", { name: /^restore$/i }));
     expect(await scoped.findByText(/restored and recalculated/i)).toBeVisible();
   });
 

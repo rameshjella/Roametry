@@ -155,3 +155,21 @@ export function scenarioDestinationLabel(scenario: SavedScenarioDefinition): str
   return lastLeg?.destination ?? "MULTI_CITY";
 }
 
+export function scenarioDateRangeLabel(scenario: SavedScenarioDefinition): string | null {
+  if (scenario.journey_kind === "SINGLE_TRIP") {
+    return `${scenario.base_request.departure_date} to ${scenario.base_request.return_date}`;
+  }
+
+  const firstLeg = scenario.multi_city_request.legs[0];
+  const lastStay = scenario.multi_city_request.stays[scenario.multi_city_request.stays.length - 1];
+  if (!firstLeg) {
+    return null;
+  }
+  const endDate = lastStay?.check_out_date ?? scenario.multi_city_request.legs[scenario.multi_city_request.legs.length - 1]?.departure_date;
+  if (!endDate) {
+    return null;
+  }
+
+  return `${firstLeg.departure_date} to ${endDate}`;
+}
+

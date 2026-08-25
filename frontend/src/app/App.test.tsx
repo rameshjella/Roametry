@@ -272,6 +272,110 @@ const scenarioPayload = {
   warnings: [],
 };
 
+const successMultiCityPayload = {
+  slice: "BUILD-11_MULTI_CITY_PLANNING",
+  planning_status: "COMPLETE",
+  request: {
+    travelers: 2,
+    rooms: 1,
+    trip_type: "ONE_WAY",
+    priority: "BALANCED",
+    budget_limit: null,
+    legs: [
+      {
+        sequence: 1,
+        origin: "HYD",
+        destination: "DEL",
+        departure_date: "2026-12-10",
+        origin_airport_code: "HYD",
+        destination_airport_code: "DEL",
+        destination_city: "Delhi",
+      },
+      {
+        sequence: 2,
+        origin: "DEL",
+        destination: "GOI",
+        departure_date: "2026-12-13",
+        origin_airport_code: "DEL",
+        destination_airport_code: "GOI",
+        destination_city: "Goa",
+      },
+    ],
+    stays: [
+      {
+        sequence: 1,
+        destination: "DEL",
+        destination_city: "Delhi",
+        check_in_date: "2026-12-10",
+        check_out_date: "2026-12-13",
+        travelers: 2,
+        rooms: 1,
+      },
+    ],
+  },
+  trip_options: [
+    {
+      multi_city_option_id: "MC-DEMO-1",
+      route: "HYD -> DEL -> GOI",
+      legs: [
+        {
+          sequence: 1,
+          origin_airport_code: "HYD",
+          destination_airport_code: "DEL",
+          departure_date: "2026-12-10",
+          flight: successFlightPayload.results[0],
+        },
+      ],
+      stays: [
+        {
+          sequence: 1,
+          destination_city: "Delhi",
+          check_in_date: "2026-12-10",
+          check_out_date: "2026-12-13",
+          travelers: 2,
+          rooms: 1,
+          hotel: {
+            ...successHotelPayload.results[0],
+            location: { ...successHotelPayload.results[0].location, city: "Delhi" },
+          },
+        },
+      ],
+      pricing_summary: {
+        flight_total: 8450,
+        hotel_total: 19200,
+        estimated_trip_total: 27650,
+        currency: "INR",
+        notes: [],
+      },
+      fit_summary: { label: "BALANCED", reasons: ["Balanced transportation and accommodation trade-off"] },
+      explanation: ["Balanced transportation and accommodation trade-off"],
+      source: { flight_source: "DEMO", hotel_source: "DEMO", trip_source_mode: "DEMO" },
+    },
+  ],
+  metadata: {
+    option_count: 1,
+    option_limit: 8,
+    max_flights_per_leg: 2,
+    max_hotels_per_stay: 2,
+    ordering_strategy: ["priority_balanced"],
+    combination_strategy: "bounded",
+    generated_at: "2026-08-25T14:00:00",
+  },
+  source: { source_mode: "DEMO", flight_source_modes: ["DEMO"], hotel_source_modes: ["DEMO"] },
+  domain_outcomes: [
+    {
+      scope: "LEG",
+      sequence: 1,
+      domain: "flight",
+      status: "SUCCESS",
+      result_count: 1,
+      message: "Flight options available for this leg.",
+    },
+  ],
+  can_generate_complete_journeys: true,
+  warnings: [],
+};
+
 describe("App hotel discovery", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -569,6 +673,157 @@ describe("App hotel discovery", () => {
     expect(await screen.findByText(/indigo 6e 214/i)).toBeVisible();
     expect(screen.getByText(/demo flight data/i)).toBeVisible();
   });
+
+  it("shows unified workspace with both single-trip and multi-city decisions", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(successTripPayload), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(successMultiCityPayload), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+      );
+
+    render(<App />);
+
+    await fillAndSubmitTripForm();
+    await userEvent.click((await screen.findAllByRole("button", { name: /^save scenario$/i }))[0]);
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^save scenario$/i }));
+
+    await fillAndSubmitMultiCityForm();
+    await userEvent.click((await screen.findAllByRole("button", { name: /^save scenario$/i }))[0]);
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^save scenario$/i }));
+
+    expect(await screen.findByRole("heading", { name: /goi - balanced/i })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: /hyd to goi - multi-city/i })).toBeVisible();
+
+    await userEvent.selectOptions(screen.getByLabelText(/planning type/i), "MULTI_CITY");
+    expect(screen.getByText(/matching: 1/i)).toBeVisible();
+  });
+
+  it("routes restore through the correct planner API by journey type", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(successTripPayload), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(successMultiCityPayload), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(successTripPayload), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(successMultiCityPayload), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+      );
+
+    render(<App />);
+
+    await fillAndSubmitTripForm();
+    await userEvent.click((await screen.findAllByRole("button", { name: /^save scenario$/i }))[0]);
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^save scenario$/i }));
+
+    await fillAndSubmitMultiCityForm();
+    await userEvent.click((await screen.findAllByRole("button", { name: /^save scenario$/i }))[0]);
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^save scenario$/i }));
+
+    const singleCard = screen.getByRole("heading", { name: /goi - balanced/i }).closest("article");
+    const multiCard = screen.getByRole("heading", { name: /hyd to goi - multi-city/i }).closest("article");
+    if (!singleCard || !multiCard) {
+      throw new Error("Expected saved scenario cards");
+    }
+
+    await userEvent.click(within(singleCard).getByRole("button", { name: /^restore$/i }));
+    await userEvent.click(within(multiCard).getByRole("button", { name: /^restore$/i }));
+
+    const requestUrls = fetchSpy.mock.calls.map((call) => String(call[0]));
+    expect(requestUrls.some((url) => url.includes("/api/v1/trips/plan"))).toBe(true);
+    expect(requestUrls.some((url) => url.includes("/api/v1/trips/multi-city/plan"))).toBe(true);
+  });
+
+  it("reconciles unavailable single-trip selected options during restore", async () => {
+    window.localStorage.setItem(
+      "roametry.saved_scenarios.v1",
+      JSON.stringify([
+        {
+          id: "legacy-single-1",
+          schema_version: 2,
+          name: "Goi - Legacy",
+          journey_kind: "SINGLE_TRIP",
+          base_request: {
+            origin: "HYD",
+            destination: "GOI",
+            departure_date: "2026-12-10",
+            return_date: "2026-12-13",
+            travelers: 2,
+            rooms: 1,
+            trip_type: "ROUND_TRIP",
+          },
+          scenario: {
+            travelers: null,
+            rooms: null,
+            budget_limit: null,
+            priority: "BALANCED",
+          },
+          selected_option_ids: ["MISSING-OPTION"],
+          snapshot: {
+            best_trip_option_id: "MISSING-OPTION",
+            estimated_trip_total: 27650,
+            flight_total: 8450,
+            hotel_total: 19200,
+            fit_label: "VALUE",
+            currency: "INR",
+            route_summary: "HYD -> GOI",
+            leg_count: 1,
+            stay_count: 1,
+          },
+          created_at: "2026-08-25T10:00:00Z",
+          updated_at: "2026-08-25T10:00:00Z",
+        },
+      ])
+    );
+
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify(successTripPayload), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+
+    render(<App />);
+
+    const card = await screen.findByRole("heading", { name: /goi - legacy/i });
+    const article = card.closest("article");
+    if (!article) {
+      throw new Error("Expected saved scenario card");
+    }
+
+    await userEvent.click(within(article).getByRole("button", { name: /^restore$/i }));
+
+    expect(await screen.findByText(/restored single trip decision and recalculated options/i)).toBeVisible();
+    expect(await screen.findByText(/no longer available after recalculation/i)).toBeVisible();
+
+    const requestUrls = fetchSpy.mock.calls.map((call) => String(call[0]));
+    expect(requestUrls.filter((url) => url.includes("/api/v1/trips/plan"))).toHaveLength(1);
+    expect(requestUrls.some((url) => url.includes("/api/v1/trips/scenario"))).toBe(false);
+  });
 });
 
 async function fillAndSubmitHotelForm(
@@ -668,5 +923,36 @@ async function fillAndSubmitTripForm(
   await user.type(rooms, values.rooms);
 
   await user.click(screen.getByRole("button", { name: /plan my trip/i }));
+}
+
+async function fillAndSubmitMultiCityForm() {
+  const user = userEvent.setup();
+
+  const heading = screen.getByRole("heading", { name: /multi-city journey planner/i });
+  const section = heading.closest("section");
+  if (!section) {
+    throw new Error("Multi-city section not found");
+  }
+  const scoped = within(section);
+
+  const departureDates = scoped.getAllByLabelText(/^leg departure date$/i);
+  await user.clear(departureDates[0]);
+  await user.type(departureDates[0], "2026-12-10");
+  await user.clear(departureDates[1]);
+  await user.type(departureDates[1], "2026-12-13");
+
+  const checkIns = scoped.getAllByLabelText(/^check-in$/i);
+  await user.clear(checkIns[0]);
+  await user.type(checkIns[0], "2026-12-10");
+  await user.clear(checkIns[1]);
+  await user.type(checkIns[1], "2026-12-13");
+
+  const checkOuts = scoped.getAllByLabelText(/^check-out$/i);
+  await user.clear(checkOuts[0]);
+  await user.type(checkOuts[0], "2026-12-13");
+  await user.clear(checkOuts[1]);
+  await user.type(checkOuts[1], "2026-12-16");
+
+  await user.click(scoped.getByRole("button", { name: /^plan journey$/i }));
 }
 

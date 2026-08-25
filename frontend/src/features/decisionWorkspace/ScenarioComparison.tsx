@@ -12,6 +12,7 @@ import {
   type DecisionWorkspaceBaselineSessionRepository,
 } from "./sessionBaselineRepository";
 import {
+  scenarioDateRangeLabel,
   scenarioRooms,
   scenarioRouteSummary,
   scenarioTravelers,
@@ -197,6 +198,7 @@ export function ScenarioComparison({
               <p>
                 {scenarioTravelers(scenario)} travelers • {scenarioRooms(scenario)} rooms
               </p>
+              {scenarioDateRangeLabel(scenario) ? <p>{scenarioDateRangeLabel(scenario)}</p> : null}
               <p>Type: {scenario.journey_kind === "MULTI_CITY" ? "Multi-City" : "Single Trip"}</p>
               {scenario.snapshot.leg_count !== null || scenario.snapshot.stay_count !== null ? (
                 <p>

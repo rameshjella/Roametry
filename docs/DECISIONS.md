@@ -162,3 +162,11 @@ Scoring scale: 1 (weak) to 5 (strong).
 - Comparison across mismatched planning types is explicitly prevented in selection flow.
 - No new database, no cloud persistence, no external AI/LLM dependency, no runtime framework expansion.
 
+## BUILD-13 Unified Decision Workspace Decisions
+- Decision management remains centralized in one Decision Workspace surface for both `SINGLE_TRIP` and `MULTI_CITY`.
+- Journey type is explicit in saved cards, grouping, filtering, and comparison guardrails.
+- Mixed-type selection is allowed for workspace management but direct comparison is explicitly blocked with a deterministic explanation.
+- Sorting across mixed records keeps deterministic tie-breakers (`name`, then `id`) when primary fields tie.
+- Single-trip restore now reconciles unavailable saved option ids against recalculated results, matching existing multi-city safety behavior.
+- Architecture remains unchanged: no backend persistence, no state-management framework addition, no schema-version bump.
+

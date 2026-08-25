@@ -1,4 +1,4 @@
-import { FormEvent, type Dispatch, type SetStateAction, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import { ApiClientError, ValidationApiError } from "../../services/apiClient";
 import { planMultiCityJourney } from "../../services/tripPlanningApi";
@@ -8,13 +8,9 @@ import type {
   MultiCityPriority,
   MultiCityTripRequest,
 } from "../../types/trips";
-import { DecisionWorkspace } from "../decisionWorkspace/DecisionWorkspace";
 import { SaveScenarioDialog } from "../decisionWorkspace/SaveScenarioDialog";
 import { LocalDecisionWorkspaceRepository } from "../decisionWorkspace/localDecisionWorkspaceRepository";
-import {
-  DecisionWorkspaceRepositoryError,
-  type DecisionWorkspaceRepository,
-} from "../decisionWorkspace/scenarioRepository";
+import { type DecisionWorkspaceRepository } from "../decisionWorkspace/scenarioRepository";
 import { normalizeScenarioName } from "../decisionWorkspace/scenarioValidation";
 import {
   isMultiCityScenario,
@@ -45,6 +41,18 @@ type StayInput = {
 
 type SaveDialogMode = "NEW" | "UPDATE";
 
+type MultiCityPlanningFormProps = {
+  restoreScenarioRequestId?: string | null;
+  onRestoreScenarioRequestHandled?: () => void;
+  workspaceSyncToken?: number;
+  onWorkspaceChanged?: () => void;
+  onDecisionStateChange?: (state: {
+    journeyKind: "MULTI_CITY";
+    activeScenarioId: string | null;
+    modified: boolean;
+  }) => void;
+};
+
 const initialLegs: LegInput[] = [
   { origin: "HYD", destination: "DEL", departureDate: "" },
   { origin: "DEL", destination: "GOI", departureDate: "" },
@@ -57,7 +65,13 @@ const initialStays: StayInput[] = [
 
 const MAX_COMPARE_SELECTION = 3;
 
-export function MultiCityPlanningForm() {
+export function MultiCityPlanningForm({
+  restoreScenarioRequestId = null,
+  onRestoreScenarioRequestHandled,
+  workspaceSyncToken,
+  onWorkspaceChanged,
+  onDecisionStateChange,
+}: MultiCityPlanningFormProps = {}) {
   const [legs, setLegs] = useState<LegInput[]>(initialLegs);
   const [stays, setStays] = useState<StayInput[]>(initialStays);
   const [travelers, setTravelers] = useState("2");
@@ -73,7 +87,6 @@ export function MultiCityPlanningForm() {
   const [selectionMessage, setSelectionMessage] = useState("");
   const [lastPlanRequest, setLastPlanRequest] = useState<MultiCityTripRequest | null>(null);
 
-  const [savedScenarios, setSavedScenarios] = useState<SavedScenarioDefinition[]>([]);
   const [workspaceMessage, setWorkspaceMessage] = useState("");
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const [saveDialogMode, setSaveDialogMode] = useState<SaveDialogMode>("NEW");
@@ -92,8 +105,28 @@ export function MultiCityPlanningForm() {
   );
 
   useEffect(() => {
-    loadSavedScenarios(repository, setSavedScenarios, setWorkspaceMessage);
-  }, [repository]);
+    if (!restoreScenarioRequestId) {
+      return;
+    }
+
+    void onRestoreScenario(restoreScenarioRequestId).finally(() => {
+      onRestoreScenarioRequestHandled?.();
+    });
+  }, [restoreScenarioRequestId]);
+
+  useEffect(() => {
+    if (!workspaceSyncToken || !activeSavedScenarioId) {
+      return;
+    }
+    const record = repository.get(activeSavedScenarioId);
+    if (!record || !isMultiCityScenario(record)) {
+      setActiveSavedScenarioId(null);
+      setActiveSavedScenarioName("");
+      setRestoredFingerprint("");
+      return;
+    }
+    setActiveSavedScenarioName(record.name);
+  }, [workspaceSyncToken, activeSavedScenarioId, repository]);
 
   const messageMap = useMemo(() => {
     return validationMessages.reduce<Record<string, string>>((acc, message) => {
@@ -135,6 +168,19 @@ export function MultiCityPlanningForm() {
       selectedOptionIds: [...selectedOptionIds].sort(),
     });
   }, [currentRequest, selectedOptionIds]);
+
+  useEffect(() => {
+    const modified =
+      Boolean(activeSavedScenarioId) &&
+      Boolean(restoredFingerprint) &&
+      currentFingerprint !== restoredFingerprint;
+
+    onDecisionStateChange?.({
+      journeyKind: "MULTI_CITY",
+      activeScenarioId: activeSavedScenarioId,
+      modified,
+    });
+  }, [activeSavedScenarioId, currentFingerprint, onDecisionStateChange, restoredFingerprint]);
 
   const modifiedFromSaved =
     Boolean(activeSavedScenarioId) &&
@@ -257,7 +303,7 @@ export function MultiCityPlanningForm() {
         stored = repository.save(input);
       }
 
-      loadSavedScenarios(repository, setSavedScenarios, setWorkspaceMessage);
+      onWorkspaceChanged?.();
       setActiveSavedScenarioId(stored.id);
       setActiveSavedScenarioName(stored.name);
       setRestoredFingerprint(currentFingerprint);
@@ -343,34 +389,6 @@ export function MultiCityPlanningForm() {
       );
       setStatus("API_ERROR");
       setApiMessage("Unable to recalculate multi-city decision right now.");
-    }
-  };
-
-  const onRenameScenario = (id: string, name: string) => {
-    try {
-      const updated = repository.rename(id, name);
-      loadSavedScenarios(repository, setSavedScenarios, setWorkspaceMessage);
-      if (activeSavedScenarioId === id) {
-        setActiveSavedScenarioName(updated.name);
-      }
-      setWorkspaceMessage("Scenario renamed.");
-    } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : "Unable to rename scenario.");
-    }
-  };
-
-  const onDeleteScenario = (id: string) => {
-    try {
-      repository.delete(id);
-      loadSavedScenarios(repository, setSavedScenarios, setWorkspaceMessage);
-      if (activeSavedScenarioId === id) {
-        setActiveSavedScenarioId(null);
-        setActiveSavedScenarioName("");
-        setRestoredFingerprint("");
-      }
-      setWorkspaceMessage("Scenario deleted.");
-    } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : "Unable to delete scenario.");
     }
   };
 
@@ -698,21 +716,6 @@ export function MultiCityPlanningForm() {
         </p>
       ) : null}
 
-      <DecisionWorkspace
-        scenarios={savedScenarios}
-        allowedJourneyKinds={["MULTI_CITY"]}
-        activeScenarioId={activeSavedScenarioId}
-        modified={modifiedFromSaved}
-        onPlanFirst={() => {
-          setWorkspaceMessage("Use the Multi-City Journey Planner above to save your first decision.");
-        }}
-        onRestore={(id) => {
-          void onRestoreScenario(id);
-        }}
-        onRename={onRenameScenario}
-        onDelete={onDeleteScenario}
-      />
-
       {workspaceMessage ? (
         <p className="status-note" role="status">
           {workspaceMessage}
@@ -862,19 +865,3 @@ function buildMultiCitySnapshot(
   };
 }
 
-function loadSavedScenarios(
-  repository: DecisionWorkspaceRepository,
-  setScenarios: Dispatch<SetStateAction<SavedScenarioDefinition[]>>,
-  setMessage: Dispatch<SetStateAction<string>>
-): void {
-  try {
-    setScenarios(repository.list());
-  } catch (error) {
-    setScenarios([]);
-    setMessage(
-      error instanceof DecisionWorkspaceRepositoryError
-        ? error.message
-        : "Decision Workspace is temporarily unavailable."
-    );
-  }
-}

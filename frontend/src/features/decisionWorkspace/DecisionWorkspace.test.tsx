@@ -51,11 +51,72 @@ function buildScenario(
   };
 }
 
+function buildMultiCityScenario(
+  id: string,
+  name: string,
+  total: number,
+  createdAt: string,
+  updatedAt: string
+): SavedScenarioDefinition {
+  return {
+    id,
+    schema_version: 2,
+    name,
+    journey_kind: "MULTI_CITY",
+    multi_city_request: {
+      travelers: 2,
+      rooms: 1,
+      trip_type: "ONE_WAY",
+      priority: "BALANCED",
+      budget_limit: null,
+      legs: [
+        { sequence: 1, origin: "HYD", destination: "DEL", departure_date: "2026-12-10" },
+        { sequence: 2, origin: "DEL", destination: "GOI", departure_date: "2026-12-13" },
+      ],
+      stays: [
+        {
+          sequence: 1,
+          destination: "DEL",
+          check_in_date: "2026-12-10",
+          check_out_date: "2026-12-13",
+          travelers: null,
+          rooms: null,
+        },
+      ],
+    },
+    scenario: {
+      travelers: null,
+      rooms: null,
+      budget_limit: null,
+      priority: "BALANCED",
+    },
+    selected_option_ids: [],
+    snapshot: {
+      best_trip_option_id: `${id}-BEST`,
+      estimated_trip_total: total,
+      flight_total: 19000,
+      hotel_total: total - 19000,
+      fit_label: "BALANCED",
+      currency: "INR",
+      route_summary: "HYD -> DEL -> GOI",
+      leg_count: 2,
+      stay_count: 1,
+    },
+    created_at: createdAt,
+    updated_at: updatedAt,
+  };
+}
+
 const scenarios = [
   buildScenario("1", "Goa - Value", "GOI", "LOWEST_COST", 48000, "2026-08-20T10:00:00Z", "2026-08-25T10:00:00Z"),
   buildScenario("2", "Goa - Balanced", "GOI", "BALANCED", 62000, "2026-08-19T10:00:00Z", "2026-08-24T10:00:00Z"),
   buildScenario("3", "Jaipur - Comfort", "JAI", "COMFORT", 79000, "2026-08-18T10:00:00Z", "2026-08-23T10:00:00Z"),
   buildScenario("4", "Jaipur - Family", "JAI", "BALANCED", 68000, "2026-08-17T10:00:00Z", "2026-08-22T10:00:00Z"),
+];
+
+const mixedScenarios = [
+  buildScenario("1", "Goa - Value", "GOI", "LOWEST_COST", 48000, "2026-08-20T10:00:00Z", "2026-08-25T10:00:00Z"),
+  buildMultiCityScenario("mc-1", "Hyderabad to Goa", 75000, "2026-08-18T10:00:00Z", "2026-08-24T10:00:00Z"),
 ];
 
 describe("DecisionWorkspace", () => {
@@ -143,6 +204,67 @@ describe("DecisionWorkspace", () => {
 
     expect(screen.getByRole("heading", { name: "GOI" })).toBeVisible();
     expect(screen.getByRole("heading", { name: "JAI" })).toBeVisible();
+  });
+
+  it("groups scenarios by journey type", async () => {
+    render(
+      <DecisionWorkspace
+        scenarios={mixedScenarios}
+        activeScenarioId={null}
+        modified={false}
+        onPlanFirst={vi.fn()}
+        onRestore={vi.fn()}
+        onRename={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    await userEvent.selectOptions(screen.getByLabelText(/group by/i), "JOURNEY_TYPE");
+
+    expect(screen.getByRole("heading", { name: "Single Trip" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Multi-City" })).toBeVisible();
+  });
+
+  it("blocks mixed-type comparison selection safely", async () => {
+    render(
+      <DecisionWorkspace
+        scenarios={mixedScenarios}
+        activeScenarioId={null}
+        modified={false}
+        onPlanFirst={vi.fn()}
+        onRestore={vi.fn()}
+        onRename={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    const user = userEvent.setup();
+    const compareButtons = screen.getAllByRole("button", { name: /^compare$/i });
+    await user.click(compareButtons[0]);
+    await user.click(compareButtons[1]);
+
+    expect(screen.getByText(/cannot be directly compared/i)).toBeVisible();
+    expect(screen.getByText(/selected: 2 \/ 3/i)).toBeVisible();
+    expect(screen.queryByLabelText(/baseline decision/i)).not.toBeInTheDocument();
+  });
+
+  it("renders explicit journey-type indicators and journey metadata", () => {
+    render(
+      <DecisionWorkspace
+        scenarios={mixedScenarios}
+        activeScenarioId={null}
+        modified={false}
+        onPlanFirst={vi.fn()}
+        onRestore={vi.fn()}
+        onRename={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    expect(screen.getByLabelText(/journey type: single-trip/i)).toBeVisible();
+    expect(screen.getByLabelText(/journey type: multi-city/i)).toBeVisible();
+    expect(screen.getByText(/flight \+ hotel/i)).toBeVisible();
+    expect(screen.getByText(/2 legs \| 1 stays/i)).toBeVisible();
   });
 
   it("applies multiple filters and shows no-match state", async () => {

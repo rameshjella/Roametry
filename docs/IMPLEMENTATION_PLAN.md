@@ -13,6 +13,7 @@
 10. BUILD-10 Decision Accelerator (quick presets, session baseline memory, compact decision summary, clearer what-changed).
 11. BUILD-11 Multi-City Journey Planner (coherent leg+stay planning with bounded deterministic composition).
 12. BUILD-12 Multi-City Decision Continuity (schema evolution, multi-city save/restore/recalculate, compatible comparison continuity).
+13. BUILD-13 Unified Decision Workspace (single-trip and multi-city decisions managed from one central workspace context).
 
 ## BUILD-06 Scope Lock
 - Add canonical trip request/response contracts.
@@ -64,6 +65,13 @@
 - Add multi-city save/update/discard/restore continuity using existing `SaveScenarioDialog` and repository abstraction.
 - Restore multi-city decisions through deterministic recalculation via existing BUILD-11 endpoint.
 - Keep comparison deterministic and prevent incompatible cross-type compare selection.
+
+## BUILD-13 Scope Lock
+- Keep one unified Decision Workspace for both `SINGLE_TRIP` and `MULTI_CITY` records.
+- Preserve schema version 2 and existing local-first repository abstractions.
+- Keep deterministic search/filter/group/sort across mixed journey types with explicit journey-type controls.
+- Preserve same-type compare, explicitly block mixed-type compare with actionable guidance, and keep max compare selection at 3.
+- Keep restore type-aware: single-trip via `/api/v1/trips/plan`, multi-city via `/api/v1/trips/multi-city/plan`, with safe selected-option reconciliation.
 
 ## Dependencies Between Builds
 - BUILD-06 depends on BUILD-04 and BUILD-05 domain services and provider boundaries.

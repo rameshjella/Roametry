@@ -120,6 +120,16 @@ React Trip Planning + Multi-City Planner
 -> restore through existing deterministic APIs (`/api/v1/trips/plan`, `/api/v1/trips/multi-city/plan`)
 -> recalculated results and safe selected-option reconciliation
 
+## BUILD-13 Unified Decision Workspace Realization
+BUILD-13 unifies decision continuity across both planning modes in one workspace layer:
+
+App-level Decision Workspace hub
+-> shared `DecisionWorkspace` UI across both planners
+-> shared `DecisionWorkspaceRepository` + `LocalDecisionWorkspaceRepository`
+-> journey-type aware search/filter/group/sort for mixed records
+-> explicit mixed-type comparison block with same-type compare continuity
+-> planner-specific restore routing with deterministic recalculation
+
 ## Chosen Style
 Roametry remains a modular monolith with strict boundaries:
 
@@ -189,6 +199,12 @@ Frontend UI (React)
 - Multi-city decisions reuse the existing Decision Workspace repository abstraction and restore through deterministic recalculation rather than persisting provider result payloads.
 - Legacy single-trip records are interpreted safely and normalized at read-time without destructive rewrites.
 - Comparison selection stays capped at 3 and prevents incompatible cross-type comparison.
+
+## BUILD-13 Data and Determinism Notes
+- Unified workspace operations stay local-only and deterministic across `SINGLE_TRIP` and `MULTI_CITY` records.
+- Mixed-type comparison is blocked with explicit guidance; no conversion/fabricated cross-type metrics are introduced.
+- Single-trip and multi-city restore both reconcile stale selected option ids safely after canonical recalculation.
+- Schema version remains `2`; migration/sanitization behavior is preserved.
 
 ## Data Strategy
 - Free-provider-first by default.

@@ -329,7 +329,7 @@ describe("MultiCityPlanningForm", () => {
         })
       );
 
-    render(<MultiCityPlanningForm />);
+    const view = render(<MultiCityPlanningForm />);
     await fillRequiredDates();
     await userEvent.click(screen.getByRole("button", { name: /^plan journey$/i }));
 
@@ -338,14 +338,23 @@ describe("MultiCityPlanningForm", () => {
     const dialog = screen.getByRole("dialog");
     await userEvent.click(within(dialog).getByRole("button", { name: /^save scenario$/i }));
 
-    expect(await screen.findByRole("heading", { name: /hyd to goi - multi-city/i })).toBeVisible();
+    const raw = window.localStorage.getItem("roametry.saved_scenarios.v1");
+    const saved = raw ? (JSON.parse(raw) as Array<{ id: string }>) : [];
+    const savedId = saved[0]?.id;
+    expect(savedId).toBeTruthy();
 
-    await userEvent.click(screen.getByRole("button", { name: /^restore$/i }));
+    view.rerender(<MultiCityPlanningForm restoreScenarioRequestId={savedId} />);
     expect(await screen.findByText(/restored and recalculated/i)).toBeVisible();
   });
 
   it("marks restored multi-city decision as modified and supports discard", async () => {
     vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(successPayload), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+      )
       .mockResolvedValueOnce(
         new Response(JSON.stringify(successPayload), {
           status: 200,

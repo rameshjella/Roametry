@@ -13,7 +13,7 @@ import {
 
 const MAX_SAVED_COMPARE = 3;
 
-type GroupMode = "NONE" | "DESTINATION" | "PRIORITY";
+type GroupMode = "NONE" | "DESTINATION" | "PRIORITY" | "JOURNEY_TYPE";
 type SortMode =
   | "UPDATED_DESC"
   | "CREATED_DESC"
@@ -78,13 +78,23 @@ export function DecisionWorkspace({
     [scenarios, selectedIds]
   );
 
+  const selectedJourneyKinds = useMemo(
+    () => [...new Set(selectedScenarios.map((item) => item.journey_kind))],
+    [selectedScenarios]
+  );
+
+  const hasMixedSelection = selectedJourneyKinds.length > 1;
+
   const compatibleSelectedScenarios = useMemo(() => {
+    if (hasMixedSelection) {
+      return [];
+    }
     if (selectedScenarios.length < 2) {
       return selectedScenarios;
     }
     const firstKind = selectedScenarios[0].journey_kind;
     return selectedScenarios.filter((item) => item.journey_kind === firstKind);
-  }, [selectedScenarios]);
+  }, [hasMixedSelection, selectedScenarios]);
 
   const destinations = useMemo(
     () => [
@@ -198,6 +208,16 @@ export function DecisionWorkspace({
         }
       }
 
+      const byName = a.item.name.localeCompare(b.item.name);
+      if (byName !== 0) {
+        return byName;
+      }
+
+      const byId = a.item.id.localeCompare(b.item.id);
+      if (byId !== 0) {
+        return byId;
+      }
+
       return a.index - b.index;
     });
 
@@ -214,7 +234,11 @@ export function DecisionWorkspace({
       const key =
         groupMode === "DESTINATION"
           ? scenarioDestinationLabel(item)
-          : formatPriority(item.scenario.priority);
+          : groupMode === "PRIORITY"
+            ? formatPriority(item.scenario.priority)
+            : item.journey_kind === "MULTI_CITY"
+              ? "Multi-City"
+              : "Single Trip";
       if (!groups.has(key)) {
         groups.set(key, []);
       }
@@ -249,13 +273,6 @@ export function DecisionWorkspace({
         return current;
       }
 
-      const selected = scenarios.find((item) => item.id === id);
-      const firstSelected = scenarios.find((item) => item.id === current[0]);
-      if (selected && firstSelected && selected.journey_kind !== firstSelected.journey_kind) {
-        setMessage("Compare scenarios with the same planning type.");
-        return current;
-      }
-
       return [...current, id];
     });
   };
@@ -276,9 +293,9 @@ export function DecisionWorkspace({
 
   return (
     <section className="surface-card" aria-labelledby="decision-workspace-title">
-      <h2 id="decision-workspace-title">Your Travel Decisions</h2>
+      <h2 id="decision-workspace-title">Decision Workspace</h2>
       <p className="section-intro">
-        Keep, compare and refine the trips you&apos;re considering.
+        Keep, compare, and refine saved single-trip and multi-city decisions in one place.
       </p>
 
       {activeScenarioId ? (
@@ -332,6 +349,7 @@ export function DecisionWorkspace({
                 <option value="NONE">None</option>
                 <option value="DESTINATION">Destination</option>
                 <option value="PRIORITY">Priority</option>
+                <option value="JOURNEY_TYPE">Journey type</option>
               </select>
             </div>
 
@@ -496,10 +514,23 @@ export function DecisionWorkspace({
             <p className="status-note">Select one more scenario to compare differences.</p>
           ) : null}
 
-          <ScenarioComparison
-            scenarios={compatibleSelectedScenarios}
-            baselineSession={baselineSessionRepository}
-          />
+          {hasMixedSelection ? (
+            <section className="result-card" role="status">
+              <h3>Comparison is unavailable for mixed journey types</h3>
+              <p>
+                Single-trip and multi-city decisions use different planning structures and
+                cannot be directly compared.
+              </p>
+              <p>Remove one selection so only one journey type remains in compare.</p>
+            </section>
+          ) : null}
+
+          {!hasMixedSelection ? (
+            <ScenarioComparison
+              scenarios={compatibleSelectedScenarios}
+              baselineSession={baselineSessionRepository}
+            />
+          ) : null}
         </>
       ) : null}
     </section>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import {
+  scenarioDateRangeLabel,
   scenarioRouteSummary,
   scenarioRooms,
   scenarioTravelers,
@@ -37,6 +38,14 @@ export function SavedScenarioCard({
       ? `INR ${Math.round(scenario.snapshot.estimated_trip_total).toLocaleString()}`
       : "Not available";
 
+  const journeyTypeLabel =
+    scenario.journey_kind === "MULTI_CITY" ? "Multi-city" : "Single-trip";
+  const nights = singleTripNights(scenario);
+  const journeySummary =
+    scenario.journey_kind === "MULTI_CITY"
+      ? `${scenario.snapshot.leg_count ?? 0} legs | ${scenario.snapshot.stay_count ?? 0} stays`
+      : `Flight + Hotel | ${nights} night${nights === 1 ? "" : "s"}`;
+
   return (
     <article className="result-card trip-option-card" data-scenario-id={scenario.id}>
       <div className="trip-option-header">
@@ -44,19 +53,18 @@ export function SavedScenarioCard({
         <p className="status-note">Updated {formatDate(scenario.updated_at)}</p>
       </div>
 
-      <p className="source-badge">{scenario.journey_kind === "MULTI_CITY" ? "Multi-City" : "Single Trip"}</p>
+      <p className="source-badge" aria-label={`Journey type: ${journeyTypeLabel}`}>
+        {journeyTypeLabel}
+      </p>
 
       <p>
         {scenarioRouteSummary(scenario)}
       </p>
+      {scenarioDateRangeLabel(scenario) ? <p>{scenarioDateRangeLabel(scenario)}</p> : null}
       <p>
         {scenarioTravelers(scenario)} travelers • {scenarioRooms(scenario)} rooms
       </p>
-      {scenario.snapshot.leg_count !== null || scenario.snapshot.stay_count !== null ? (
-        <p>
-          {scenario.snapshot.leg_count ?? 0} leg(s) • {scenario.snapshot.stay_count ?? 0} stay(s)
-        </p>
-      ) : null}
+      <p>{journeySummary}</p>
       <p>
         Estimated total: {totalText}
       </p>
@@ -163,6 +171,20 @@ export function SavedScenarioCard({
       ) : null}
     </article>
   );
+}
+
+function singleTripNights(scenario: SavedScenarioDefinition): number {
+  if (scenario.journey_kind !== "SINGLE_TRIP") {
+    return 0;
+  }
+
+  const start = Date.parse(scenario.base_request.departure_date);
+  const end = Date.parse(scenario.base_request.return_date);
+  if (Number.isNaN(start) || Number.isNaN(end) || end <= start) {
+    return 0;
+  }
+
+  return Math.max(0, Math.round((end - start) / (1000 * 60 * 60 * 24)));
 }
 
 function formatDate(value: string): string {
