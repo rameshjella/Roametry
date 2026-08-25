@@ -11,6 +11,7 @@
 8. BUILD-08 Local-first decision workspace (save/restore/compare saved scenarios).
 9. BUILD-09 Decision intelligence workspace (organize/filter/refine saved decisions).
 10. BUILD-10 Decision Accelerator (quick presets, session baseline memory, compact decision summary, clearer what-changed).
+11. BUILD-11 Multi-City Journey Planner (coherent leg+stay planning with bounded deterministic composition).
 
 ## BUILD-06 Scope Lock
 - Add canonical trip request/response contracts.
@@ -47,6 +48,14 @@
 - Add compact decision summary strip and clearer decision signals derived from canonical fields.
 - Improve what-changed wording with safe percentage handling and missing-data safeguards.
 - Keep comparison cap at 3 and preserve BUILD-03..09 API/service boundaries.
+
+## BUILD-11 Scope Lock
+- Add canonical multi-city contracts for ordered travel legs and stays.
+- Add `MultiCityPlanningService` as orchestration boundary reusing `FlightSearchService` and `HotelSearchService`.
+- Add `POST /api/v1/trips/multi-city/plan` as the dedicated API surface.
+- Add deterministic multi-city validation (continuity, chronology, stay compatibility) before unnecessary provider calls.
+- Add bounded composition strategy with conservative candidate limits and deterministic ranking.
+- Add dedicated React multi-city journey builder and result cards without rewriting existing single-trip or workspace flows.
 
 ## Dependencies Between Builds
 - BUILD-06 depends on BUILD-04 and BUILD-05 domain services and provider boundaries.

@@ -13,6 +13,7 @@ DomainStatus = Literal["SUCCESS", "EMPTY", "VALIDATION_ERROR", "PROVIDER_ERROR"]
 TripPlanningStatus = Literal["COMPLETE", "PARTIAL_SUCCESS", "EMPTY"]
 TripFitLabel = Literal["VALUE", "BALANCED", "COMFORT"]
 ScenarioPriority = Literal["LOWEST_COST", "BALANCED", "COMFORT"]
+MultiCityPriority = Literal["LOWEST_COST", "BALANCED", "COMFORT", "BEST_VALUE"]
 
 
 class TripPlanningRequest(BaseModel):
@@ -30,6 +31,76 @@ class TripPlanningRequest(BaseModel):
         if not isinstance(value, str):
             return value
         return " ".join(value.split()).strip()
+
+
+class MultiCityTravelLeg(BaseModel):
+    sequence: int = Field(ge=1)
+    origin: str = Field(min_length=1, max_length=80)
+    destination: str = Field(min_length=1, max_length=120)
+    departure_date: date
+
+    @field_validator("origin", "destination", mode="before")
+    @classmethod
+    def trim_locations(cls, value: str) -> str:
+        if not isinstance(value, str):
+            return value
+        return " ".join(value.split()).strip()
+
+
+class MultiCityTripStay(BaseModel):
+    sequence: int = Field(ge=1)
+    destination: str = Field(min_length=1, max_length=120)
+    check_in_date: date
+    check_out_date: date
+    travelers: int | None = Field(default=None, ge=1, le=9)
+    rooms: int | None = Field(default=None, ge=1, le=4)
+
+    @field_validator("destination", mode="before")
+    @classmethod
+    def trim_destination(cls, value: str) -> str:
+        if not isinstance(value, str):
+            return value
+        return " ".join(value.split()).strip()
+
+
+class MultiCityTripRequest(BaseModel):
+    travelers: int = Field(ge=1, le=9)
+    rooms: int = Field(ge=1, le=4)
+    trip_type: TripType = "ONE_WAY"
+    priority: MultiCityPriority = "BALANCED"
+    budget_limit: float | None = Field(default=None, gt=0)
+    legs: list[MultiCityTravelLeg] = Field(min_length=2, max_length=8)
+    stays: list[MultiCityTripStay] = Field(min_length=1, max_length=8)
+
+
+class NormalizedMultiCityTravelLeg(BaseModel):
+    sequence: int
+    origin: str
+    destination: str
+    departure_date: date
+    origin_airport_code: str
+    destination_airport_code: str
+    destination_city: str
+
+
+class NormalizedMultiCityTripStay(BaseModel):
+    sequence: int
+    destination: str
+    destination_city: str
+    check_in_date: date
+    check_out_date: date
+    travelers: int
+    rooms: int
+
+
+class NormalizedMultiCityTripRequest(BaseModel):
+    travelers: int
+    rooms: int
+    trip_type: TripType
+    priority: MultiCityPriority
+    budget_limit: float | None = None
+    legs: list[NormalizedMultiCityTravelLeg]
+    stays: list[NormalizedMultiCityTripStay]
 
 
 class NormalizedTripPlanningRequest(BaseModel):
@@ -91,7 +162,48 @@ class TripOption(BaseModel):
     source: TripOptionSource
 
 
+class MultiCityJourneyLegOption(BaseModel):
+    sequence: int
+    origin_airport_code: str
+    destination_airport_code: str
+    departure_date: date
+    flight: FlightOption
+
+
+class MultiCityJourneyStayOption(BaseModel):
+    sequence: int
+    destination_city: str
+    check_in_date: date
+    check_out_date: date
+    travelers: int
+    rooms: int
+    hotel: HotelOption
+
+
+class MultiCityTripOption(BaseModel):
+    multi_city_option_id: str
+    route: str
+    legs: list[MultiCityJourneyLegOption] = Field(default_factory=list)
+    stays: list[MultiCityJourneyStayOption] = Field(default_factory=list)
+    pricing_summary: TripPricingSummary
+    fit_summary: TripFitSummary
+    explanation: list[str] = Field(default_factory=list)
+    source: TripOptionSource
+
+
 class DomainOutcome(BaseModel):
+    domain: Literal["flight", "hotel"]
+    status: DomainStatus
+    result_count: int
+    message: str
+    source_mode: SourceMode | None = None
+    provider_id: str | None = None
+    provider_name: str | None = None
+
+
+class MultiCityDomainOutcome(BaseModel):
+    scope: Literal["LEG", "STAY"]
+    sequence: int
     domain: Literal["flight", "hotel"]
     status: DomainStatus
     result_count: int
@@ -127,6 +239,34 @@ class TripPlanningResponse(BaseModel):
     warnings: list[str] = Field(default_factory=list)
 
 
+class MultiCityPlanningMetadata(BaseModel):
+    option_count: int
+    option_limit: int
+    max_flights_per_leg: int
+    max_hotels_per_stay: int
+    ordering_strategy: list[str]
+    combination_strategy: str
+    generated_at: datetime
+
+
+class MultiCityPlanningSourceMetadata(BaseModel):
+    source_mode: TripSourceMode
+    flight_source_modes: list[SourceMode] = Field(default_factory=list)
+    hotel_source_modes: list[SourceMode] = Field(default_factory=list)
+
+
+class MultiCityPlanningResponse(BaseModel):
+    slice: Literal["BUILD-11_MULTI_CITY_PLANNING"] = "BUILD-11_MULTI_CITY_PLANNING"
+    planning_status: TripPlanningStatus
+    request: NormalizedMultiCityTripRequest
+    trip_options: list[MultiCityTripOption] = Field(default_factory=list)
+    metadata: MultiCityPlanningMetadata
+    source: MultiCityPlanningSourceMetadata
+    domain_outcomes: list[MultiCityDomainOutcome]
+    can_generate_complete_journeys: bool
+    warnings: list[str] = Field(default_factory=list)
+
+
 class TripPlanningValidationError(Exception):
     """Carries deterministic validation messages from trip planning service."""
 
@@ -137,6 +277,18 @@ class TripPlanningValidationError(Exception):
 
 class TripPlanningExecutionError(Exception):
     """Signals full orchestration failure where no usable domain result exists."""
+
+
+class MultiCityPlanningValidationError(Exception):
+    """Carries deterministic validation messages from multi-city planning service."""
+
+    def __init__(self, details: list[dict[str, str]]) -> None:
+        super().__init__("Multi-city trip planning validation failed.")
+        self.details = details
+
+
+class MultiCityPlanningExecutionError(Exception):
+    """Signals full orchestration failure where no usable multi-city domain result exists."""
 
 
 class TripScenarioAdjustments(BaseModel):

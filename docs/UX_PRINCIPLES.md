@@ -44,5 +44,12 @@ Deliver a premium travel-planning experience centered on clarity, confidence, an
 - Decision summary should be compact, scannable, and free from dashboard clutter.
 - Comparison cards should stack cleanly on narrow screens with no horizontal overflow.
 
+## BUILD-11 UX Guardrails
+- Journey builder must feel like one coherent flow, not repeated single-destination forms.
+- Add/remove/edit stop interactions must be explicit, keyboard-operable, and reversible.
+- Multi-city states must be clear: loading, success, partial, empty, validation error, API error.
+- Results should surface route sequence and total cost first, with leg/stay details as progressive disclosure.
+- Mobile layout must stack legs/stays and prevent horizontal overflow in core workflows.
+
 ## Guardrail
 Final product UI must not look like an uncustomized framework default.

@@ -6,6 +6,48 @@ from app.main import app
 client = TestClient(app)
 
 
+def multi_city_payload() -> dict:
+    return {
+        "travelers": 2,
+        "rooms": 1,
+        "trip_type": "ONE_WAY",
+        "priority": "BALANCED",
+        "budget_limit": None,
+        "legs": [
+            {
+                "sequence": 1,
+                "origin": "HYD",
+                "destination": "DEL",
+                "departure_date": "2026-12-10",
+            },
+            {
+                "sequence": 2,
+                "origin": "DEL",
+                "destination": "GOI",
+                "departure_date": "2026-12-13",
+            },
+        ],
+        "stays": [
+            {
+                "sequence": 1,
+                "destination": "DEL",
+                "check_in_date": "2026-12-10",
+                "check_out_date": "2026-12-13",
+                "travelers": None,
+                "rooms": None,
+            },
+            {
+                "sequence": 2,
+                "destination": "GOI",
+                "check_in_date": "2026-12-13",
+                "check_out_date": "2026-12-16",
+                "travelers": None,
+                "rooms": None,
+            },
+        ],
+    }
+
+
 def test_trip_planning_valid_request_returns_trip_options() -> None:
     response = client.post(
         "/api/v1/trips/plan",
@@ -170,5 +212,77 @@ def test_trip_scenario_invalid_selected_option_returns_422() -> None:
     assert response.status_code == 422
     payload = response.json()
     assert payload["error"]["type"] == "VALIDATION_ERROR"
+
+
+def test_multi_city_plan_success_returns_composed_options() -> None:
+    response = client.post("/api/v1/trips/multi-city/plan", json=multi_city_payload())
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["slice"] == "BUILD-11_MULTI_CITY_PLANNING"
+    assert payload["trip_options"]
+    first_option = payload["trip_options"][0]
+    assert first_option["route"] == "HYD -> DEL -> GOI"
+
+
+def test_multi_city_plan_rejects_invalid_continuity() -> None:
+    payload = multi_city_payload()
+    payload["legs"][1]["origin"] = "BOM"
+
+    response = client.post("/api/v1/trips/multi-city/plan", json=payload)
+
+    assert response.status_code == 422
+    detail = response.json()["error"]
+    assert detail["type"] == "VALIDATION_ERROR"
+
+
+def test_multi_city_plan_partial_result(monkeypatch) -> None:
+    from app.models.hotels import HotelProviderError
+
+    call_count = {"value": 0}
+
+    original_search = __import__(
+        "app.application.hotel_search_service", fromlist=["HotelSearchService"]
+    ).HotelSearchService.search
+
+    def wrapped_search(self, request):
+        call_count["value"] += 1
+        if call_count["value"] == 2:
+            raise HotelProviderError("down")
+        return original_search(self, request)
+
+    monkeypatch.setattr(
+        "app.application.hotel_search_service.HotelSearchService.search",
+        wrapped_search,
+    )
+
+    response = client.post("/api/v1/trips/multi-city/plan", json=multi_city_payload())
+    assert response.status_code == 207
+    payload = response.json()
+    assert payload["planning_status"] == "PARTIAL_SUCCESS"
+    assert payload["trip_options"] == []
+
+
+def test_multi_city_plan_empty_result() -> None:
+    payload = multi_city_payload()
+    payload["legs"][0]["origin"] = "ZZZ"
+    payload["legs"][1]["origin"] = "DEL"
+
+    response = client.post("/api/v1/trips/multi-city/plan", json=payload)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["planning_status"] == "EMPTY"
+    assert body["trip_options"] == []
+
+
+def test_multi_city_response_contract_fields() -> None:
+    response = client.post("/api/v1/trips/multi-city/plan", json=multi_city_payload())
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert "metadata" in payload
+    assert "domain_outcomes" in payload
+    assert "can_generate_complete_journeys" in payload
 
 

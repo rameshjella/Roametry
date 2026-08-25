@@ -97,6 +97,19 @@ DecisionWorkspace comparison flow
 -> clearer baseline-relative what-changed output
 -> deterministic decision signals on scenario cards
 
+## BUILD-11 Multi-City Journey Realization
+BUILD-11 extends planning from single-destination to coherent multi-city orchestration:
+
+React Multi-City Journey Planner UI
+-> `tripPlanningApi.ts`
+-> `POST /api/v1/trips/multi-city/plan`
+-> `MultiCityPlanningService`
+-> `FlightSearchService` + `HotelSearchService`
+-> provider boundaries
+-> bounded multi-city composition
+-> canonical `MultiCityTripOption` list
+-> journey-oriented result cards
+
 ## Chosen Style
 Roametry remains a modular monolith with strict boundaries:
 
@@ -123,6 +136,7 @@ Frontend UI (React)
 - `POST /api/v1/hotels/search`
 - `POST /api/v1/trips/plan`
 - `POST /api/v1/trips/scenario`
+- `POST /api/v1/trips/multi-city/plan`
 
 ## BUILD-06 Data and Determinism Notes
 - Trip input is normalized once, then mapped to domain requests.
@@ -151,6 +165,14 @@ Frontend UI (React)
 - Tie-breaking is explicit and deterministic; no random/positional winner logic.
 - Best Value is conditionally available only when canonical VALUE fit labels are present.
 - Baseline memory persists for the current session only and handles malformed/missing state safely.
+
+## BUILD-11 Data and Determinism Notes
+- Multi-city validation runs before provider calls (continuity, chronology, and stay compatibility).
+- Orchestration remains at application-service boundary (`MultiCityPlanningService`); providers are not called directly.
+- Composition is intentionally bounded (top 2 flights per leg, top 2 hotels per stay, max 8 journey options).
+- Pricing remains additive and transparent: transportation total + accommodation total.
+- Ranking is deterministic by selected priority and explicit tie-breakers.
+- Partial and empty outcomes are returned explicitly per leg/stay domain scope.
 
 ## Data Strategy
 - Free-provider-first by default.

@@ -57,6 +57,16 @@ Compact engineering memory for future AI coding agents working on Roametry.
 - Best Value can only appear when canonical VALUE fit data supports it.
 - No backend persistence, no API contract break, no LLM/agent/rag/vector dependency.
 
+## BUILD-11 Lock
+- Multi-city endpoint: `POST /api/v1/trips/multi-city/plan`.
+- Multi-city orchestration owner: `MultiCityPlanningService`.
+- `MultiCityPlanningService` must call `FlightSearchService` and `HotelSearchService`, never providers directly.
+- Validation must enforce deterministic continuity/date/stay-compatibility rules before unnecessary provider calls.
+- Composition must remain bounded and deterministic; avoid unbounded cartesian combinations.
+- Multi-city pricing remains additive and transparent.
+- Partial/empty behavior must be explicit; never fabricate complete journey options.
+- No live providers, booking/payment/auth, database, or AI/LLM/runtime dependency expansion.
+
 ## Global Working Rules
 1. Inspect before implementing.
 2. Preserve working functionality.

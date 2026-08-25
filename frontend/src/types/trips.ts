@@ -12,6 +12,11 @@ export type TripPlanningRequest = {
 };
 
 export type ScenarioPriority = "LOWEST_COST" | "BALANCED" | "COMFORT";
+export type MultiCityPriority =
+  | "LOWEST_COST"
+  | "BALANCED"
+  | "COMFORT"
+  | "BEST_VALUE";
 
 export type TripScenarioAdjustments = {
   travelers: number | null;
@@ -103,6 +108,116 @@ export type TripPlanningResponse = {
     result_count: number;
     message: string;
   }>;
+  warnings: string[];
+};
+
+export type MultiCityTravelLeg = {
+  sequence: number;
+  origin: string;
+  destination: string;
+  departure_date: string;
+};
+
+export type MultiCityTripStay = {
+  sequence: number;
+  destination: string;
+  check_in_date: string;
+  check_out_date: string;
+  travelers: number | null;
+  rooms: number | null;
+};
+
+export type MultiCityTripRequest = {
+  travelers: number;
+  rooms: number;
+  trip_type: "ONE_WAY" | "ROUND_TRIP";
+  priority: MultiCityPriority;
+  budget_limit: number | null;
+  legs: MultiCityTravelLeg[];
+  stays: MultiCityTripStay[];
+};
+
+export type MultiCityTripOption = {
+  multi_city_option_id: string;
+  route: string;
+  legs: Array<{
+    sequence: number;
+    origin_airport_code: string;
+    destination_airport_code: string;
+    departure_date: string;
+    flight: FlightOption;
+  }>;
+  stays: Array<{
+    sequence: number;
+    destination_city: string;
+    check_in_date: string;
+    check_out_date: string;
+    travelers: number;
+    rooms: number;
+    hotel: HotelOption;
+  }>;
+  pricing_summary: TripPricingSummary;
+  fit_summary: TripFitSummary;
+  explanation: string[];
+  source: {
+    flight_source: "DEMO" | "LIVE";
+    hotel_source: "DEMO" | "LIVE";
+    trip_source_mode: "DEMO" | "LIVE" | "MIXED" | "UNKNOWN";
+  };
+};
+
+export type MultiCityPlanningResponse = {
+  slice: "BUILD-11_MULTI_CITY_PLANNING";
+  planning_status: "COMPLETE" | "PARTIAL_SUCCESS" | "EMPTY";
+  request: {
+    travelers: number;
+    rooms: number;
+    trip_type: "ONE_WAY" | "ROUND_TRIP";
+    priority: MultiCityPriority;
+    budget_limit: number | null;
+    legs: Array<{
+      sequence: number;
+      origin: string;
+      destination: string;
+      departure_date: string;
+      origin_airport_code: string;
+      destination_airport_code: string;
+      destination_city: string;
+    }>;
+    stays: Array<{
+      sequence: number;
+      destination: string;
+      destination_city: string;
+      check_in_date: string;
+      check_out_date: string;
+      travelers: number;
+      rooms: number;
+    }>;
+  };
+  trip_options: MultiCityTripOption[];
+  metadata: {
+    option_count: number;
+    option_limit: number;
+    max_flights_per_leg: number;
+    max_hotels_per_stay: number;
+    ordering_strategy: string[];
+    combination_strategy: string;
+    generated_at: string;
+  };
+  source: {
+    source_mode: "DEMO" | "LIVE" | "MIXED" | "UNKNOWN";
+    flight_source_modes: Array<"DEMO" | "LIVE">;
+    hotel_source_modes: Array<"DEMO" | "LIVE">;
+  };
+  domain_outcomes: Array<{
+    scope: "LEG" | "STAY";
+    sequence: number;
+    domain: "flight" | "hotel";
+    status: "SUCCESS" | "EMPTY" | "VALIDATION_ERROR" | "PROVIDER_ERROR";
+    result_count: number;
+    message: string;
+  }>;
+  can_generate_complete_journeys: boolean;
   warnings: string[];
 };
 

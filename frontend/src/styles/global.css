@@ -492,6 +492,32 @@ button:focus-visible {
   padding-top: var(--space-3);
 }
 
+.journey-heading {
+  margin: 0;
+}
+
+.journey-legs-list,
+.journey-stays-list {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.journey-leg-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  background: #fcfdff;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.journey-leg-grid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 @media (max-width: 720px) {
   .preview-form {
     grid-template-columns: 1fr;
@@ -552,6 +578,10 @@ button:focus-visible {
   }
 
   .comparison-preset-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .journey-leg-grid {
     grid-template-columns: 1fr;
   }
 }

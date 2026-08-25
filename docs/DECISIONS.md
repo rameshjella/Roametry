@@ -138,3 +138,17 @@ Scoring scale: 1 (weak) to 5 (strong).
 - If stored baseline is missing/invalid/deleted, baseline state is cleared safely with visible status messaging.
 - No API contract changes, no backend persistence, no schema-version bump, and no external AI/LLM dependency.
 
+## BUILD-11 Multi-City Journey Decisions
+- `POST /api/v1/trips/multi-city/plan` is introduced as the dedicated multi-city planning endpoint.
+- Multi-city orchestration is owned by `MultiCityPlanningService`.
+- `MultiCityPlanningService` reuses `FlightSearchService` and `HotelSearchService`; it does not call providers directly.
+- Multi-city validation is deterministic and pre-search where possible (minimum legs, continuity, chronology, stay compatibility).
+- Composition is bounded to avoid combinatorial explosion (top 2 flights per leg, top 2 hotels per stay, max 8 options).
+- Pricing remains explicit and additive:
+  - transportation total = sum(selected leg flight prices)
+  - accommodation total = sum(selected stay hotel totals)
+  - estimated total = transportation + accommodation
+- Ranking is deterministic by priority (`LOWEST_COST`, `BALANCED`, `COMFORT`, `BEST_VALUE`) with explicit tie-breakers.
+- Partial and empty outcomes are explicit; no fabricated complete journeys.
+- BUILD-11 adds no paid service, no live provider, no booking/auth/payment/database, and no AI/LLM dependency.
+

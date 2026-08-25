@@ -3,12 +3,22 @@
 Roametry is an intelligent travel-planning application focused on explainable, personalized, and adaptable trip planning.
 
 ## Current Status
-BUILD-10 is complete.
+BUILD-11 is complete.
 
-Roametry now includes deterministic trip comparison, what-if scenario analysis,
-and a local-first Decision Workspace:
+Roametry now includes deterministic single-destination and multi-city planning,
+what-if scenario analysis, and a local-first Decision Workspace:
 
-React UI -> API client -> FastAPI API -> TripPlanningService + TripScenarioService orchestration boundaries -> FlightSearchService + HotelSearchService -> provider boundaries -> deterministic trip composition -> deep comparison and what-if analysis -> local Decision Workspace save/restore.
+React UI -> API client -> FastAPI API -> MultiCityPlanningService + TripPlanningService + TripScenarioService orchestration boundaries -> FlightSearchService + HotelSearchService -> provider boundaries -> deterministic trip composition -> deep comparison and what-if analysis -> local Decision Workspace save/restore.
+
+## What BUILD-11 Implements
+- Multi-city journey planning endpoint: `POST /api/v1/trips/multi-city/plan`.
+- Canonical multi-city request model with ordered legs/stays and deterministic pre-search validation.
+- Deterministic continuity/date/stay compatibility checks with structured validation errors.
+- Bounded journey composition over top flight/hotel candidates per leg/stay (predictable runtime).
+- Transparent additive pricing across the full journey (transportation + accommodation).
+- Deterministic priority ranking (`LOWEST_COST`, `BALANCED`, `COMFORT`, `BEST_VALUE`) with explicit tie-breakers.
+- Partial/empty result handling with leg/stay domain outcomes and truthful demo provenance.
+- Dedicated React Multi-City Journey Planner with journey editing, loading/empty/error states, and mobile-safe cards.
 
 ## What BUILD-10 Implements
 - Decision Accelerator quick presets in saved-scenario comparison: Lowest Cost, Best Balance, Comfort, and Best Value when canonical VALUE fit data exists.
@@ -181,6 +191,7 @@ npm run dev
 - `POST /api/v1/hotels/search`
 - `POST /api/v1/trips/plan`
 - `POST /api/v1/trips/scenario`
+- `POST /api/v1/trips/multi-city/plan`
 
 ## Run Tests
 ### Backend tests
@@ -202,5 +213,5 @@ npm run test
 - `data/` demo/cache placeholders.
 
 ## Next Major Capability Direction
-Post-BUILD-10, the Decision Workspace refinement stream is intentionally closed.
-The next milestone should introduce a genuinely new capability (for example, deterministic multi-city or multi-leg trip planning) rather than additional workspace polish.
+Post-BUILD-11, Roametry now supports coherent multi-city journey design.
+The next milestone should focus on expanding decision value beyond planning composition (for example, multi-city scenario integration) while preserving deterministic and ₹0 architecture constraints.

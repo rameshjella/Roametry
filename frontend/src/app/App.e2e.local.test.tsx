@@ -10,6 +10,44 @@ const runLocalE2e = process.env.ROAMETRY_RUN_LOCAL_E2E === "true";
 const maybeDescribe = backendUrl && runLocalE2e ? describe : describe.skip;
 
 maybeDescribe("App local e2e discovery", () => {
+  it("submits a real multi-city planning request and renders journey options", async () => {
+    if (!backendUrl) {
+      return;
+    }
+    if (!(await isBackendReachable(backendUrl))) {
+      return;
+    }
+
+    vi.stubEnv("VITE_API_BASE_URL", backendUrl);
+
+    render(<App />);
+
+    const user = userEvent.setup();
+    const heading = screen.getByRole("heading", { name: /multi-city journey planner/i });
+    const section = heading.closest("section");
+    if (!section) {
+      return;
+    }
+    const scoped = within(section);
+
+    const departureDates = scoped.getAllByLabelText(/^leg departure date$/i);
+    await user.type(departureDates[0], "2026-12-10");
+    await user.type(departureDates[1], "2026-12-13");
+
+    const checkIns = scoped.getAllByLabelText(/^check-in$/i);
+    await user.type(checkIns[0], "2026-12-10");
+    await user.type(checkIns[1], "2026-12-13");
+
+    const checkOuts = scoped.getAllByLabelText(/^check-out$/i);
+    await user.type(checkOuts[0], "2026-12-13");
+    await user.type(checkOuts[1], "2026-12-16");
+
+    await user.click(scoped.getByRole("button", { name: /^plan journey$/i }));
+
+    expect(await scoped.findByText(/demo travel data/i)).toBeVisible();
+    expect(scoped.getByText(/hyd -> del -> goi/i)).toBeVisible();
+  });
+
   it("submits a real flight search to FastAPI and renders demo results", async () => {
     if (!backendUrl) {
       return;
