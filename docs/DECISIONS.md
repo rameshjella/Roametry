@@ -257,3 +257,11 @@ Scoring scale: 1 (weak) to 5 (strong).
 - Backend-unreachable semantics remain strict and unchanged: explicit error, non-zero exit, no false PASS.
 - No API contract changes, persistence schema changes, dependency additions, AI runtime additions, or architecture boundary changes are introduced in BUILD-25.
 
+## BUILD-27 World-Class App Shell and Home Experience Decisions
+- BUILD-27 is a first-impression and shell-quality build; domain planning/scoring/recovery logic remains unchanged.
+- Navigation remains single-page and hash-based to preserve existing architecture while improving wayfinding and active-state clarity.
+- Home hierarchy is explicit and action-oriented: value proposition -> primary "Plan a trip" CTA -> journey map -> continuation context.
+- Recent-decision continuation is powered only by existing local Decision Workspace data; no fabricated trust claims or synthetic analytics are introduced.
+- Responsive shell behavior uses dependency-free CSS plus focused interaction-contract tests (`menu` toggle, accessible nav labels, collapse-on-selection).
+- No paid assets, no fake imagery claims, no runtime AI dependency, and no API/schema changes are introduced.
+

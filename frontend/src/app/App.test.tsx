@@ -395,7 +395,7 @@ describe("App hotel discovery", () => {
     expect(screen.getByRole("heading", { name: /flight discovery/i })).toBeVisible();
     expect(screen.getByRole("heading", { name: /planning preview/i })).toBeVisible();
     expect(screen.getByRole("navigation", { name: /roametry planning journey/i })).toBeVisible();
-    expect(screen.getByRole("link", { name: /start with one destination/i })).toBeVisible();
+    expect(screen.getByRole("link", { name: /1\. plan a trip/i })).toBeVisible();
   });
 
   it("submits trip planning request and renders combined pricing", async () => {
@@ -833,6 +833,96 @@ describe("App hotel discovery", () => {
     const requestUrls = fetchSpy.mock.calls.map((call) => String(call[0]));
     expect(requestUrls.filter((url) => url.includes("/api/v1/trips/plan"))).toHaveLength(1);
     expect(requestUrls.some((url) => url.includes("/api/v1/trips/scenario"))).toBe(false);
+  });
+});
+
+describe("App shell home experience", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    window.localStorage.clear();
+  });
+
+  it("renders clear home hierarchy and primary navigation", () => {
+    render(<App />);
+
+    const nav = screen.getByRole("navigation", { name: /roametry primary navigation/i });
+    expect(within(nav).getByRole("link", { name: /^home$/i })).toBeVisible();
+    expect(within(nav).getByRole("link", { name: /^plan a trip$/i })).toBeVisible();
+    expect(within(nav).getByRole("link", { name: /^multi-city$/i })).toBeVisible();
+    expect(within(nav).getByRole("link", { name: /^workspace$/i })).toBeVisible();
+
+    expect(
+      screen.getByRole("heading", { name: /plan your trip with clear trade-offs from the first click/i })
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: /^menu$/i })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getAllByRole("link", { name: /^plan a trip$/i }).length).toBeGreaterThan(0);
+  });
+
+  it("supports accessible mobile-nav toggle and active navigation state", async () => {
+    render(<App />);
+    const user = userEvent.setup();
+
+    const nav = screen.getByRole("navigation", { name: /roametry primary navigation/i });
+    const menuButton = screen.getByRole("button", { name: /^menu$/i });
+    expect(menuButton).toHaveAttribute("aria-expanded", "false");
+
+    await user.click(menuButton);
+    expect(menuButton).toHaveAttribute("aria-expanded", "true");
+
+    const workspaceLink = within(nav).getByRole("link", { name: /^workspace$/i });
+    await user.click(workspaceLink);
+    expect(workspaceLink).toHaveClass("is-active");
+
+    await user.click(menuButton);
+    expect(menuButton).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("shows contextual continue state when recent saved decisions exist", () => {
+    window.localStorage.setItem(
+      "roametry.saved_scenarios.v1",
+      JSON.stringify([
+        {
+          id: "scenario_home_1",
+          schema_version: 2,
+          name: "Goi - Balanced",
+          journey_kind: "SINGLE_TRIP",
+          base_request: {
+            origin: "HYD",
+            destination: "GOI",
+            departure_date: "2026-12-10",
+            return_date: "2026-12-13",
+            travelers: 2,
+            rooms: 1,
+            trip_type: "ROUND_TRIP",
+          },
+          scenario: {
+            travelers: null,
+            rooms: null,
+            budget_limit: null,
+            priority: "BALANCED",
+          },
+          selected_option_ids: ["TRIP-DEMO-HYD-GOI-1-DEMO-GOA-2"],
+          snapshot: {
+            best_trip_option_id: "TRIP-DEMO-HYD-GOI-1-DEMO-GOA-2",
+            estimated_trip_total: 27650,
+            flight_total: 8450,
+            hotel_total: 19200,
+            fit_label: "VALUE",
+            currency: "INR",
+            route_summary: "HYD -> GOI",
+            leg_count: 1,
+            stay_count: 1,
+          },
+          created_at: "2026-08-25T10:00:00Z",
+          updated_at: "2026-08-25T10:00:00Z",
+        },
+      ])
+    );
+
+    render(<App />);
+
+    expect(screen.getByText(/recent decision:/i)).toBeVisible();
+    expect(screen.getByRole("button", { name: /continue recent decision/i })).toBeVisible();
   });
 });
 

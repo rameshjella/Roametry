@@ -26,6 +26,8 @@
 23. BUILD-23 Deterministic Trip Decision Brief (primary signal, reasons, trade-offs, baseline-aware decision context, and compare-safe decision guidance without new scoring engines).
 24. BUILD-24 Baseline Context Deepening and Decision Brief Continuity (truthful baseline provenance, restore continuity, and deterministic scenario coverage hardening without contract/schema changes).
 25. BUILD-25 Release Evidence Closure and Baseline Decision-Brief Validation Hardening (conclusive full-suite execution evidence, live E2E closure including F04/F06/F08, and fail-fast unreachable-backend semantics revalidation).
+26. BUILD-26 Product Reality Reset and Value Transformation (product hierarchy uplift, stronger conversion-oriented CTAs, and decision-flow coherence).
+27. BUILD-27 World-Class App Shell and Home Experience (premium first-impression shell, clear navigation hierarchy, and stronger home-to-planner continuation path).
 
 ## BUILD-06 Scope Lock
 - Add canonical trip request/response contracts.
@@ -166,6 +168,14 @@
 - Do not weaken assertions; classify instability root cause (product/test/harness/environment) before any fix.
 - Keep deterministic Decision Brief baseline behavior unchanged; add only minimal hardening if execution evidence exposes a real defect.
 - Keep ₹0, no new dependencies, no AI runtime additions, and no architecture expansion.
+
+## BUILD-27 Scope Lock
+- Preserve BUILD-26 planner/workspace/recovery domain behavior, API contracts, and deterministic scoring/ranking semantics.
+- Upgrade global shell and home surfaces first (identity, nav, active state, contextual title, CTA hierarchy, recent-decision continuity).
+- Keep scope frontend-first (`App.tsx`, CSS, focused tests); avoid backend/domain rewrites.
+- Add focused automated coverage for shell navigation, CTA accessibility, and responsive menu interaction contracts.
+- Re-run full backend/integration/frontend/live-E2E matrix and unreachable-backend failure semantics before closure.
+- Keep INR-0 constraints: no paid assets/services and no new runtime AI dependencies.
 
 ## Dependencies Between Builds
 - BUILD-06 depends on BUILD-04 and BUILD-05 domain services and provider boundaries.

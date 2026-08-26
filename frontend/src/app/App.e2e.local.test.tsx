@@ -33,6 +33,14 @@ maybeDescribe("App local e2e discovery", () => {
   it("E2E-A01 - application loads core planner surfaces", () => {
     render(<App />);
 
+    const primaryNav = screen.getByRole("navigation", { name: /roametry primary navigation/i });
+    expect(within(primaryNav).getByRole("link", { name: /^plan a trip$/i })).toBeVisible();
+    expect(within(primaryNav).getByRole("link", { name: /^workspace$/i })).toBeVisible();
+    expect(screen.getAllByRole("link", { name: /^plan a trip$/i }).length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole("heading", { name: /plan your trip with clear trade-offs from the first click/i })
+    ).toBeVisible();
+
     expect(screen.getByRole("heading", { name: /multi-city journey planner/i })).toBeVisible();
     expect(screen.getByRole("heading", { name: /trip planning/i })).toBeVisible();
     expect(screen.getByRole("heading", { name: /decision workspace/i })).toBeVisible();

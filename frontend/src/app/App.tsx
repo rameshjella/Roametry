@@ -10,6 +10,14 @@ import { MultiCityPlanningForm } from "../features/multiCityPlanning/MultiCityPl
 import { PlanningPreviewForm } from "../features/planningPreview/PlanningPreviewForm";
 import { TripPlanningForm } from "../features/tripPlanning/TripPlanningForm";
 
+const sectionTitleById: Record<string, string> = {
+  home: "Home",
+  "journey-single": "Plan a trip",
+  "journey-multi": "Multi-city journey",
+  "journey-workspace": "Decision workspace",
+  "journey-discovery": "Explore tools",
+};
+
 export function App() {
   const repository = useMemo(
     () =>
@@ -22,6 +30,8 @@ export function App() {
   const [scenarios, setScenarios] = useState<SavedScenarioDefinition[]>([]);
   const [workspaceMessage, setWorkspaceMessage] = useState("");
   const [workspaceSyncToken, setWorkspaceSyncToken] = useState(0);
+  const [activeSectionId, setActiveSectionId] = useState("home");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const [tripRestoreRequestId, setTripRestoreRequestId] = useState<string | null>(null);
   const [multiCityRestoreRequestId, setMultiCityRestoreRequestId] = useState<string | null>(null);
@@ -52,6 +62,28 @@ export function App() {
   useEffect(() => {
     refreshWorkspace();
   }, [refreshWorkspace]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    const syncFromHash = () => {
+      const hash = window.location.hash.replace("#", "").trim();
+      if (hash && hash in sectionTitleById) {
+        setActiveSectionId(hash);
+      } else {
+        setActiveSectionId("home");
+      }
+      setMobileNavOpen(false);
+    };
+
+    syncFromHash();
+    window.addEventListener("hashchange", syncFromHash);
+    return () => {
+      window.removeEventListener("hashchange", syncFromHash);
+    };
+  }, []);
 
   const activeState = useMemo(() => {
     if (lastActiveKind === "MULTI_CITY") {
@@ -100,47 +132,201 @@ export function App() {
     []
   );
 
+  const pageTitle = sectionTitleById[activeSectionId] ?? sectionTitleById.home;
+  const recentScenario = scenarios[0] ?? null;
+
+  const focusSection = useCallback((sectionId: keyof typeof sectionTitleById) => {
+    setActiveSectionId(sectionId);
+    setMobileNavOpen(false);
+  }, []);
+
+  const restoreScenario = useCallback(
+    (id: string) => {
+      const scenario = repository.get(id);
+      if (!scenario) {
+        setWorkspaceMessage("Saved scenario not found.");
+        return;
+      }
+
+      setWorkspaceMessage(
+        scenario.journey_kind === "MULTI_CITY"
+          ? "Restoring Multi-City journey decision..."
+          : "Restoring Single Trip decision..."
+      );
+
+      if (scenario.journey_kind === "MULTI_CITY") {
+        setLastActiveKind("MULTI_CITY");
+        setMultiCityRestoreRequestId(id);
+        focusSection("journey-multi");
+        return;
+      }
+
+      setLastActiveKind("SINGLE_TRIP");
+      setTripRestoreRequestId(id);
+      focusSection("journey-single");
+    },
+    [focusSection, repository]
+  );
+
   return (
-    <main className="app-shell">
-      <section className="hero-card" aria-labelledby="roametry-title">
+    <>
+      <header className="app-header" aria-label="Roametry application shell">
+        <div className="app-header-identity">
+          <p className="brand">Roametry</p>
+          <p className="app-header-tagline">Travel planning with explicit decision support.</p>
+        </div>
+
+        <button
+          type="button"
+          className="mobile-nav-toggle"
+          aria-expanded={mobileNavOpen}
+          aria-controls="roametry-primary-nav"
+          onClick={() => setMobileNavOpen((current) => !current)}
+        >
+          Menu
+        </button>
+
+        <nav
+          id="roametry-primary-nav"
+          className={`app-primary-nav ${mobileNavOpen ? "is-open" : ""}`}
+          aria-label="Roametry primary navigation"
+        >
+          <a
+            className={activeSectionId === "home" ? "is-active" : ""}
+            href="#home"
+            onClick={() => focusSection("home")}
+          >
+            Home
+          </a>
+          <a
+            className={activeSectionId === "journey-single" ? "is-active" : ""}
+            href="#journey-single"
+            onClick={() => focusSection("journey-single")}
+          >
+            Plan a trip
+          </a>
+          <a
+            className={activeSectionId === "journey-multi" ? "is-active" : ""}
+            href="#journey-multi"
+            onClick={() => focusSection("journey-multi")}
+          >
+            Multi-city
+          </a>
+          <a
+            className={activeSectionId === "journey-workspace" ? "is-active" : ""}
+            href="#journey-workspace"
+            onClick={() => focusSection("journey-workspace")}
+          >
+            Workspace
+          </a>
+        </nav>
+
+        <a className="app-header-cta" href="#journey-single" onClick={() => focusSection("journey-single")}>
+          Plan a trip
+        </a>
+      </header>
+
+      <main id="home" className="app-shell">
+        <section className="shell-context" aria-live="polite">
+          <h2 className="shell-page-title">{pageTitle}</h2>
+          <p className="shell-page-subtitle">Plan, compare, and decide with deterministic demo travel data.</p>
+        </section>
+
+        <section className="hero-card" aria-labelledby="roametry-title">
         <p className="brand">Roametry</p>
         <h1 id="roametry-title">
-          From travel idea to confident decision in one place.
+          Plan your trip with clear trade-offs from the first click.
         </h1>
         <p className="subtext">
-          Tell Roametry where you want to go, when you want to travel, and what matters most.
-          Roametry composes realistic options, explains trade-offs, and helps you keep a decision
-          you can revisit.
+          Roametry helps you move from destination idea to travel decision: choose trip type,
+          set what matters most, explore options, and save decisions you can restore anytime.
         </p>
+        <p className="hero-guidance">Start with one destination, then expand to multi-city when needed.</p>
         <div className="hero-cta-row" aria-label="Primary journey shortcuts">
-          <a className="primary-link-button" href="#journey-single">Start trip planning</a>
-          <a className="secondary-link-button" href="#journey-workspace">Open decision workspace</a>
-          <a className="secondary-link-button" href="#journey-multi">Plan a multi-city journey</a>
+          <a className="primary-link-button" href="#journey-single" onClick={() => focusSection("journey-single")}>
+            Plan a trip
+          </a>
+          <a className="secondary-link-button" href="#journey-multi" onClick={() => focusSection("journey-multi")}>
+            Start multi-city planning
+          </a>
+          <a className="secondary-link-button" href="#journey-workspace" onClick={() => focusSection("journey-workspace")}>
+            Open decision workspace
+          </a>
         </div>
+
+        <div className="hero-support-grid" aria-label="Home support information">
+          <article className="hero-support-card">
+            <h2>Decision support you can verify</h2>
+            <p>
+              Ranking logic and comparison states are explicit. Roametry explains why an option is
+              suggested and how constraint changes affect outcomes.
+            </p>
+          </article>
+          <article className="hero-support-card">
+            <h2>Continue where you left off</h2>
+            {recentScenario ? (
+              <>
+                <p>
+                  Recent decision: <strong>{recentScenario.name}</strong>
+                </p>
+                <button
+                  type="button"
+                  className="primary-button"
+                  onClick={() => restoreScenario(recentScenario.id)}
+                >
+                  Continue recent decision
+                </button>
+              </>
+            ) : (
+              <>
+                <p>No saved decisions yet. Plan your first trip to unlock restore and compare.</p>
+                <a
+                  className="secondary-link-button"
+                  href="#journey-workspace"
+                  onClick={() => focusSection("journey-workspace")}
+                >
+                  View workspace
+                </a>
+              </>
+            )}
+          </article>
+        </div>
+
         <nav className="journey-map" aria-label="Roametry planning journey">
-          <a className="journey-step" href="#journey-single">1. Start with one destination</a>
-          <a className="journey-step" href="#journey-multi">2. Expand to multiple cities</a>
-          <a className="journey-step" href="#journey-workspace">3. Compare and decide</a>
-          <a className="journey-step" href="#journey-discovery">4. Explore individual domains</a>
+          <a className="journey-step" href="#journey-single" onClick={() => focusSection("journey-single")}>
+            1. Plan a trip
+          </a>
+          <a className="journey-step" href="#journey-single" onClick={() => focusSection("journey-single")}>
+            2. Choose trip type
+          </a>
+          <a className="journey-step" href="#journey-single" onClick={() => focusSection("journey-single")}>
+            3. Tell us what matters
+          </a>
+          <a className="journey-step" href="#journey-workspace" onClick={() => focusSection("journey-workspace")}>
+            4. Explore and decide
+          </a>
+          <a className="journey-step" href="#journey-workspace" onClick={() => focusSection("journey-workspace")}>
+            5. Build your trip
+          </a>
         </nav>
       </section>
 
       <section className="surface-card workflow-strip" aria-label="How Roametry helps you decide">
         <article>
           <h2>Plan</h2>
-          <p>Enter one trip request once. Roametry builds coherent flight + stay options.</p>
+          <p>Start with single-trip or multi-city planning based on how you are traveling.</p>
         </article>
         <article>
-          <h2>Refine</h2>
-          <p>Use Must, Prefer, and Avoid controls to shape ranking without hidden AI behavior.</p>
+          <h2>Prioritize</h2>
+          <p>Use Must, Prefer, and Avoid controls to express real constraints and trade-offs.</p>
         </article>
         <article>
-          <h2>Decide</h2>
-          <p>Use Decision Brief and baseline comparison to understand trade-offs clearly.</p>
+          <h2>Explore options</h2>
+          <p>Review ranked options and decision briefs with transparent provenance messaging.</p>
         </article>
         <article>
-          <h2>Revisit</h2>
-          <p>Save, restore, compare, and keep continuity in the Decision Workspace.</p>
+          <h2>Decide and build</h2>
+          <p>Save, restore, and compare scenarios to move from idea to confident trip plan.</p>
         </article>
       </section>
 
@@ -184,28 +370,7 @@ export function App() {
           activeScenarioId={activeState.activeScenarioId}
           modified={activeState.modified}
           onPlanFirst={() => setWorkspaceMessage("Save a trip or journey decision from the planners above.")}
-          onRestore={(id) => {
-            const scenario = repository.get(id);
-            if (!scenario) {
-              setWorkspaceMessage("Saved scenario not found.");
-              return;
-            }
-
-            setWorkspaceMessage(
-              scenario.journey_kind === "MULTI_CITY"
-                ? "Restoring Multi-City journey decision..."
-                : "Restoring Single Trip decision..."
-            );
-
-            if (scenario.journey_kind === "MULTI_CITY") {
-              setLastActiveKind("MULTI_CITY");
-              setMultiCityRestoreRequestId(id);
-              return;
-            }
-
-            setLastActiveKind("SINGLE_TRIP");
-            setTripRestoreRequestId(id);
-          }}
+          onRestore={restoreScenario}
           onRename={(id, name) => {
             try {
               repository.rename(id, name);
@@ -244,6 +409,7 @@ export function App() {
           <PlanningPreviewForm />
         </div>
       </section>
-    </main>
+      </main>
+    </>
   );
 }

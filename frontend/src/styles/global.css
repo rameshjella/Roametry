@@ -14,12 +14,115 @@ body {
   min-height: 100vh;
 }
 
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-3);
+  background: rgba(248, 250, 255, 0.96);
+  border-bottom: 1px solid var(--color-border);
+  backdrop-filter: blur(6px);
+}
+
+.app-header-identity {
+  display: grid;
+  gap: 0.12rem;
+}
+
+.app-header-tagline {
+  margin: 0;
+  color: #4f5a88;
+  font-size: 0.85rem;
+}
+
+.app-primary-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.app-primary-nav a {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 0.5rem 0.85rem;
+  text-decoration: none;
+  color: #273264;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.app-primary-nav a:hover {
+  background: #edf2ff;
+}
+
+.app-primary-nav a.is-active {
+  background: #eaf0ff;
+  border-color: #cad5ff;
+  color: #233070;
+}
+
+.app-header-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.4rem;
+  border-radius: var(--radius-md);
+  padding: 0.58rem 0.95rem;
+  text-decoration: none;
+  border: 1px solid #3040ad;
+  background: var(--color-brand);
+  color: var(--color-brand-contrast);
+  font-weight: 700;
+}
+
+.mobile-nav-toggle {
+  display: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: #fff;
+  color: #273264;
+  font-weight: 700;
+  min-height: 2.4rem;
+  padding: 0.45rem 0.8rem;
+}
+
 .app-shell {
   max-width: var(--content-max-width);
   margin: 0 auto;
   padding: var(--space-8) var(--space-4) 3rem;
   display: grid;
   gap: var(--space-6);
+}
+
+.shell-context {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  border: 1px solid #d8e0ff;
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  background: #f7f9ff;
+}
+
+.shell-page-title {
+  margin: 0;
+  font-size: 1rem;
+  color: #293775;
+}
+
+.shell-page-subtitle {
+  margin: 0;
+  color: #485582;
+  font-size: 0.92rem;
 }
 
 .hero-card,
@@ -98,6 +201,33 @@ h2 {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
+}
+
+.hero-support-grid {
+  margin-top: var(--space-4);
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.hero-support-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: #fcfdff;
+  padding: var(--space-4);
+  display: grid;
+  gap: var(--space-3);
+}
+
+.hero-support-card h2,
+.hero-support-card p {
+  margin: 0;
+}
+
+.hero-support-card .primary-button,
+.hero-support-card .secondary-link-button {
+  grid-column: auto;
+  justify-self: start;
 }
 
 .primary-link-button,
@@ -785,6 +915,27 @@ button:focus-visible {
 }
 
 @media (max-width: 1024px) {
+  .app-header {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "identity action"
+      "nav nav";
+  }
+
+  .app-header-identity {
+    grid-area: identity;
+  }
+
+  .app-primary-nav {
+    grid-area: nav;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .app-header-cta {
+    grid-area: action;
+  }
+
   .workflow-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -819,11 +970,62 @@ button:focus-visible {
 }
 
 @media (max-width: 720px) {
+  .app-header {
+    position: static;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "identity toggle"
+      "nav nav"
+      "action action";
+  }
+
+  .mobile-nav-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    grid-area: toggle;
+  }
+
+  .app-primary-nav {
+    grid-area: nav;
+    overflow: hidden;
+    max-height: 0;
+    transition: max-height 0.2s ease;
+    display: grid;
+    width: 100%;
+  }
+
+  .app-primary-nav.is-open {
+    max-height: 16rem;
+    margin-top: var(--space-2);
+  }
+
+  .app-primary-nav a {
+    width: 100%;
+    border: 1px solid var(--color-border);
+    background: #fff;
+    text-align: center;
+  }
+
+  .app-header-cta {
+    grid-area: action;
+    width: 100%;
+  }
+
+  .shell-context {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
   .hero-card,
   .surface-card,
   .result-card,
   .status-error {
     padding: var(--space-4);
+  }
+
+  .hero-support-grid {
+    grid-template-columns: 1fr;
   }
 
   .preview-form {
