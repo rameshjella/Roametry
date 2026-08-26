@@ -250,6 +250,25 @@ maybeDescribe("App local e2e discovery", () => {
     ).not.toBeInTheDocument();
   }, 12_000);
 
+  it("E2E-C03 - chosen single-trip option can be built into an itinerary", async () => {
+    render(<App />);
+    const user = userEvent.setup();
+    const trip = sectionByHeading(/trip planning/i);
+
+    await fillTripPlannerBasics(user, trip);
+    await user.click(within(trip).getByRole("button", { name: /find my options/i }));
+    expect(await within(trip).findByText(/demo travel data/i)).toBeVisible();
+
+    await user.click(within(trip).getAllByRole("button", { name: /select for compare/i })[0]);
+    await saveCurrentScenario(user, trip);
+
+    await user.click(within(trip).getByRole("button", { name: /build my trip/i }));
+
+    expect(await within(trip).findByText(/trip itinerary created/i)).toBeVisible();
+    expect(within(trip).getByRole("heading", { name: /chronological itinerary/i })).toBeVisible();
+    expect(within(trip).getByText(/status: chosen/i)).toBeVisible();
+  });
+
   it("E2E-D01 - multi-city planning renders route and totals", async () => {
     render(<App />);
     const user = userEvent.setup();

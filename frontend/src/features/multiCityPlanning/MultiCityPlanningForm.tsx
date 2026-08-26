@@ -37,6 +37,13 @@ import {
   buildMultiCityDecisionBrief,
   type DecisionBriefBaselineContext,
 } from "../decisionBrief/decisionBrief";
+import { ItineraryBuilderPanel } from "../itineraryBuilder/ItineraryBuilderPanel";
+import { buildMultiCityItinerary } from "../itineraryBuilder/itineraryBuilder";
+import {
+  ItineraryRepositoryError,
+  LocalItineraryRepository,
+} from "../itineraryBuilder/localItineraryRepository";
+import type { SavedItineraryDefinition } from "../itineraryBuilder/types";
 
 type UiStatus =
   | "IDLE"
@@ -122,10 +129,20 @@ export function MultiCityPlanningForm({
   const [activeSavedScenarioName, setActiveSavedScenarioName] = useState("");
   const [restoredFingerprint, setRestoredFingerprint] = useState("");
   const [restoredBaselineOptionId, setRestoredBaselineOptionId] = useState<string | null>(null);
+  const [activeItinerary, setActiveItinerary] =
+    useState<SavedItineraryDefinition | null>(null);
 
   const repository: DecisionWorkspaceRepository = useMemo(
     () =>
       new LocalDecisionWorkspaceRepository(
+        typeof window === "undefined" ? null : window.localStorage
+      ),
+    []
+  );
+
+  const itineraryRepository = useMemo(
+    () =>
+      new LocalItineraryRepository(
         typeof window === "undefined" ? null : window.localStorage
       ),
     []
@@ -154,6 +171,8 @@ export function MultiCityPlanningForm({
       return;
     }
     setActiveSavedScenarioName(record.name);
+    const existingItinerary = itineraryRepository.findByScenarioId(record.id);
+    setActiveItinerary(existingItinerary);
   }, [workspaceSyncToken, activeSavedScenarioId, repository]);
 
   const messageMap = useMemo(() => {
@@ -242,6 +261,133 @@ export function MultiCityPlanningForm({
     Boolean(activeSavedScenarioId) &&
     Boolean(restoredFingerprint) &&
     currentFingerprint !== restoredFingerprint;
+
+  const evaluationMap = useMemo(
+    () =>
+      new Map(
+        (preferenceResult?.evaluated_options ?? []).map((item) => [
+          item.multi_city_option_id,
+          item.decision_fit,
+        ])
+      ),
+    [preferenceResult]
+  );
+
+  const currentBaselineContext: DecisionBriefBaselineContext | null =
+    restoredBaselineOptionId
+      ? {
+          journey_kind: "MULTI_CITY",
+          option_id: restoredBaselineOptionId,
+          source_label: activeSavedScenarioName
+            ? `Saved scenario baseline: ${activeSavedScenarioName}`
+            : "Saved scenario baseline",
+        }
+      : selectedOptionIds.length > 1
+        ? {
+            journey_kind: "MULTI_CITY",
+            option_id: selectedOptionIds[0],
+            source_label: "Current comparison baseline",
+          }
+        : null;
+
+  const onBuildItinerary = () => {
+    if (!response || !activeSavedScenarioId) {
+      setWorkspaceMessage("Save this scenario before building an itinerary.");
+      return;
+    }
+
+    const selectedId =
+      focusedOptionId ?? selectedOptionIds[selectedOptionIds.length - 1] ?? null;
+    if (!selectedId) {
+      setWorkspaceMessage("Choose a journey option before building your itinerary.");
+      return;
+    }
+
+    const selectedOption = response.trip_options.find(
+      (item) => item.multi_city_option_id === selectedId
+    );
+    if (!selectedOption) {
+      setWorkspaceMessage(
+        "Selected journey option is unavailable after recalculation. Choose an available option and try again."
+      );
+      return;
+    }
+
+    try {
+      const brief = buildMultiCityDecisionBrief(
+        response,
+        evaluationMap,
+        selectedId,
+        currentBaselineContext
+      );
+      const draft = buildMultiCityItinerary({
+        scenarioId: activeSavedScenarioId,
+        scenarioName: activeSavedScenarioName || "Multi-city itinerary",
+        response,
+        selectedOption,
+        brief,
+      });
+
+      const existing = itineraryRepository.findByScenarioId(activeSavedScenarioId);
+      const toSave =
+        existing !== null
+          ? {
+              ...draft,
+              id: existing.id,
+              created_at: existing.created_at,
+              status: existing.status,
+            }
+          : draft;
+
+      const saved = itineraryRepository.save(toSave);
+      setActiveItinerary(saved);
+      setWorkspaceMessage(
+        existing
+          ? "Multi-city itinerary updated from your latest chosen option."
+          : "Multi-city itinerary created."
+      );
+    } catch (error) {
+      setWorkspaceMessage(
+        error instanceof ItineraryRepositoryError
+          ? error.message
+          : "Unable to build itinerary right now."
+      );
+    }
+  };
+
+  const onUpdateItineraryStatus = (statusValue: SavedItineraryDefinition["status"]) => {
+    if (!activeItinerary) {
+      return;
+    }
+    try {
+      const updated = itineraryRepository.updateStatus(activeItinerary.id, statusValue);
+      setActiveItinerary(updated);
+      setWorkspaceMessage(`Itinerary status updated to ${statusValue.toLowerCase()}.`);
+    } catch (error) {
+      setWorkspaceMessage(
+        error instanceof ItineraryRepositoryError
+          ? error.message
+          : "Unable to update itinerary status."
+      );
+    }
+  };
+
+  const onDeleteItinerary = () => {
+    if (!activeItinerary) {
+      return;
+    }
+    try {
+      itineraryRepository.delete(activeItinerary.id);
+      setActiveItinerary(null);
+      setWorkspaceMessage("Trip itinerary deleted.");
+    } catch (error) {
+      setWorkspaceMessage(
+        error instanceof ItineraryRepositoryError
+          ? error.message
+          : "Unable to delete itinerary."
+      );
+    }
+  };
 
   const onAddStop = () => {
     setLegs((current) => {
@@ -845,6 +991,14 @@ export function MultiCityPlanningForm({
             >
               Discard changes
             </button>
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={onBuildItinerary}
+              disabled={!activeSavedScenarioId || selectedOptionIds.length === 0}
+            >
+              Build my trip
+            </button>
           </div>
           {activeSavedScenarioId ? (
             <p className="status-note" role="status">
@@ -858,31 +1012,17 @@ export function MultiCityPlanningForm({
             onFocusOption={setFocusedOptionId}
             onToggleSelection={onToggleSelection}
             selectionMessage={selectionMessage}
-            evaluationMap={new Map(
-              (preferenceResult?.evaluated_options ?? []).map((item) => [
-                item.multi_city_option_id,
-                item.decision_fit,
-              ])
-            )}
+            evaluationMap={evaluationMap}
             summaryMessage={preferenceResult?.summary.message ?? ""}
-            baselineContext={
-              restoredBaselineOptionId
-                ? {
-                    journey_kind: "MULTI_CITY",
-                    option_id: restoredBaselineOptionId,
-                    source_label: activeSavedScenarioName
-                      ? `Saved scenario baseline: ${activeSavedScenarioName}`
-                      : "Saved scenario baseline",
-                  }
-                : selectedOptionIds.length > 1
-                  ? {
-                      journey_kind: "MULTI_CITY",
-                      option_id: selectedOptionIds[0],
-                      source_label: "Current comparison baseline",
-                    }
-                  : null
-            }
+            baselineContext={currentBaselineContext}
           />
+          {activeItinerary ? (
+            <ItineraryBuilderPanel
+              itinerary={activeItinerary}
+              onStatusChange={onUpdateItineraryStatus}
+              onDelete={onDeleteItinerary}
+            />
+          ) : null}
         </>
       ) : null}
 

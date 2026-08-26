@@ -1,0 +1,72 @@
+import type { DecisionBrief } from "../decisionBrief/decisionBrief";
+import type {
+  MultiCityPlanningResponse,
+  MultiCityTripOption,
+  TripOption,
+  TripPlanningResponse,
+} from "../../types/trips";
+
+export const ITINERARY_SCHEMA_VERSION = 1;
+
+export type ItineraryStatus = "PLANNING" | "CHOSEN" | "BUILDING" | "READY";
+
+export type ItineraryDay = {
+  day_number: number;
+  date: string;
+  title: string;
+  items: string[];
+};
+
+export type SavedItineraryDefinition = {
+  id: string;
+  schema_version: number;
+  scenario_id: string;
+  journey_kind: "SINGLE_TRIP" | "MULTI_CITY";
+  trip_name: string;
+  origin: string;
+  destinations: string[];
+  start_date: string;
+  end_date: string;
+  travelers: number;
+  rooms: number;
+  trip_type: "ROUND_TRIP" | "ONE_WAY";
+  selected_plan_id: string;
+  decision_signal: string;
+  decision_summary: string;
+  transportation_summary: string;
+  accommodation_summary: string;
+  status: ItineraryStatus;
+  days: ItineraryDay[];
+  created_at: string;
+  updated_at: string;
+};
+
+export type BuildSingleTripItineraryInput = {
+  scenarioId: string;
+  scenarioName: string;
+  response: TripPlanningResponse;
+  selectedOption: TripOption;
+  brief: DecisionBrief;
+};
+
+export type BuildMultiCityItineraryInput = {
+  scenarioId: string;
+  scenarioName: string;
+  response: MultiCityPlanningResponse;
+  selectedOption: MultiCityTripOption;
+  brief: DecisionBrief;
+};
+
+export function itineraryStatusLabel(status: ItineraryStatus): string {
+  if (status === "PLANNING") {
+    return "Planning";
+  }
+  if (status === "CHOSEN") {
+    return "Chosen";
+  }
+  if (status === "BUILDING") {
+    return "Building";
+  }
+  return "Ready";
+}
+

@@ -34,6 +34,13 @@ import {
   buildSingleTripDecisionBrief,
   type DecisionBriefBaselineContext,
 } from "../decisionBrief/decisionBrief";
+import { ItineraryBuilderPanel } from "../itineraryBuilder/ItineraryBuilderPanel";
+import { buildSingleTripItinerary } from "../itineraryBuilder/itineraryBuilder";
+import {
+  LocalItineraryRepository,
+  ItineraryRepositoryError,
+} from "../itineraryBuilder/localItineraryRepository";
+import type { SavedItineraryDefinition } from "../itineraryBuilder/types";
 
 import { LocalDecisionWorkspaceRepository } from "../decisionWorkspace/localDecisionWorkspaceRepository";
 import { type DecisionWorkspaceRepository } from "../decisionWorkspace/scenarioRepository";
@@ -140,10 +147,20 @@ export function TripPlanningForm({
   const [activeSavedScenarioName, setActiveSavedScenarioName] = useState("");
   const [restoredFingerprint, setRestoredFingerprint] = useState<string>("");
   const [restoredBaselineOptionId, setRestoredBaselineOptionId] = useState<string | null>(null);
+  const [activeItinerary, setActiveItinerary] =
+    useState<SavedItineraryDefinition | null>(null);
 
   const repository: DecisionWorkspaceRepository = useMemo(
     () =>
       new LocalDecisionWorkspaceRepository(
+        typeof window === "undefined" ? null : window.localStorage
+      ),
+    []
+  );
+
+  const itineraryRepository = useMemo(
+    () =>
+      new LocalItineraryRepository(
         typeof window === "undefined" ? null : window.localStorage
       ),
     []
@@ -208,6 +225,8 @@ export function TripPlanningForm({
       return;
     }
     setActiveSavedScenarioName(record.name);
+    const existingItinerary = itineraryRepository.findByScenarioId(record.id);
+    setActiveItinerary(existingItinerary);
   }, [workspaceSyncToken, activeSavedScenarioId, repository]);
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -413,6 +432,122 @@ export function TripPlanningForm({
         error instanceof ApiClientError
           ? error.message
           : "Unable to recalculate scenario right now."
+      );
+    }
+  };
+
+  const currentBaselineContext: DecisionBriefBaselineContext | null =
+    restoredBaselineOptionId
+      ? {
+          journey_kind: "SINGLE_TRIP",
+          option_id: restoredBaselineOptionId,
+          source_label: activeSavedScenarioName
+            ? `Saved scenario baseline: ${activeSavedScenarioName}`
+            : "Saved scenario baseline",
+        }
+      : selectedOptionIds.length > 1
+        ? {
+            journey_kind: "SINGLE_TRIP",
+            option_id: selectedOptionIds[0],
+            source_label: "Current comparison baseline",
+          }
+        : null;
+
+  const onBuildItinerary = () => {
+    if (!currentResult || !activeSavedScenarioId) {
+      setWorkspaceMessage("Save this scenario before building an itinerary.");
+      return;
+    }
+
+    const selectedId =
+      focusedOptionId ?? selectedOptionIds[selectedOptionIds.length - 1] ?? null;
+    if (!selectedId) {
+      setWorkspaceMessage("Choose a trip option before building your itinerary.");
+      return;
+    }
+
+    const selectedOption = currentResult.trip_options.find(
+      (item) => item.trip_option_id === selectedId
+    );
+    if (!selectedOption) {
+      setWorkspaceMessage(
+        "Selected option is unavailable after recalculation. Choose an available option and try again."
+      );
+      return;
+    }
+
+    try {
+      const brief = buildSingleTripDecisionBrief(
+        currentResult,
+        evaluationMap,
+        selectedId,
+        currentBaselineContext
+      );
+      const draft = buildSingleTripItinerary({
+        scenarioId: activeSavedScenarioId,
+        scenarioName: activeSavedScenarioName || "Trip itinerary",
+        response: currentResult,
+        selectedOption,
+        brief,
+      });
+
+      const existing = itineraryRepository.findByScenarioId(activeSavedScenarioId);
+      const toSave =
+        existing !== null
+          ? {
+              ...draft,
+              id: existing.id,
+              created_at: existing.created_at,
+              status: existing.status,
+            }
+          : draft;
+
+      const saved = itineraryRepository.save(toSave);
+      setActiveItinerary(saved);
+      setWorkspaceMessage(
+        existing
+          ? "Trip itinerary updated from your latest chosen option."
+          : "Trip itinerary created."
+      );
+    } catch (error) {
+      setWorkspaceMessage(
+        error instanceof ItineraryRepositoryError
+          ? error.message
+          : "Unable to build itinerary right now."
+      );
+    }
+  };
+
+  const onUpdateItineraryStatus = (statusValue: SavedItineraryDefinition["status"]) => {
+    if (!activeItinerary) {
+      return;
+    }
+    try {
+      const updated = itineraryRepository.updateStatus(activeItinerary.id, statusValue);
+      setActiveItinerary(updated);
+      setWorkspaceMessage(`Itinerary status updated to ${statusValue.toLowerCase()}.`);
+    } catch (error) {
+      setWorkspaceMessage(
+        error instanceof ItineraryRepositoryError
+          ? error.message
+          : "Unable to update itinerary status."
+      );
+    }
+  };
+
+  const onDeleteItinerary = () => {
+    if (!activeItinerary) {
+      return;
+    }
+    try {
+      itineraryRepository.delete(activeItinerary.id);
+      setActiveItinerary(null);
+      setWorkspaceMessage("Trip itinerary deleted.");
+    } catch (error) {
+      setWorkspaceMessage(
+        error instanceof ItineraryRepositoryError
+          ? error.message
+          : "Unable to delete itinerary."
       );
     }
   };
@@ -853,6 +988,14 @@ export function TripPlanningForm({
             >
               Discard changes
             </button>
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={onBuildItinerary}
+              disabled={!activeSavedScenarioId || selectedOptionIds.length === 0}
+            >
+              Build my trip
+            </button>
           </div>
           {activeSavedScenarioId ? (
             <p className="status-note" role="status">
@@ -869,23 +1012,16 @@ export function TripPlanningForm({
             selectionMessage={selectionMessage}
             evaluationMap={evaluationMap}
             baselineContext={
-              restoredBaselineOptionId
-                ? {
-                    journey_kind: "SINGLE_TRIP",
-                    option_id: restoredBaselineOptionId,
-                    source_label: activeSavedScenarioName
-                      ? `Saved scenario baseline: ${activeSavedScenarioName}`
-                      : "Saved scenario baseline",
-                  }
-                : selectedOptionIds.length > 1
-                  ? {
-                      journey_kind: "SINGLE_TRIP",
-                      option_id: selectedOptionIds[0],
-                      source_label: "Current comparison baseline",
-                    }
-                  : null
+              currentBaselineContext
             }
           />
+          {activeItinerary ? (
+            <ItineraryBuilderPanel
+              itinerary={activeItinerary}
+              onStatusChange={onUpdateItineraryStatus}
+              onDelete={onDeleteItinerary}
+            />
+          ) : null}
         </>
       ) : null}
 

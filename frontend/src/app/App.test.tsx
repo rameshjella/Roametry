@@ -562,6 +562,57 @@ describe("App hotel discovery", () => {
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(/name is required/i);
   });
 
+  it("builds a single-trip itinerary from a chosen saved plan", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify(successTripPayload), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+
+    render(<App />);
+    await fillAndSubmitTripForm();
+
+    await userEvent.click(await screen.findByRole("button", { name: /select for compare/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^save scenario$/i }));
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: /^save scenario$/i })
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: /build my trip/i }));
+
+    expect(await screen.findByText(/trip itinerary created/i)).toBeVisible();
+    expect(screen.getByRole("heading", { name: /chronological itinerary/i })).toBeVisible();
+    expect(screen.getByText(/status: chosen/i)).toBeVisible();
+
+    await userEvent.selectOptions(screen.getByLabelText(/trip status/i), "READY");
+    expect(await screen.findByText(/itinerary status updated to ready/i)).toBeVisible();
+  });
+
+  it("builds a multi-city itinerary from canonical chosen option data", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify(successMultiCityPayload), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+
+    render(<App />);
+    await fillAndSubmitMultiCityForm();
+
+    await userEvent.click(await screen.findByRole("button", { name: /select for compare/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^save scenario$/i }));
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: /^save scenario$/i })
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: /build my trip/i }));
+
+    expect(await screen.findByText(/multi-city itinerary created/i)).toBeVisible();
+    expect(screen.getByRole("heading", { name: /chronological itinerary/i })).toBeVisible();
+    expect(screen.getByText(/journey begins/i)).toBeVisible();
+  });
+
   it("submits valid hotel search and renders stay details", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify(successHotelPayload), {
