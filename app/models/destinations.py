@@ -26,6 +26,14 @@ class ProviderDestinationSearchRequest(BaseModel):
     limit: int
 
 
+class ProviderDestinationActivityRequest(BaseModel):
+    destination_query: str
+    latitude: float | None = None
+    longitude: float | None = None
+    interest_tags: list[str] = Field(default_factory=list, max_length=8)
+    limit: int = Field(default=24, ge=1, le=40)
+
+
 class ProviderDestinationRecord(BaseModel):
     provider_id: str
     display_name: str
@@ -85,6 +93,40 @@ class DestinationSearchResponse(BaseModel):
     query: str
     results: list[DestinationRecord] = Field(default_factory=list)
     metadata: DestinationSearchMetadata
+    provenance: DestinationSearchProvenance
+    message: str
+    warnings: list[str] = Field(default_factory=list)
+
+
+class DestinationActivityRecord(BaseModel):
+    id: str
+    name: str
+    canonical_display_name: str
+    category: str
+    city_or_locality: str | None = None
+    region: str | None = None
+    country: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+    distance_from_center_km: float | None = None
+    source: str
+    source_id: str
+    source_url: str | None = None
+
+
+class DestinationActivityMetadata(BaseModel):
+    result_count: int
+    result_limit: int
+    ordering_strategy: list[str]
+    generated_at: datetime
+
+
+class DestinationActivityResponse(BaseModel):
+    slice: Literal["BUILD-41_DESTINATION_ACTIVITY_CONTEXT"] = "BUILD-41_DESTINATION_ACTIVITY_CONTEXT"
+    status: Literal["SUCCESS", "PARTIAL_SUCCESS", "EMPTY", "UNAVAILABLE", "INVALID_QUERY"]
+    destination_query: str
+    activity_results: list[DestinationActivityRecord] = Field(default_factory=list)
+    metadata: DestinationActivityMetadata
     provenance: DestinationSearchProvenance
     message: str
     warnings: list[str] = Field(default_factory=list)

@@ -1,5 +1,6 @@
 import type { DecisionBrief } from "../decisionBrief/decisionBrief";
-import type { MultiCityTripOption, TripOption } from "../../types/trips";
+import type { DestinationActivityRecord } from "../../types/destinations";
+import type { MultiCityTripOption, TripOption, TravelPreferenceProfile } from "../../types/trips";
 import {
   ITINERARY_SCHEMA_VERSION,
   type BuildMultiCityItineraryInput,
@@ -19,7 +20,14 @@ export function buildSingleTripItinerary(
   const destination = option.flight.destination.code;
 
   const dates = buildDateRange(request.departure_date, request.return_date);
-  const days = buildSingleTripDays(dates, option);
+  const planContext = buildSingleTripDays(
+    dates,
+    option,
+    input.activityContext?.activity_results ?? [],
+    input.preferences,
+    input.brief
+  );
+  const days = planContext.days;
   const decisionSummary = summarizeBrief(input.brief);
   const transportationSummary = `${option.flight.airline.name} ${option.flight.flight_number} | ${option.flight.duration_text} | ${option.flight.stops} stop(s)`;
   const accommodationSummary = `${option.hotel.property_name} | ${option.stay_summary.city} | ${option.stay_summary.check_in_date} to ${option.stay_summary.check_out_date}`;
@@ -49,7 +57,7 @@ export function buildSingleTripItinerary(
     },
     tradeoffs: input.brief.tradeoffs.map((item) => item.statement),
     caveats: mergeUniqueLines(input.brief.warnings, input.response.warnings),
-    provenance_notes: buildSingleTripProvenanceNotes(input),
+    provenance_notes: buildSingleTripProvenanceNotes(input, planContext),
     days,
   });
 
@@ -71,6 +79,19 @@ export function buildSingleTripItinerary(
     decision_summary: decisionSummary,
     transportation_summary: transportationSummary,
     accommodation_summary: accommodationSummary,
+    destination_context: input.destinationContext ?? null,
+    plan_explanation: planContext.explanation,
+    map_points: planContext.mapPoints,
+    activity_provenance: {
+      source_mode: input.activityContext?.provenance.source_mode ?? "UNAVAILABLE",
+      provider_name:
+        input.activityContext?.provenance.provider_name ?? "Destination activity service",
+      freshness: input.activityContext?.provenance.freshness ?? "UNAVAILABLE",
+      status: input.activityContext?.status ?? "UNAVAILABLE",
+      message:
+        input.activityContext?.message ??
+        "Destination activity details are unavailable from the current source.",
+    },
     trip_brief: tripBrief,
     status: "CHOSEN",
     days,
@@ -165,15 +186,41 @@ export function withUpdatedItineraryStatus(
   };
 }
 
-function buildSingleTripDays(dates: string[], option: TripOption): ItineraryDay[] {
+function buildSingleTripDays(
+  dates: string[],
+  option: TripOption,
+  activities: DestinationActivityRecord[],
+  preferences: TravelPreferenceProfile | undefined,
+  brief: DecisionBrief
+): {
+  days: ItineraryDay[];
+  mapPoints: SavedItineraryDefinition["map_points"];
+  explanation: SavedItineraryDefinition["plan_explanation"];
+} {
   if (dates.length === 0) {
-    return [];
+    return {
+      days: [],
+      mapPoints: [],
+      explanation: {
+        why: [],
+        tradeoffs: [],
+        assumptions: ["Trip date range is unavailable, so a daily itinerary cannot be generated."],
+      },
+    };
   }
 
-  return dates.map((date, index) => {
+  const pace = resolveDailyPace(preferences);
+  const sortedActivities = sortActivitiesBySignal(activities, preferences);
+  const schedulePool = [...sortedActivities];
+  const usedActivityIds = new Set<string>();
+  const mapPoints: NonNullable<SavedItineraryDefinition["map_points"]> = [];
+
+  const days = dates.map((date, index) => {
     const dayNumber = index + 1;
     const isArrivalDay = index === 0;
     const isDepartureDay = index === dates.length - 1;
+    const stopLimit = isArrivalDay || isDepartureDay ? Math.max(1, pace - 1) : pace;
+    const dayActivities = takeDayActivities(schedulePool, stopLimit, usedActivityIds);
     const events: ItineraryDayEvent[] = [];
 
     if (isArrivalDay) {
@@ -182,7 +229,7 @@ function buildSingleTripDays(dates: string[], option: TripOption): ItineraryDay[
           dayNumber,
           "arrival-flight",
           "CONFIRMED",
-          "Selected transportation",
+          "Arrival",
           `${option.flight.origin.code} to ${option.flight.destination.code} (${option.flight.airline.name} ${option.flight.flight_number}), ${option.flight.duration_text}, ${option.flight.stops} stop(s)`
         )
       );
@@ -195,23 +242,69 @@ function buildSingleTripDays(dates: string[], option: TripOption): ItineraryDay[
           `Check-in starts ${option.stay_summary.check_in_date} at ${option.hotel.property_name}`
         )
       );
+    }
+
+    if (dayActivities.length > 0) {
+      dayActivities.forEach((activity, activityIndex) => {
+        const slot = ["Morning", "Afternoon", "Evening"][activityIndex] ?? `Stop ${activityIndex + 1}`;
+        events.push(
+          event(
+            dayNumber,
+            `activity-${activityIndex + 1}`,
+            "CONFIRMED",
+            slot,
+            buildActivityLine(activity),
+            {
+              name: activity.name,
+              category: activity.category,
+              latitude: activity.latitude,
+              longitude: activity.longitude,
+              distance_from_center_km: activity.distance_from_center_km,
+              source: activity.source,
+              source_url: activity.source_url,
+            }
+          )
+        );
+        if (activity.latitude !== null && activity.longitude !== null) {
+          mapPoints.push({
+            id: `${dayNumber}-${activity.id}`,
+            day_number: dayNumber,
+            label: activity.name,
+            latitude: activity.latitude,
+            longitude: activity.longitude,
+            category: activity.category,
+          });
+        }
+      });
+    } else {
       events.push(
         event(
           dayNumber,
-          "trip-context",
-          "USER_PROVIDED",
-          "Trip context",
-          `Stay city ${option.stay_summary.city}, ${option.stay_summary.nights} night(s)`
+          "activity-unavailable",
+          "UNAVAILABLE",
+          "Activity details",
+          "No destination activity details were available from the provider for this day."
         )
       );
-    } else if (isDepartureDay) {
+      events.push(
+        event(
+          dayNumber,
+          "free-window",
+          "USER_PROVIDED",
+          "Flexible window",
+          "Use this time for self-guided exploration near your stay area."
+        )
+      );
+    }
+
+    if (isDepartureDay) {
       events.push(
         event(
           dayNumber,
           "check-out",
           "CONFIRMED",
           "Accommodation",
-          `Stay checkout date ${option.stay_summary.check_out_date} at ${option.hotel.property_name}`
+          `Check-out date ${option.stay_summary.check_out_date} at ${option.hotel.property_name}`
         )
       );
       events.push(
@@ -223,35 +316,44 @@ function buildSingleTripDays(dates: string[], option: TripOption): ItineraryDay[
           "Return-leg details are unavailable in the current canonical payload."
         )
       );
-    } else {
-      events.push(
-        event(
-          dayNumber,
-          "stay-day",
-          "CONFIRMED",
-          "Accommodation",
-          `Planned stay at ${option.hotel.property_name} in ${option.stay_summary.city}`
-        )
-      );
-      events.push(
-        event(
-          dayNumber,
-          "placeholder",
-          "PLACEHOLDER",
-          "Planning placeholder",
-          "Add day plans or activities once you decide specific bookings."
-        )
-      );
     }
 
     return {
       day_number: dayNumber,
       date,
-      title: isArrivalDay ? "Arrival" : isDepartureDay ? "Departure" : "Trip day",
+      title: isArrivalDay ? "Arrival and orientation" : isDepartureDay ? "Wrap-up and departure" : "Exploration day",
       location: option.stay_summary.city,
       events,
+      summary: {
+        purpose: dayPurpose(isArrivalDay, isDepartureDay, dayActivities),
+        intensity: dayIntensity(dayActivities.length),
+        areas_covered: uniqueLines(dayActivities.map((item) => item.city_or_locality || item.region || item.country || option.stay_summary.city)).slice(0, 3),
+        tradeoffs: dayActivities.length >= 3
+          ? ["Denser day with less unstructured time."]
+          : ["More flexibility, with fewer scheduled stops."],
+      },
     };
   });
+
+  return {
+    days,
+    mapPoints,
+    explanation: {
+      why: uniqueLines([
+        brief.personalization.headline,
+        brief.matched_preferences[0] ? `Matched preference: ${brief.matched_preferences[0]}.` : "",
+        mapPoints.length > 1 ? "Activities are ordered by distance where coordinates were available." : "",
+      ]),
+      tradeoffs: uniqueLines([
+        ...brief.tradeoffs.map((item) => item.statement),
+        mapPoints.length === 0 ? "Geographic clustering is limited because activity coordinates were unavailable." : "",
+      ]),
+      assumptions: [
+        "Travel effort is estimated using straight-line distance from available coordinates.",
+        "Opening hours and live availability are not guaranteed by the current provider payload.",
+      ],
+    },
+  };
 }
 
 function buildMultiCityDays(dates: string[], option: MultiCityTripOption): ItineraryDay[] {
@@ -366,13 +468,15 @@ function event(
   suffix: string,
   kind: ItineraryDayEvent["kind"],
   title: string,
-  detail: string
+  detail: string,
+  place?: ItineraryDayEvent["place"]
 ): ItineraryDayEvent {
   return {
     id: `d${dayNumber}-${suffix}`,
     kind,
     title,
     detail,
+    ...(place ? { place } : {}),
   };
 }
 
@@ -406,7 +510,13 @@ function buildTripBriefArtifact(input: TripBriefArtifact): TripBriefArtifact {
   };
 }
 
-function buildSingleTripProvenanceNotes(input: BuildSingleTripItineraryInput): string[] {
+function buildSingleTripProvenanceNotes(
+  input: BuildSingleTripItineraryInput,
+  planContext: {
+    mapPoints: SavedItineraryDefinition["map_points"];
+    explanation: SavedItineraryDefinition["plan_explanation"];
+  }
+): string[] {
   const source = input.response.source;
   const notes = [
     `Source mode: ${source.source_mode}.`,
@@ -422,9 +532,23 @@ function buildSingleTripProvenanceNotes(input: BuildSingleTripItineraryInput): s
       `Hotel provider: ${source.hotel_source.provider_name} (${source.hotel_source.provider_id}, ${source.hotel_source.source_mode}).`
     );
   }
+  if (input.activityContext) {
+    notes.push(
+      `Activity source: ${input.activityContext.provenance.provider_name} (${input.activityContext.provenance.source_mode}, ${input.activityContext.provenance.freshness}).`
+    );
+    notes.push(`Activity status: ${input.activityContext.status}.`);
+  } else {
+    notes.push("Activity source: unavailable for this itinerary build.");
+  }
+  if ((planContext.mapPoints ?? []).length > 0) {
+    notes.push("Geographic ordering used available coordinates for itinerary sequencing.");
+  } else {
+    notes.push("Geographic ordering was limited because no activity coordinates were available.");
+  }
   notes.push(
     "This brief captures planning data only. Booking confirmations, ticketing, payments, and live availability are not included."
   );
+  notes.push(...(planContext.explanation?.assumptions ?? []));
   return notes;
 }
 
@@ -443,6 +567,128 @@ function buildMultiCityProvenanceNotes(input: BuildMultiCityItineraryInput): str
 function mergeUniqueLines(...groups: string[][]): string[] {
   const merged = groups.flat().map((item) => item.trim()).filter(Boolean);
   return [...new Set(merged)];
+}
+
+function uniqueLines(lines: string[]): string[] {
+  return [...new Set(lines.map((item) => item.trim()).filter(Boolean))];
+}
+
+function resolveDailyPace(preferences: TravelPreferenceProfile | undefined): number {
+  if (!preferences) {
+    return 3;
+  }
+  if (preferences.priority === "COMFORT") {
+    return 2;
+  }
+  if (preferences.priority === "LOWEST_COST") {
+    return 4;
+  }
+  if (preferences.soft_preferences.some((item) => item.preference_id === "FEWER_STOPS")) {
+    return 2;
+  }
+  return 3;
+}
+
+function sortActivitiesBySignal(
+  activities: DestinationActivityRecord[],
+  preferences: TravelPreferenceProfile | undefined
+): DestinationActivityRecord[] {
+  const preferredCategories = new Set<string>();
+  if (preferences?.soft_preferences.some((item) => item.preference_id === "COMFORT")) {
+    preferredCategories.add("nature");
+  }
+  if (preferences?.soft_preferences.some((item) => item.preference_id === "BEST_VALUE")) {
+    preferredCategories.add("food");
+  }
+  if (preferences?.soft_preferences.some((item) => item.preference_id === "BETTER_LOCATION")) {
+    preferredCategories.add("culture");
+  }
+
+  return [...activities].sort((left, right) => {
+    const leftPreferred = preferredCategories.has(left.category) ? 0 : 1;
+    const rightPreferred = preferredCategories.has(right.category) ? 0 : 1;
+    if (leftPreferred !== rightPreferred) {
+      return leftPreferred - rightPreferred;
+    }
+    const leftDistance = left.distance_from_center_km ?? Number.POSITIVE_INFINITY;
+    const rightDistance = right.distance_from_center_km ?? Number.POSITIVE_INFINITY;
+    if (leftDistance !== rightDistance) {
+      return leftDistance - rightDistance;
+    }
+    if (left.category !== right.category) {
+      return left.category.localeCompare(right.category);
+    }
+    if (left.name !== right.name) {
+      return left.name.localeCompare(right.name);
+    }
+    return left.source_id.localeCompare(right.source_id);
+  });
+}
+
+function takeDayActivities(
+  pool: DestinationActivityRecord[],
+  count: number,
+  usedActivityIds: Set<string>
+): DestinationActivityRecord[] {
+  const selected: DestinationActivityRecord[] = [];
+  for (const item of pool) {
+    if (selected.length >= count) {
+      break;
+    }
+    if (usedActivityIds.has(item.id)) {
+      continue;
+    }
+    usedActivityIds.add(item.id);
+    selected.push(item);
+  }
+
+  if (selected.length >= count || pool.length === 0) {
+    return selected;
+  }
+
+  for (const item of pool) {
+    if (selected.length >= count) {
+      break;
+    }
+    selected.push(item);
+  }
+  return selected;
+}
+
+function buildActivityLine(activity: DestinationActivityRecord): string {
+  const distance =
+    activity.distance_from_center_km !== null
+      ? `about ${activity.distance_from_center_km.toFixed(1)} km from destination center`
+      : "distance unavailable from current source";
+  return `${activity.name} (${activity.category}). ${distance}. Source: ${activity.source}.`;
+}
+
+function dayPurpose(
+  isArrivalDay: boolean,
+  isDepartureDay: boolean,
+  activities: DestinationActivityRecord[]
+): string {
+  if (isArrivalDay) {
+    return "Arrival, orientation, and nearby highlights.";
+  }
+  if (isDepartureDay) {
+    return "Final visits with departure buffer.";
+  }
+  const topCategory = activities[0]?.category;
+  if (topCategory) {
+    return `Core ${topCategory} exploration with geographically nearby stops.`;
+  }
+  return "Flexible exploration day.";
+}
+
+function dayIntensity(stopCount: number): "LIGHT" | "BALANCED" | "FULL" {
+  if (stopCount <= 1) {
+    return "LIGHT";
+  }
+  if (stopCount === 2) {
+    return "BALANCED";
+  }
+  return "FULL";
 }
 
 function buildDateRange(startDate: string, endDate: string): string[] {

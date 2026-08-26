@@ -9,6 +9,25 @@ export type TripPlanningRequest = {
   travelers: number;
   rooms: number;
   trip_type: "ROUND_TRIP" | "ONE_WAY";
+  destination_context?: {
+    id?: string | null;
+    name?: string | null;
+    canonical_display_name?: string | null;
+    city_or_locality?: string | null;
+    region?: string | null;
+    country?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+    destination_type?: string | null;
+    source?: string | null;
+    source_id?: string | null;
+  } | null;
+  trip_intent?: {
+    pace?: "RELAXED" | "BALANCED" | "PACKED" | null;
+    interests: string[];
+    must_include: string[];
+    avoid: string[];
+  } | null;
 };
 
 export type WeatherContextRequest = {
@@ -152,6 +171,8 @@ export type TripPlanningResponse = {
     origin_airport_code: string;
     destination_airport_code: string;
     destination_city: string;
+    destination_context?: TripPlanningRequest["destination_context"];
+    trip_intent?: TripPlanningRequest["trip_intent"];
   };
   summary: {
     route: string;

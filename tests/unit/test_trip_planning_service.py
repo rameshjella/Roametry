@@ -7,7 +7,12 @@ from app.application.hotel_search_service import HotelSearchService
 from app.application.trip_planning_service import TripPlanningService
 from app.models.flights import FlightProviderError, FlightSearchRequest
 from app.models.hotels import HotelProviderError, HotelSearchRequest
-from app.models.trips import TripPlanningRequest, TripPlanningValidationError
+from app.models.trips import (
+    TripDestinationContext,
+    TripPlanningIntent,
+    TripPlanningRequest,
+    TripPlanningValidationError,
+)
 from app.providers.demo_flight_provider import DemoFlightProvider
 from app.providers.demo_hotel_provider import DemoHotelProvider
 
@@ -160,4 +165,44 @@ def test_trip_service_raises_when_both_domains_fail() -> None:
                 trip_type="ROUND_TRIP",
             )
         )
+
+
+def test_trip_service_preserves_destination_context_from_discovery() -> None:
+    service = TripPlanningService(
+        FlightSearchService(DemoFlightProvider()),
+        HotelSearchService(DemoHotelProvider()),
+    )
+
+    response = service.plan_trip(
+        TripPlanningRequest(
+            origin="HYD",
+            destination="Goa",
+            departure_date=date(2026, 12, 10),
+            return_date=date(2026, 12, 13),
+            travelers=2,
+            rooms=1,
+            trip_type="ROUND_TRIP",
+            destination_context=TripDestinationContext(
+                id="OpenStreetMap Nominatim:1001",
+                name="Goa",
+                city_or_locality="Goa",
+                latitude=15.3004,
+                longitude=74.0855,
+                source="OpenStreetMap Nominatim",
+                source_id="1001",
+            ),
+            trip_intent=TripPlanningIntent(
+                pace="BALANCED",
+                interests=["culture"],
+                must_include=[],
+                avoid=[],
+            ),
+        )
+    )
+
+    assert response.request.destination_context is not None
+    assert response.request.destination_context.city_or_locality == "Goa"
+    assert response.request.trip_intent is not None
+    assert response.request.trip_intent.interests == ["culture"]
+
 

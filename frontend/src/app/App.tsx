@@ -239,7 +239,7 @@ export function App() {
       <main id="home" className="app-shell">
         <section className="shell-context" aria-live="polite">
           <h2 className="shell-page-title">{pageTitle}</h2>
-          <p className="shell-page-subtitle">Plan, compare, and decide with trusted sample travel data.</p>
+          <p className="shell-page-subtitle">Plan, compare, and decide with real destination context and clear trade-offs.</p>
         </section>
 
         <section className="hero-card" aria-labelledby="roametry-title">
@@ -248,8 +248,8 @@ export function App() {
           Plan your trip with clear trade-offs from the first click.
         </h1>
         <p className="subtext">
-          Roametry helps you move from destination idea to travel decision: choose trip type,
-          set what matters most, explore options, and save decisions you can restore anytime.
+          Roametry helps you move from destination discovery to a useful day-by-day plan: set what
+          matters most, review trade-offs, and keep decisions you can restore anytime.
         </p>
         <p className="hero-guidance">Start with one destination, then expand to multi-city when needed.</p>
         <div className="hero-cta-row" aria-label="Primary journey shortcuts">

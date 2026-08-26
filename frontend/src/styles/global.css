@@ -1127,6 +1127,27 @@ button:focus-visible {
   gap: var(--space-3);
 }
 
+.itinerary-context-card {
+  margin-top: var(--space-3);
+}
+
+.geo-preview {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.geo-preview svg {
+  width: 100%;
+  max-width: 560px;
+  border: 1px solid #d6deff;
+  border-radius: var(--radius-sm);
+  background: #f8faff;
+}
+
+.geo-preview ul {
+  padding-left: 1.1rem;
+}
+
 .itinerary-day-card {
   gap: var(--space-2);
 }
@@ -1153,6 +1174,13 @@ button:focus-visible {
 .itinerary-day-events li {
   display: grid;
   gap: 0.2rem;
+}
+
+.itinerary-day-summary {
+  border-top: 1px dashed #d8e0ff;
+  padding-top: var(--space-2);
+  display: grid;
+  gap: 0.25rem;
 }
 
 .itinerary-day-events .source-badge {

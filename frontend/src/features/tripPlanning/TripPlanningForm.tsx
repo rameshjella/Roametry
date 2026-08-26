@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import { ApiClientError, ValidationApiError } from "../../services/apiClient";
+import { searchDestinationActivities } from "../../services/destinationActivityApi";
 import { isRealDataModeEnabled } from "../../services/config";
 import { evaluateConstraintRecovery } from "../../services/tripRecoveryApi";
 import {
@@ -128,6 +129,8 @@ export function TripPlanningForm({
   const [form, setForm] = useState<FormState>(initialState);
   const [status, setStatus] = useState<UiStatus>("IDLE");
   const [response, setResponse] = useState<TripPlanningResponse | null>(null);
+  const [selectedDestinationContext, setSelectedDestinationContext] =
+    useState<DestinationRecord | null>(prefillDestination);
   const [validationMessages, setValidationMessages] = useState<ValidationMessage[]>([]);
   const [apiMessage, setApiMessage] = useState("");
   const [lastPlanRequest, setLastPlanRequest] = useState<TripPlanningRequest | null>(null);
@@ -238,6 +241,7 @@ export function TripPlanningForm({
       ...current,
       destination: preferredName,
     }));
+    setSelectedDestinationContext(prefillDestination);
     setWorkspaceMessage(
       `Destination selected from discovery: ${prefillDestination.name}. Source: ${prefillDestination.source}.`
     );
@@ -1809,6 +1813,89 @@ function reorderTripOptions(
     (item) => !rankedOptionIds.includes(item.trip_option_id)
   );
   return [...ranked, ...missing];
+}
+
+async function loadActivityContext(
+  response: TripPlanningResponse,
+  destinationContext: DestinationRecord | null,
+  preferences: TravelPreferenceProfile
+) {
+  const destinationQuery =
+    destinationContext?.city_or_locality ??
+    destinationContext?.name ??
+    response.request.destination_city;
+
+  try {
+    return await searchDestinationActivities({
+      destination_query: destinationQuery,
+      latitude: destinationContext?.latitude ?? null,
+      longitude: destinationContext?.longitude ?? null,
+      interest_tags: resolveIntentInterests(preferences),
+      limit: 18,
+    });
+  } catch {
+    return {
+      slice: "BUILD-41_DESTINATION_ACTIVITY_CONTEXT" as const,
+      status: "UNAVAILABLE" as const,
+      destination_query: destinationQuery,
+      activity_results: [],
+      metadata: {
+        result_count: 0,
+        result_limit: 18,
+        ordering_strategy: ["unavailable"],
+        generated_at: new Date().toISOString(),
+      },
+      provenance: {
+        provider_id: "destination_activity_service",
+        provider_name: "Destination activity service",
+        source_mode: "UNAVAILABLE" as const,
+        freshness: "UNAVAILABLE" as const,
+        retrieved_at: null,
+        attribution: "https://www.openstreetmap.org/copyright",
+      },
+      message: "Destination activity lookup is temporarily unavailable.",
+      warnings: ["Activity provider did not return results for this request."],
+    };
+  }
+}
+
+function resolvePace(preferences: TravelPreferenceProfile): "RELAXED" | "BALANCED" | "PACKED" {
+  if (preferences.priority === "COMFORT") {
+    return "RELAXED";
+  }
+  if (preferences.priority === "LOWEST_COST") {
+    return "PACKED";
+  }
+  return "BALANCED";
+}
+
+function resolveIntentInterests(preferences: TravelPreferenceProfile): string[] {
+  const interests: string[] = [];
+  preferences.soft_preferences.forEach((item) => {
+    if (item.preference_id === "BETTER_LOCATION") {
+      interests.push("culture");
+    }
+    if (item.preference_id === "COMFORT") {
+      interests.push("nature");
+    }
+    if (item.preference_id === "BEST_VALUE") {
+      interests.push("food");
+    }
+  });
+  return interests.length > 0 ? Array.from(new Set(interests)) : ["culture", "nature"];
+}
+
+function resolveIntentAvoid(preferences: TravelPreferenceProfile): string[] {
+  const avoid: string[] = [];
+  preferences.avoid_preferences.forEach((item) => {
+    if (item.preference_id === "AVOID_OVERNIGHT_FLIGHTS") {
+      avoid.push("late-night-only activities");
+    }
+    if (item.preference_id === "AVOID_LONG_FLIGHTS") {
+      avoid.push("long-distance transfers");
+    }
+  });
+  return avoid;
 }
 
 function hasHardConstraints(profile: TravelPreferenceProfile): boolean {

@@ -1,12 +1,14 @@
 import type { DecisionBrief } from "../decisionBrief/decisionBrief";
+import type { DestinationActivityResponse, DestinationRecord } from "../../types/destinations";
 import type {
   MultiCityPlanningResponse,
   MultiCityTripOption,
   TripOption,
   TripPlanningResponse,
+  TravelPreferenceProfile,
 } from "../../types/trips";
 
-export const ITINERARY_SCHEMA_VERSION = 2;
+export const ITINERARY_SCHEMA_VERSION = 3;
 
 export type ItineraryStatus = "PLANNING" | "CHOSEN" | "BUILDING" | "READY";
 
@@ -21,6 +23,22 @@ export type ItineraryDayEvent = {
   kind: ItineraryEventKind;
   title: string;
   detail: string;
+  place?: {
+    name: string;
+    category: string;
+    latitude: number | null;
+    longitude: number | null;
+    distance_from_center_km: number | null;
+    source: string;
+    source_url: string | null;
+  };
+};
+
+export type ItineraryDaySummary = {
+  purpose: string;
+  intensity: "LIGHT" | "BALANCED" | "FULL";
+  areas_covered: string[];
+  tradeoffs: string[];
 };
 
 export type ItineraryDay = {
@@ -29,6 +47,22 @@ export type ItineraryDay = {
   title: string;
   location: string;
   events: ItineraryDayEvent[];
+  summary?: ItineraryDaySummary;
+};
+
+export type TripPlanExplanation = {
+  why: string[];
+  tradeoffs: string[];
+  assumptions: string[];
+};
+
+export type ItineraryMapPoint = {
+  id: string;
+  day_number: number;
+  label: string;
+  latitude: number;
+  longitude: number;
+  category: string;
 };
 
 export type TripBriefDayEvent = {
@@ -93,6 +127,16 @@ export type SavedItineraryDefinition = {
   decision_summary: string;
   transportation_summary: string;
   accommodation_summary: string;
+  destination_context?: DestinationRecord | null;
+  plan_explanation?: TripPlanExplanation;
+  map_points?: ItineraryMapPoint[];
+  activity_provenance?: {
+    source_mode: "LIVE" | "DEMO" | "UNAVAILABLE";
+    provider_name: string;
+    freshness: "RETRIEVED" | "CACHED" | "UNAVAILABLE" | "UNKNOWN";
+    status: "SUCCESS" | "PARTIAL_SUCCESS" | "EMPTY" | "UNAVAILABLE" | "INVALID_QUERY";
+    message: string;
+  };
   trip_brief?: TripBriefArtifact;
   status: ItineraryStatus;
   days: ItineraryDay[];
@@ -106,6 +150,9 @@ export type BuildSingleTripItineraryInput = {
   response: TripPlanningResponse;
   selectedOption: TripOption;
   brief: DecisionBrief;
+  destinationContext?: DestinationRecord | null;
+  activityContext?: DestinationActivityResponse | null;
+  preferences?: TravelPreferenceProfile;
 };
 
 export type BuildMultiCityItineraryInput = {

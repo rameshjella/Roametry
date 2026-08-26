@@ -303,7 +303,8 @@ describe("itineraryBuilder", () => {
     expect(itinerary.days[0].location).toBe("Goa");
     expect(itinerary.days[0].events[0].kind).toBe("CONFIRMED");
     expect(itinerary.days[0].events.map((item) => item.detail).join(" ")).toMatch(/hyd to goi/i);
-    expect(itinerary.days[1].events.some((item) => item.kind === "PLACEHOLDER")).toBe(true);
+    expect(itinerary.days[1].events.some((item) => item.kind === "UNAVAILABLE")).toBe(true);
+    expect(itinerary.plan_explanation?.assumptions.join(" ")).toMatch(/straight-line distance/i);
     expect(itinerary.trip_brief?.title).toBe("Goa - Balanced");
     expect(itinerary.trip_brief?.route).toBe("HYD -> GOI");
     expect(itinerary.trip_brief?.decision_summary).toMatch(/best balanced fit/i);

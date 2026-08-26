@@ -78,6 +78,57 @@ export function ItineraryBuilderPanel({
         </div>
       </div>
 
+      {itinerary.activity_provenance ? (
+        <section className="result-card itinerary-context-card" aria-label="Activity data status">
+          <h4>Destination activity context</h4>
+          <p className="source-badge" role="status">
+            {itinerary.activity_provenance.status} - {itinerary.activity_provenance.source_mode}
+          </p>
+          <p className="status-note">Provider: {itinerary.activity_provenance.provider_name}</p>
+          <p className="status-note">Freshness: {itinerary.activity_provenance.freshness}</p>
+          <p>{itinerary.activity_provenance.message}</p>
+        </section>
+      ) : null}
+
+      {itinerary.plan_explanation ? (
+        <section className="result-card" aria-label="Why this plan">
+          <h4>Why this plan?</h4>
+          {itinerary.plan_explanation.why.length > 0 ? (
+            <ul>
+              {itinerary.plan_explanation.why.map((line) => (
+                <li key={`${itinerary.id}-why-${line}`}>{line}</li>
+              ))}
+            </ul>
+          ) : null}
+          <h5>Trade-offs</h5>
+          {itinerary.plan_explanation.tradeoffs.length > 0 ? (
+            <ul>
+              {itinerary.plan_explanation.tradeoffs.map((line) => (
+                <li key={`${itinerary.id}-tradeoff-expl-${line}`}>{line}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="status-note">No additional trade-offs were detected for this selection.</p>
+          )}
+          <h5>Assumptions</h5>
+          <ul>
+            {itinerary.plan_explanation.assumptions.map((line) => (
+              <li key={`${itinerary.id}-assumption-${line}`}>{line}</li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {itinerary.map_points && itinerary.map_points.length > 0 ? (
+        <section className="result-card" aria-label="Geographic overview">
+          <h4>Geographic overview</h4>
+          <p className="status-note">
+            This view shows approximate spatial spread from available coordinates. It is not turn-by-turn routing.
+          </p>
+          <GeoPreview points={itinerary.map_points} />
+        </section>
+      ) : null}
+
       <div className="trip-action-row">
         <div className="field-group">
           <label htmlFor={`itinerary-status-${itinerary.id}`}>Trip status</label>
@@ -288,9 +339,28 @@ export function ItineraryBuilderPanel({
                       <p>
                         <strong>{item.title}:</strong> {item.detail}
                       </p>
+                      {item.place?.source_url ? (
+                        <p className="status-note">
+                          <a href={item.place.source_url} target="_blank" rel="noreferrer">
+                            Open source reference
+                          </a>
+                        </p>
+                      ) : null}
                     </li>
                   ))}
                 </ul>
+              ) : null}
+              {day.summary ? (
+                <div className="itinerary-day-summary">
+                  <p className="status-note">Purpose: {day.summary.purpose}</p>
+                  <p className="status-note">Intensity: {day.summary.intensity}</p>
+                  {day.summary.areas_covered.length > 0 ? (
+                    <p className="status-note">Areas: {day.summary.areas_covered.join(", ")}</p>
+                  ) : null}
+                  {day.summary.tradeoffs.length > 0 ? (
+                    <p className="status-note">Trade-off: {day.summary.tradeoffs[0]}</p>
+                  ) : null}
+                </div>
               ) : null}
             </article>
           ))
@@ -300,6 +370,71 @@ export function ItineraryBuilderPanel({
         </p>
       </section>
     </section>
+  );
+}
+
+function GeoPreview({
+  points,
+}: {
+  points: NonNullable<SavedItineraryDefinition["map_points"]>;
+}) {
+  const latitudes = points.map((item) => item.latitude);
+  const longitudes = points.map((item) => item.longitude);
+  const minLat = Math.min(...latitudes);
+  const maxLat = Math.max(...latitudes);
+  const minLng = Math.min(...longitudes);
+  const maxLng = Math.max(...longitudes);
+  const width = 480;
+  const height = 220;
+  const pad = 20;
+
+  const scale = (value: number, min: number, max: number, size: number) => {
+    if (max === min) {
+      return size / 2;
+    }
+    return ((value - min) / (max - min)) * (size - pad * 2) + pad;
+  };
+
+  const projected = points.map((point) => ({
+    ...point,
+    x: scale(point.longitude, minLng, maxLng, width),
+    y: height - scale(point.latitude, minLat, maxLat, height),
+  }));
+
+  return (
+    <div className="geo-preview" role="img" aria-label="Itinerary geographic spread preview">
+      <svg viewBox={`0 0 ${width} ${height}`}>
+        {projected.slice(1).map((point, index) => {
+          const previous = projected[index];
+          return (
+            <line
+              key={`line-${point.id}`}
+              x1={previous.x}
+              y1={previous.y}
+              x2={point.x}
+              y2={point.y}
+              stroke="#93a5e8"
+              strokeWidth="1.5"
+            />
+          );
+        })}
+        {projected.map((point) => (
+          <g key={point.id}>
+            <circle cx={point.x} cy={point.y} r="4" fill="#3040ad" />
+            <text x={point.x + 6} y={point.y - 6} fontSize="10" fill="#233070">
+              D{point.day_number}
+            </text>
+          </g>
+        ))}
+      </svg>
+      <ul>
+        {points.slice(0, 8).map((point) => (
+          <li key={`legend-${point.id}`}>
+            Day {point.day_number}: {point.label} ({point.category})
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

@@ -45,6 +45,8 @@ class TripPlanningRequest(BaseModel):
     travelers: int = Field(ge=1, le=9)
     rooms: int = Field(ge=1, le=4)
     trip_type: TripType = "ROUND_TRIP"
+    destination_context: "TripDestinationContext | None" = None
+    trip_intent: "TripPlanningIntent | None" = None
 
     @field_validator("origin", "destination", mode="before")
     @classmethod
@@ -135,6 +137,47 @@ class NormalizedTripPlanningRequest(BaseModel):
     origin_airport_code: str
     destination_airport_code: str
     destination_city: str
+    destination_context: "TripDestinationContext | None" = None
+    trip_intent: "TripPlanningIntent | None" = None
+
+
+class TripDestinationContext(BaseModel):
+    id: str | None = None
+    name: str | None = None
+    canonical_display_name: str | None = None
+    city_or_locality: str | None = None
+    region: str | None = None
+    country: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+    destination_type: str | None = None
+    source: str | None = None
+    source_id: str | None = None
+
+
+class TripPlanningIntent(BaseModel):
+    pace: Literal["RELAXED", "BALANCED", "PACKED"] | None = None
+    interests: list[str] = Field(default_factory=list, max_length=8)
+    must_include: list[str] = Field(default_factory=list, max_length=6)
+    avoid: list[str] = Field(default_factory=list, max_length=6)
+
+    @field_validator("interests", "must_include", "avoid", mode="before")
+    @classmethod
+    def normalize_intent_lines(cls, value: object) -> object:
+        if not isinstance(value, list):
+            return value
+        normalized: list[str] = []
+        seen: set[str] = set()
+        for item in value:
+            if not isinstance(item, str):
+                continue
+            text = " ".join(item.split()).strip()
+            key = text.lower()
+            if not text or key in seen:
+                continue
+            seen.add(key)
+            normalized.append(text)
+        return normalized
 
 
 class TripSummary(BaseModel):

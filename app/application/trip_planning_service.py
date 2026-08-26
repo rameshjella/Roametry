@@ -195,6 +195,8 @@ class TripPlanningService:
             domain_outcomes, trip_options
         )
 
+        warnings.extend(self._build_resolution_warnings(normalized))
+
         summary = TripSummary(
             route=f"{normalized.origin_airport_code} -> {normalized.destination_city}",
             departure_date=normalized.departure_date,
@@ -238,8 +240,9 @@ class TripPlanningService:
 
     def _normalize_request(self, request: TripPlanningRequest) -> NormalizedTripPlanningRequest:
         origin_airport_code = self._resolve_airport_code(request.origin)
-        destination_airport_code = self._resolve_airport_code(request.destination)
-        destination_city = self._resolve_city_name(request.destination, destination_airport_code)
+        destination_input = request.destination_context.city_or_locality if request.destination_context and request.destination_context.city_or_locality else request.destination
+        destination_airport_code = self._resolve_airport_code(destination_input)
+        destination_city = self._resolve_city_name(destination_input, destination_airport_code)
 
         return NormalizedTripPlanningRequest(
             origin=request.origin,
@@ -252,7 +255,26 @@ class TripPlanningService:
             origin_airport_code=origin_airport_code,
             destination_airport_code=destination_airport_code,
             destination_city=destination_city,
+            destination_context=request.destination_context,
+            trip_intent=request.trip_intent,
         )
+
+    def _build_resolution_warnings(self, normalized: NormalizedTripPlanningRequest) -> list[str]:
+        warnings: list[str] = []
+        context = normalized.destination_context
+        if context and context.source:
+            warnings.append(
+                f"Destination context reused from discovery source {context.source}."
+            )
+        if context and (context.latitude is None or context.longitude is None):
+            warnings.append(
+                "Destination coordinates are unavailable from the selected source. Geographic sequencing uses destination-level grouping only."
+            )
+        if not context:
+            warnings.append(
+                "Destination discovery context is unavailable for this request; itinerary enrichment may be limited."
+            )
+        return warnings
 
     def _validate_request(self, request: NormalizedTripPlanningRequest) -> list[ValidationMessage]:
         messages: list[ValidationMessage] = []
