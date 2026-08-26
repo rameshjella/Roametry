@@ -296,6 +296,17 @@ button:focus-visible {
   padding: 0.3rem 0.7rem;
   font-size: 0.88rem;
   color: #263062;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.result-card h3,
+.result-card h4,
+.result-card p,
+.result-card li,
+.status-note,
+.field-error {
+  overflow-wrap: anywhere;
 }
 
 .result-card h3,
@@ -365,6 +376,10 @@ button:focus-visible {
   flex-wrap: wrap;
 }
 
+.trip-action-row .primary-button {
+  grid-column: auto;
+}
+
 .trip-action-row .secondary-button {
   min-height: 2.3rem;
 }
@@ -385,6 +400,7 @@ button:focus-visible {
 .comparison-header-actions {
   display: flex;
   gap: var(--space-3);
+  flex-wrap: wrap;
 }
 
 .scenario-form {
@@ -441,6 +457,8 @@ button:focus-visible {
 
 .dialog-card {
   width: min(520px, 100%);
+  max-height: 92vh;
+  overflow: auto;
   background: #fff;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -454,6 +472,11 @@ button:focus-visible {
   display: flex;
   gap: var(--space-3);
   justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.dialog-actions .primary-button {
+  grid-column: auto;
 }
 
 .scenario-inline-form {
@@ -656,6 +679,20 @@ button:focus-visible {
   justify-self: start;
 }
 
+@media (max-width: 1024px) {
+  .workspace-controls-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .workspace-search {
+    grid-column: 1 / -1;
+  }
+
+  .recovery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 720px) {
   .hero-card,
   .surface-card,
@@ -708,7 +745,13 @@ button:focus-visible {
 
   .comparison-header-actions {
     width: 100%;
-    flex-wrap: wrap;
+  }
+
+  .trip-action-row .secondary-button,
+  .trip-action-row .primary-button,
+  .dialog-actions .secondary-button,
+  .dialog-actions .primary-button {
+    width: 100%;
   }
 
   .scenario-grid {

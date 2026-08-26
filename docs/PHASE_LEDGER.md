@@ -26,6 +26,7 @@
 | BUILD-18 | Product Quality & Demo Hardening | Close remaining quality validation gaps where deterministic live paths exist, harden demo confidence, and expand traceable release evidence without architecture changes | DONE | 2026-08-26 | `frontend/src/app/App.e2e.local.test.tsx`, `frontend/src/features/tripRecovery/ConstraintRecoveryPanel.test.tsx`, `docs/PHASE_LEDGER.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/DECISIONS.md`, `docs/PRODUCT.md`, `docs/AI_ENGINEERING_CONTEXT.md`, `README.md` | `python -u -m pytest -q`, `python -u -m pytest -q tests/integration`, `npm run test -- --run`, `./scripts/run-local-e2e.ps1` | AC-18-01..AC-18-47 PASS_WITH_LIMITATION | Unsupported recovery pinpoint fallback remains non-practical in live deterministic demo data path; safety remains unit/integration + UI validated | BUILD-19 |
 | BUILD-19 | Product Hardening & Demo Reliability | Strengthen release confidence via evidence-driven reliability hardening, explicit failure semantics, and full regression-safe validation before BUILD-20 UX focus | DONE | 2026-08-26 | `scripts/run-local-e2e.ps1`, `docs/PHASE_LEDGER.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/DECISIONS.md`, `docs/PRODUCT.md`, `docs/AI_ENGINEERING_CONTEXT.md`, `README.md` | `python -u -m pytest -q`, `python -u -m pytest -q tests/integration`, `npm run test -- --run`, `./scripts/run-local-e2e.ps1`, `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` | AC-19-01..AC-19-50 PASS_WITH_LIMITATION | Visual pixel-certification remains unavailable without a screenshot/visual-regression harness; unsupported recovery pinpoint fallback remains layered coverage | BUILD-20 |
 | BUILD-20 | Product Experience / UX Elevation | Elevate product coherence, visual hierarchy, and decision clarity across core journeys while preserving deterministic behavior and architecture boundaries | DONE | 2026-08-26 | `frontend/src/app/App.tsx`, `frontend/src/styles/global.css`, `frontend/src/features/tripPreferences/TripPreferencePanel.tsx`, `frontend/src/features/tripRecovery/ConstraintRecoveryPanel.tsx`, `frontend/src/features/decisionWorkspace/DecisionWorkspace.tsx`, `frontend/src/features/decisionWorkspace/SavedScenarioCard.tsx`, `frontend/src/app/App.test.tsx`, `docs/PHASE_LEDGER.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/DECISIONS.md`, `docs/PRODUCT.md`, `docs/UX_PRINCIPLES.md`, `docs/AI_ENGINEERING_CONTEXT.md`, `README.md` | `python -u -m pytest -q`, `python -u -m pytest -q tests/integration`, `npm run test -- --run`, `./scripts/run-local-e2e.ps1 -StartBackend`, `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` | AC-20-01..AC-20-50 PASS_WITH_LIMITATION | No screenshot/pixel visual-regression harness; visual validation remains practical/manual plus automated interaction coverage | BUILD-21 candidate selection |
+| BUILD-21 | Visual Quality, Responsive Assurance & Release Polish | Strengthen visual trust, responsive action safety, and demo/release confidence with targeted evidence-driven UI refinements and full regression validation | DONE | 2026-08-26 | `frontend/src/styles/global.css`, `frontend/src/features/tripPlanning/TripPlanningForm.tsx`, `docs/PHASE_LEDGER.md` | `python -u -m pytest -q`, `python -u -m pytest -q tests/integration`, `npm run test -- --run` (E2E gate disabled), `./scripts/run-local-e2e.ps1 -StartBackend`, `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` | AC-21-01..AC-21-56 PASS_WITH_LIMITATION | No screenshot/pixel visual-regression baseline; responsive/overflow confidence remains evidence-backed but non-pixel-certified | BUILD-22 candidate selection |
 
 ## BUILD-17 E2E Scenario Inventory
 - `E2E-A01` - Application loads core planner surfaces.
@@ -314,6 +315,120 @@
 ## BUILD-20 Final Status
 - Status: `PASS_WITH_LIMITATION`.
 - Final decision: `READY_FOR_BUILD_21`.
+
+## BUILD-21 Objective
+- Improve visual consistency, long-content robustness, responsive control safety, and action hierarchy with minimal frontend-only changes while preserving deterministic planner/workspace/recovery behavior and all architecture/contracts.
+
+## BUILD-21 Implementation Notes
+- Inspect-first pass completed across docs (`ARCHITECTURE`, `DECISIONS`, `PRODUCT`, `UX_PRINCIPLES`, `AI_ENGINEERING_CONTEXT`, `PHASE_LEDGER`), major planner/workspace/recovery components, tests, and local E2E harness before edits.
+- CSS hardening in `frontend/src/styles/global.css` adds overflow wrapping for card/status text, badge wrapping safety, dialog scroll containment, dialog/action button wrapping on narrow screens, and tablet breakpoint improvements for workspace/recovery control density.
+- Single-trip compare CTA in `frontend/src/features/tripPlanning/TripPlanningForm.tsx` is promoted to primary emphasis after selection to reinforce action hierarchy in decision flow.
+
+## BUILD-21 Test and E2E Evidence
+- `python -u -m pytest -q` -> PASS (exit `0`, `[100%]` in captured log).
+- `python -u -m pytest -q tests/integration` -> PASS (exit `0`, `[100%]` in captured log).
+- `npm run test -- --run` (after clearing local E2E env flags) -> PASS (exit `0`; `9 passed`, `1 skipped`; `60 passed`, `14 skipped`).
+- `./scripts/run-local-e2e.ps1 -StartBackend` -> PASS (exit `0`; `14 passed` live local E2E scenarios).
+- `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` -> FAIL-AS-DESIGNED (exit `1`; explicit backend unreachable message).
+
+## BUILD-21 Acceptance Matrix
+| Criterion | Evidence | Status |
+| --- | --- | --- |
+| AC-21-01 Repository and existing UX patterns inspected before modification | Inspect-first pass over docs/components/tests before edits; BUILD-21 scope set from observed gaps only | PASS |
+| AC-21-02 Existing architecture preserved | UI/CSS-only changes; React -> API -> FastAPI -> services -> providers chain unchanged | PASS |
+| AC-21-03 Existing API contracts preserved | No endpoint/request/response changes; backend + integration suites PASS | PASS |
+| AC-21-04 Existing persistence contracts preserved | Decision workspace schema/repository untouched; frontend tests PASS | PASS |
+| AC-21-05 Entry experience remains journey-first | Existing BUILD-20 journey map and section framing preserved | PASS |
+| AC-21-06 Single-trip planning hierarchy remains clear | Planner sections and primary plan action retained; compare CTA emphasis improved | PASS |
+| AC-21-07 Multi-city hierarchy remains clear | Multi-city structure unchanged with responsive density improvements around controls | PASS |
+| AC-21-08 Results remain scanable | Card text wrapping hardening prevents long-content clipping in result/status cards | PASS |
+| AC-21-09 Primary actions remain visually obvious | Plan actions remain primary; selected-options compare CTA promoted to primary in trip flow | PASS |
+| AC-21-10 Secondary actions do not overpower primary actions | Save/update/discard and utility controls remain secondary while plan/compare actions stand out | PASS |
+| AC-21-11 Preference Must/Prefer/Avoid semantics remain clear | Existing explicit preference language preserved; tests for panel remain passing | PASS |
+| AC-21-12 Recovery Apply/Reset semantics remain explicit | Recovery panel contract and controls unchanged; live E2E `E2E-E01/E2E-E02` PASS | PASS |
+| AC-21-13 Workspace compare/baseline guidance remains understandable | Decision workspace compare/baseline guidance unchanged and test-covered | PASS |
+| AC-21-14 Save/update/discard state remains understandable | Existing state messaging retained; App + workspace tests PASS | PASS |
+| AC-21-15 Empty states remain actionable | Existing empty-state copy retained and covered in frontend tests | PASS |
+| AC-21-16 Loading states remain understandable | Existing loading status messaging retained; frontend tests PASS | PASS |
+| AC-21-17 Partial states remain understandable | Existing partial-success sections retained; frontend tests PASS | PASS |
+| AC-21-18 API error states remain user-safe | Existing safe API error rendering retained; frontend tests PASS | PASS |
+| AC-21-19 Backend-unavailable behavior remains user-safe | Local E2E harness unreachable backend path remains explicit and non-zero fail (`exit 1`) | PASS |
+| AC-21-20 No new horizontal overflow introduced | Added overflow-wrap, badge wrapping, dialog scroll containment; no regression observed in test matrix | PASS_WITH_LIMITATION |
+| AC-21-21 Narrow layouts remain usable | Mobile action stacking and dialog action wrapping added; live flows and frontend tests PASS | PASS_WITH_LIMITATION |
+| AC-21-22 Multi-city leg/stay content remains readable on narrow screens | Existing mobile grid collapse preserved; added wrapping safeguards for long textual content | PASS_WITH_LIMITATION |
+| AC-21-23 Long content does not break primary layouts | Overflow wrapping added for card/status/list text plus source badges | PASS |
+| AC-21-24 Dialogs remain usable on narrow screens | Dialog card now bounded (`max-height`) with internal scroll; dialog actions wrap and stack on mobile | PASS_WITH_LIMITATION |
+| AC-21-25 Primary actions remain reachable on narrow screens | Mobile width rules now stack both primary and secondary actions to full width | PASS |
+| AC-21-26 Keyboard interaction remains functional | No keyboard behavior regressions; existing role/label-driven tests and live E2E PASS | PASS |
+| AC-21-27 Focus visibility remains present | Existing `:focus-visible` outline styles preserved for inputs/selects/buttons | PASS |
+| AC-21-28 No color-only status meaning introduced | BUILD-21 changes are structural/styling only; status semantics remain textual | PASS |
+| AC-21-29 Semantic labels remain intact | No label/heading removal; existing tests and E2E selectors continue to pass | PASS |
+| AC-21-30 Result-card hierarchy remains truthful | No score/ranking/provenance field changes; only presentation safety/hierarchy refinements | PASS |
+| AC-21-31 Provenance remains truthful | Provenance/source badges unchanged semantically; live and unit/frontend tests PASS | PASS |
+| AC-21-32 No fabricated travel data introduced | No data fixture/runtime payload changes in BUILD-21 | PASS |
+| AC-21-33 Deterministic scoring remains unchanged | No backend preference/recovery scoring code edits; full backend suite PASS | PASS |
+| AC-21-34 Deterministic ranking remains unchanged | No planner ranking/tie-break logic edits; integration + live E2E PASS | PASS |
+| AC-21-35 Deterministic recovery remains unchanged | Recovery contracts/logic untouched; existing tests/live E2E PASS | PASS |
+| AC-21-36 Multi-city composition remains unchanged | No multi-city orchestration/composition edits; tests PASS | PASS |
+| AC-21-37 Decision Workspace behavior remains unchanged | Repository/workspace behavior untouched; workspace tests PASS | PASS |
+| AC-21-38 Restore still recalculates through canonical planner APIs | Restore-path behavior unchanged; existing App/live E2E coverage PASS | PASS |
+| AC-21-39 No storage bypass introduced | No new localStorage/sessionStorage direct usage beyond repository abstractions | PASS |
+| AC-21-40 No provider bypass introduced | No frontend/backend/provider boundary edits | PASS |
+| AC-21-41 No unnecessary dependency introduced | No dependency changes in manifests | PASS |
+| AC-21-42 ₹0 constraint preserved | No paid services/infrastructure/dependencies introduced | PASS |
+| AC-21-43 No AI runtime dependency introduced | No AI/LLM/agent/vector/runtime additions | PASS |
+| AC-21-44 Performance remains bounded | No request loops/polling/unbounded UI processing introduced | PASS |
+| AC-21-45 Existing E2E scenarios remain passing | `./scripts/run-local-e2e.ps1 -StartBackend` reports all 14 scenarios passing | PASS |
+| AC-21-46 Backend tests pass | `python -u -m pytest -q` exit `0` | PASS |
+| AC-21-47 Integration tests pass | `python -u -m pytest -q tests/integration` exit `0` | PASS |
+| AC-21-48 Frontend tests pass | `npm run test -- --run` exit `0` | PASS |
+| AC-21-49 Live local E2E passes | `./scripts/run-local-e2e.ps1 -StartBackend` exit `0` | PASS |
+| AC-21-50 BUILD-03..20 regressions pass | Full backend/integration/frontend/live E2E matrix green after BUILD-21 changes | PASS |
+| AC-21-51 Visual consistency improves or remains stable | Shared CSS refinements improve consistency for text wrapping and action/density behavior | PASS_WITH_LIMITATION |
+| AC-21-52 Action hierarchy improves or remains stable | Compare action emphasis improved; no regressions in action semantics/tests | PASS |
+| AC-21-53 Responsive confidence improves or remains stable | Tablet/mobile control wrapping and dialog constraints improved; tests/E2E remain green | PASS_WITH_LIMITATION |
+| AC-21-54 No blocking UX regression introduced | Full regression matrix and live local E2E remain passing | PASS |
+| AC-21-55 Demo storytelling remains coherent | Existing journey framing retained with safer responsive presentation | PASS |
+| AC-21-56 Completion evidence is reproducible and truthful | Commands, outcomes, and limitations documented with explicit PASS/PASS_WITH_LIMITATION | PASS |
+
+## BUILD-21 Product Quality Gates
+| Gate | Status | Evidence |
+| --- | --- | --- |
+| GATE-01 Core functionality | PASS | Full backend/integration/frontend/live E2E matrix passes |
+| GATE-02 Planning UX | PASS | Single-trip plan flow preserved; compare CTA hierarchy strengthened |
+| GATE-03 Multi-city UX | PASS | Multi-city flow preserved with responsive density improvements |
+| GATE-04 Decision continuity UX | PASS | Save/restore/update/discard behaviors unchanged and passing |
+| GATE-05 Preference UX | PASS | Must/Prefer/Avoid semantics unchanged and still explicit |
+| GATE-06 Constraint recovery UX | PASS | Explicit apply/reset semantics preserved and live-validated |
+| GATE-07 Comparison clarity | PASS | Compare flow retained with clearer action prominence in trip flow |
+| GATE-08 Workspace clarity | PASS | Workspace controls remain structured; tablet density improved |
+| GATE-09 E2E execution | PASS | Live local E2E harness run passes all 14 scenarios |
+| GATE-10 Regression | PASS | BUILD-03..20 behavior preserved by full matrix rerun |
+| GATE-11 ₹0 | PASS | No paid service/infrastructure/dependency introduced |
+| GATE-12 Architecture | PASS | No architecture or boundary changes |
+| GATE-13 Security | PASS | No secret exposure/dependency expansion; safe backend-unreachable message retained |
+| GATE-14 Accessibility | PASS_WITH_LIMITATION | Semantic tests and keyboard paths pass; no dedicated automated WCAG scanner in repo |
+| GATE-15 Responsive quality | PASS_WITH_LIMITATION | Responsive hardening added and exercised, but no pixel/screenshot regression harness |
+| GATE-16 Determinism | PASS | No deterministic planner/scoring/recovery/workspace logic changes |
+| GATE-17 Error-state quality | PASS | Loading/empty/partial/API/backend-unavailable paths remain actionable |
+| GATE-18 Data integrity | PASS | Persistence contract unchanged; repository behavior remains test-passing |
+| GATE-19 Performance | PASS | UI-only lightweight changes; no unbounded runtime patterns introduced |
+| GATE-20 Demo readiness | PASS | Journey remains coherent and all live scenarios pass |
+| GATE-21 Product coherence | PASS | BUILD-20 journey structure preserved with incremental polish |
+| GATE-22 Visual consistency | PASS_WITH_LIMITATION | Consistency improved via shared CSS hardening; no screenshot diff baseline |
+| GATE-23 Decision clarity | PASS | Primary compare action hierarchy improved in trip decision flow |
+| GATE-24 No fabricated information | PASS | No fabricated data or provenance changes introduced |
+| GATE-25 Release evidence quality | PASS | Reproducible command set and explicit limitation reporting included |
+
+## BUILD-21 Limitations
+- No screenshot/pixel visual-regression harness exists, so visual/responsive confidence remains practical and evidence-driven rather than pixel-certified.
+
+## BUILD-21 Deferred Enhancements
+- Optional low-maintenance visual-regression approach remains deferred unless a zero-cost/stable strategy is approved in a future build.
+
+## BUILD-21 Final Status
+- Status: `PASS_WITH_LIMITATION`.
+- Final decision: `READY_FOR_BUILD_22`.
 
 ## BUILD-17 Acceptance and Traceability Matrix
 | Criterion | Layer | Primary Test Mapping | Expected Outcome | Status |

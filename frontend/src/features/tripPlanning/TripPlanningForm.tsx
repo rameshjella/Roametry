@@ -927,7 +927,7 @@ function TripOptionsView({
       <div className="trip-action-row">
         <button
           type="button"
-          className="secondary-button"
+          className="primary-button"
           onClick={onOpenCompare}
           disabled={selectedOptionIds.length === 0}
         >
