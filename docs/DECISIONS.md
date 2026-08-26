@@ -222,3 +222,14 @@ Scoring scale: 1 (weak) to 5 (strong).
 - Recovery messaging should be calm and action-oriented, clearly reinforcing explicit apply/reset behavior and non-destructive defaults.
 - Existing E2E IDs and deterministic behavior assertions remain intact; unit tests may be updated to avoid brittle DOM-order assumptions after UX layout refinements.
 
+## BUILD-21 Visual Quality, Responsive Assurance and Release Polish Decisions
+- BUILD-21 remains a targeted polish/hardening build and does not expand architecture or domain capabilities.
+- Responsive safety should prioritize deterministic, low-risk changes (wrapping, spacing, action density, dialog containment) over redesign.
+- Existing local E2E runner semantics and scenario inventory remain the release gate; no weakening of tests is permitted.
+
+## BUILD-22 Visual Confidence and Responsive Validation Hardening Decisions
+- BUILD-22 must inspect and justify visual-validation tooling rather than adding screenshot dependencies by default.
+- Screenshot/pixel-diff tooling is deferred in BUILD-22 because current repo lacks browser automation baseline and adding it now increases maintenance burden under ₹0 constraints.
+- BUILD-22 introduces zero-dependency responsive interaction contract tests as a deterministic visual-confidence layer that complements existing suites.
+- Visual/responsive hardening remains frontend-only (`CSS + tests`) and must not change planning/scoring/recovery semantics, API contracts, or persistence contracts.
+

@@ -107,6 +107,12 @@ Compact engineering memory for future AI coding agents working on Roametry.
 - Keep existing local E2E IDs and coverage intent unchanged; update assertions only when UX structure changes legitimately.
 - Preference and recovery messaging must stay truthful and explicit (no fabricated AI behavior, no automatic recovery apply semantics).
 
+## BUILD-22 Lock
+- Preserve BUILD-21 architecture/contracts and all deterministic planning/scoring/recovery/workspace behavior.
+- Evaluate screenshot/pixel tooling explicitly before adding dependencies; do not add visual tooling by default.
+- If screenshot tooling adds disproportionate maintenance burden under ₹0 constraints, prefer zero-dependency responsive/interaction validation and document limitations honestly.
+- Keep local E2E runner semantics unchanged, including fail-fast backend-unreachable behavior with non-zero exit.
+
 ## Global Working Rules
 1. Inspect before implementing.
 2. Preserve working functionality.

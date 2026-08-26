@@ -7,6 +7,7 @@ body {
   font-family: Inter, "Segoe UI", Arial, sans-serif;
   background: linear-gradient(180deg, #f6f8fe 0%, #ffffff 45%);
   color: var(--color-text);
+  line-height: 1.45;
 }
 
 #root {
@@ -99,12 +100,13 @@ h2 {
   display: inline-block;
   border: 1px solid #c8d2ff;
   border-radius: 999px;
-  padding: 0.4rem 0.75rem;
+  padding: 0.45rem 0.8rem;
   text-decoration: none;
   color: #2f3d84;
   background: #f4f7ff;
   font-weight: 600;
   font-size: 0.9rem;
+  min-height: 2.5rem;
 }
 
 .journey-step:hover {
@@ -176,6 +178,7 @@ button:focus-visible {
   color: var(--color-brand-contrast);
   font-weight: 700;
   cursor: pointer;
+  min-height: 2.6rem;
 }
 
 .secondary-button {
@@ -186,6 +189,7 @@ button:focus-visible {
   color: var(--color-text);
   font-weight: 600;
   cursor: pointer;
+  min-height: 2.6rem;
 }
 
 .secondary-button[disabled] {
@@ -433,6 +437,7 @@ button:focus-visible {
   padding: var(--space-4);
   background: #fff;
   overflow-wrap: anywhere;
+  min-width: 0;
 }
 
 .comparison-card-baseline {
@@ -459,6 +464,7 @@ button:focus-visible {
   width: min(520px, 100%);
   max-height: 92vh;
   overflow: auto;
+  overscroll-behavior: contain;
   background: #fff;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -635,6 +641,7 @@ button:focus-visible {
   display: grid;
   gap: var(--space-2);
   background: #fff;
+  min-width: 0;
 }
 
 .preferences-block h4 {
@@ -667,6 +674,7 @@ button:focus-visible {
   display: grid;
   gap: var(--space-2);
   background: #fff;
+  min-width: 0;
 }
 
 .recovery-card h4,
@@ -680,6 +688,18 @@ button:focus-visible {
 }
 
 @media (max-width: 1024px) {
+  .comparison-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .preferences-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .journey-leg-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .workspace-controls-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

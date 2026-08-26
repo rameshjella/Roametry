@@ -27,6 +27,7 @@
 | BUILD-19 | Product Hardening & Demo Reliability | Strengthen release confidence via evidence-driven reliability hardening, explicit failure semantics, and full regression-safe validation before BUILD-20 UX focus | DONE | 2026-08-26 | `scripts/run-local-e2e.ps1`, `docs/PHASE_LEDGER.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/DECISIONS.md`, `docs/PRODUCT.md`, `docs/AI_ENGINEERING_CONTEXT.md`, `README.md` | `python -u -m pytest -q`, `python -u -m pytest -q tests/integration`, `npm run test -- --run`, `./scripts/run-local-e2e.ps1`, `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` | AC-19-01..AC-19-50 PASS_WITH_LIMITATION | Visual pixel-certification remains unavailable without a screenshot/visual-regression harness; unsupported recovery pinpoint fallback remains layered coverage | BUILD-20 |
 | BUILD-20 | Product Experience / UX Elevation | Elevate product coherence, visual hierarchy, and decision clarity across core journeys while preserving deterministic behavior and architecture boundaries | DONE | 2026-08-26 | `frontend/src/app/App.tsx`, `frontend/src/styles/global.css`, `frontend/src/features/tripPreferences/TripPreferencePanel.tsx`, `frontend/src/features/tripRecovery/ConstraintRecoveryPanel.tsx`, `frontend/src/features/decisionWorkspace/DecisionWorkspace.tsx`, `frontend/src/features/decisionWorkspace/SavedScenarioCard.tsx`, `frontend/src/app/App.test.tsx`, `docs/PHASE_LEDGER.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/DECISIONS.md`, `docs/PRODUCT.md`, `docs/UX_PRINCIPLES.md`, `docs/AI_ENGINEERING_CONTEXT.md`, `README.md` | `python -u -m pytest -q`, `python -u -m pytest -q tests/integration`, `npm run test -- --run`, `./scripts/run-local-e2e.ps1 -StartBackend`, `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` | AC-20-01..AC-20-50 PASS_WITH_LIMITATION | No screenshot/pixel visual-regression harness; visual validation remains practical/manual plus automated interaction coverage | BUILD-21 candidate selection |
 | BUILD-21 | Visual Quality, Responsive Assurance & Release Polish | Strengthen visual trust, responsive action safety, and demo/release confidence with targeted evidence-driven UI refinements and full regression validation | DONE | 2026-08-26 | `frontend/src/styles/global.css`, `frontend/src/features/tripPlanning/TripPlanningForm.tsx`, `docs/PHASE_LEDGER.md` | `python -u -m pytest -q`, `python -u -m pytest -q tests/integration`, `npm run test -- --run` (E2E gate disabled), `./scripts/run-local-e2e.ps1 -StartBackend`, `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` | AC-21-01..AC-21-56 PASS_WITH_LIMITATION | No screenshot/pixel visual-regression baseline; responsive/overflow confidence remains evidence-backed but non-pixel-certified | BUILD-22 candidate selection |
+| BUILD-22 | Visual Confidence and Responsive Validation Hardening | Strengthen release-grade visual/responsive confidence using zero-dependency validation and targeted CSS hardening while preserving frozen product/domain behavior | DONE | 2026-08-26 | `frontend/src/styles/global.css`, `frontend/src/features/decisionWorkspace/DecisionWorkspace.responsive.contract.test.tsx`, `docs/PHASE_LEDGER.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/DECISIONS.md`, `docs/PRODUCT.md`, `docs/UX_PRINCIPLES.md`, `docs/AI_ENGINEERING_CONTEXT.md`, `README.md` | `python -u -m pytest -q`, `python -u -m pytest -q tests/integration`, `npm --prefix frontend run test -- --run` (E2E gate disabled), `./scripts/run-local-e2e.ps1 -StartBackend`, `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` | AC-22-01..AC-22-60 PASS_WITH_LIMITATION | Pixel/screenshot diff baseline remains intentionally deferred under no-budget maintenance constraints | BUILD-23 candidate selection |
 
 ## BUILD-17 E2E Scenario Inventory
 - `E2E-A01` - Application loads core planner surfaces.
@@ -429,6 +430,141 @@
 ## BUILD-21 Final Status
 - Status: `PASS_WITH_LIMITATION`.
 - Final decision: `READY_FOR_BUILD_22`.
+
+## BUILD-22 Objective
+- Increase visual/responsive release confidence with inspect-first, zero-cost, deterministic validation hardening, without changing domain behavior, architecture, contracts, or E2E semantics.
+
+## BUILD-22 Visual Tooling Decision
+- Repository inspection confirms no existing screenshot tooling (`playwright`, pixel diff, or screenshot matchers) in `frontend/package.json` or test setup.
+- Decision: **do not introduce screenshot/pixel dependency in BUILD-22**.
+- Justification: adding browser screenshot infrastructure now would add dependency/runtime/baseline churn cost without CI/browser determinism guarantees in this student/no-budget stack.
+- BUILD-22 alternative implemented: zero-dependency responsive interaction contract tests across desktop/tablet/mobile plus targeted CSS hardening on high-risk surfaces.
+
+## BUILD-22 Implementation Notes
+- Added `DecisionWorkspace` responsive interaction contract coverage (`desktop`, `tablet`, `mobile`) with long-content scenario names and explicit action reachability assertions.
+- Hardened shared styles for touch-target consistency (`primary`/`secondary` buttons), improved text readability (`line-height`), tablet grid density (`comparison`, `preferences`, `journey-leg`), and dialog overscroll containment.
+- Preserved all deterministic planning/scoring/recovery/workspace semantics and architecture boundaries.
+
+## BUILD-22 Test and E2E Evidence
+- Baseline before edits:
+  - `python -u -m pytest -q` -> PASS (`[100%]`, `EXIT:0`).
+  - `python -u -m pytest -q tests/integration` -> PASS (`[100%]`, `EXIT:0`).
+  - `npm --prefix frontend run test -- --run` (with E2E env vars cleared) -> PASS (`9 passed`, `1 skipped`; `60 passed`, `14 skipped`).
+  - `./scripts/run-local-e2e.ps1 -StartBackend` -> PASS (`14 passed`, `EXIT:0`).
+  - `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` -> FAIL-AS-DESIGNED (`Local E2E failed: Backend is unreachable...`, `EXIT:1`).
+- BUILD-22 targeted validation:
+  - `npm --prefix frontend run test -- --run src/features/decisionWorkspace/DecisionWorkspace.responsive.contract.test.tsx` -> PASS (`3 passed`, `EXIT:0`).
+- Final post-change matrix:
+  - `python -u -m pytest -q` -> PASS (`[100%]`, `EXIT:0`).
+  - `python -u -m pytest -q tests/integration` -> PASS (`[100%]`, `EXIT:0`).
+  - `npm --prefix frontend run test -- --run` (with E2E env vars cleared) -> PASS (`10 passed`, `1 skipped`; `63 passed`, `14 skipped`, `EXIT:0`).
+  - `./scripts/run-local-e2e.ps1 -StartBackend` -> PASS (`14 passed`, `EXIT:0`).
+  - `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` -> FAIL-AS-DESIGNED (`Local E2E failed: Backend is unreachable...`, `EXIT:1`).
+
+## BUILD-22 Acceptance Matrix
+| Criterion | Evidence | Status |
+| --- | --- | --- |
+| AC-22-01 repository inspected before modification | Docs, frontend tests/components/styles, E2E script, and BUILD-21 evidence inspected pre-edit | PASS |
+| AC-22-02 architecture preserved | React -> API client -> FastAPI -> services -> providers unchanged | PASS |
+| AC-22-03 existing visual validation assessed | Existing stack audited; no screenshot/pixel tooling present | PASS |
+| AC-22-04 visual tooling decision justified | No new screenshot dependency; decision recorded with maintenance/determinism rationale | PASS |
+| AC-22-05 no unnecessary dependency introduced | `frontend/package.json` unchanged | PASS |
+| AC-22-06 ₹0 preserved | No paid infra/service/dependency introduced | PASS |
+| AC-22-07 no AI runtime introduced | No AI/LLM/agent/vector runtime changes | PASS |
+| AC-22-08 planner visual hierarchy preserved/improved | BUILD-20/21 hierarchy retained; shared readability/touch-target refinements applied | PASS |
+| AC-22-09 single-trip result readability preserved/improved | Shared card readability hardening retained; regression matrix green | PASS |
+| AC-22-10 multi-city readability preserved/improved | Tablet grid/readability refinements and full matrix PASS | PASS |
+| AC-22-11 workspace readability preserved/improved | New responsive contract test validates action reachability with long-content names | PASS |
+| AC-22-12 preference panel readability preserved/improved | Tablet 2-column preference grid improves mid-width readability | PASS |
+| AC-22-13 recovery readability preserved/improved | Existing recovery clarity retained with shared wrapping/sizing hardening | PASS |
+| AC-22-14 comparison readability preserved/improved | Tablet comparison grid reduced to 2 columns for scanability | PASS |
+| AC-22-15 primary decision actions remain obvious | Primary compare/plan actions unchanged; responsive tests confirm visibility | PASS |
+| AC-22-16 secondary actions remain subordinate | Button roles/classes preserved with consistent sizing only | PASS |
+| AC-22-17 long-content wrapping remains safe | Long-name contract coverage in `DecisionWorkspace.responsive.contract.test.tsx` | PASS |
+| AC-22-18 no horizontal clipping on validated viewports | PASS_WITH_LIMITATION: validated via responsive interaction contracts and CSS hardening, not pixel diffs | PASS_WITH_LIMITATION |
+| AC-22-19 dialog behavior remains usable | `SaveScenarioDialog` semantics preserved; dialog overscroll containment added | PASS |
+| AC-22-20 mobile action rows remain reachable | Responsive contract matrix includes mobile viewport assertions | PASS |
+| AC-22-21 tablet layout remains usable | Tablet viewport contract and tablet grid updates validated | PASS |
+| AC-22-22 desktop layout remains coherent | Desktop viewport contract and full test matrix PASS | PASS |
+| AC-22-23 keyboard interactions preserved | Existing role/label interaction suites PASS | PASS |
+| AC-22-24 focus visibility preserved | Existing `:focus-visible` styling preserved | PASS |
+| AC-22-25 semantic labels preserved | No semantic label removals; tests continue to use accessibility selectors | PASS |
+| AC-22-26 no color-only meaning introduced | BUILD-22 changes are structural/styling and textual | PASS |
+| AC-22-27 empty states remain actionable | Existing empty-state tests pass | PASS |
+| AC-22-28 loading states remain clear | Existing loading-state tests pass | PASS |
+| AC-22-29 partial states remain clear | Existing partial-state tests pass | PASS |
+| AC-22-30 API errors remain user-safe | Existing API error tests pass | PASS |
+| AC-22-31 backend-unavailable behavior remains fail-fast | Unreachable backend check keeps explicit message and `EXIT:1` | PASS |
+| AC-22-32 deterministic demo data preserved | No demo payload/provider changes | PASS |
+| AC-22-33 provenance remains truthful | Source/provenance messaging unchanged | PASS |
+| AC-22-34 no fabricated information introduced | No fabricated data/capabilities added | PASS |
+| AC-22-35 scoring unchanged | No scoring code changes; backend/integration suites PASS | PASS |
+| AC-22-36 ranking unchanged | No ranking logic changes; E2E/integration PASS | PASS |
+| AC-22-37 recovery logic unchanged | Recovery logic untouched; recovery tests and E2E PASS | PASS |
+| AC-22-38 workspace behavior unchanged | Workspace semantics preserved; tests PASS | PASS |
+| AC-22-39 restore behavior unchanged | Restore flows remain green in App + live E2E | PASS |
+| AC-22-40 API contracts unchanged | No endpoint/schema updates; integration PASS | PASS |
+| AC-22-41 persistence contracts unchanged | No repository schema changes | PASS |
+| AC-22-42 no storage bypass | Existing repository abstractions retained | PASS |
+| AC-22-43 no provider bypass | Service/provider boundaries unchanged | PASS |
+| AC-22-44 no unnecessary architecture expansion | Frontend-only hardening and tests | PASS |
+| AC-22-45 performance remains bounded | Small CSS/test additions; no unbounded loops/watchers | PASS |
+| AC-22-46 backend tests pass | `python -u -m pytest -q` reports `[100%]`, `EXIT:0` | PASS |
+| AC-22-47 integration tests pass | `python -u -m pytest -q tests/integration` reports `[100%]`, `EXIT:0` | PASS |
+| AC-22-48 frontend tests pass | `npm --prefix frontend run test -- --run` reports `63 passed`, `14 skipped`, `EXIT:0` | PASS |
+| AC-22-49 live E2E passes | `./scripts/run-local-e2e.ps1 -StartBackend` reports `14 passed`, `EXIT:0` | PASS |
+| AC-22-50 BUILD-03..21 regressions pass | Full matrix remains green after BUILD-22 | PASS |
+| AC-22-51 visual validation executes deterministically if introduced | Responsive interaction contracts are deterministic and local | PASS |
+| AC-22-52 visual failures are explicit if visual validation is introduced | Contract assertions fail loudly in Vitest on mismatch | PASS |
+| AC-22-53 responsive validation covers desktop/tablet/mobile | Viewport matrix includes 1280, 834, and 390 widths | PASS |
+| AC-22-54 no blocking visual regression introduced | Full matrix + new responsive contract tests PASS | PASS |
+| AC-22-55 no blocking responsive regression introduced | Responsive contract suite + existing UI tests PASS | PASS |
+| AC-22-56 evidence is reproducible | Commands and log files captured in-repo | PASS |
+| AC-22-57 documentation/ledger updated accurately | BUILD-22 sections and docs updated with executed evidence | PASS |
+| AC-22-58 demo path remains repeatable | `./scripts/run-local-e2e.ps1 -StartBackend` remains passing | PASS |
+| AC-22-59 product remains coherent | Journey-first flow and action hierarchy preserved | PASS |
+| AC-22-60 completion evidence is truthful and complete | PASS/PASS_WITH_LIMITATION reported with explicit constraints | PASS |
+
+## BUILD-22 Product Quality Gates
+| Gate | Status | Evidence |
+| --- | --- | --- |
+| GATE-01 Core functionality | PASS | Backend/integration/frontend/live E2E suites pass post-change |
+| GATE-02 Planning UX | PASS | Plan flow retained; no semantic regressions |
+| GATE-03 Multi-city UX | PASS | Multi-city flow retained; tablet density improved |
+| GATE-04 Decision continuity | PASS | Save/restore/update/discard flows remain passing |
+| GATE-05 Preference UX | PASS | Must/Prefer/Avoid semantics preserved; tablet readability improved |
+| GATE-06 Recovery UX | PASS | Explicit apply/reset semantics retained |
+| GATE-07 Comparison clarity | PASS | Tablet comparison layout improves scanability |
+| GATE-08 Workspace clarity | PASS | Long-content responsive contract coverage added |
+| GATE-09 E2E execution | PASS | Live local E2E remains 14/14 |
+| GATE-10 Regression | PASS | BUILD-03..21 behaviors remain green |
+| GATE-11 ₹0 | PASS | No paid tools or services introduced |
+| GATE-12 Architecture | PASS | Existing architecture remains unchanged |
+| GATE-13 Security | PASS | No secrets/telemetry/external uploads introduced |
+| GATE-14 Accessibility | PASS_WITH_LIMITATION | Semantic/keyboard coverage strong; no dedicated WCAG scanner |
+| GATE-15 Responsive quality | PASS_WITH_LIMITATION | Strengthened by contract matrix and CSS hardening; no pixel diff harness |
+| GATE-16 Determinism | PASS | No nondeterministic logic/data added |
+| GATE-17 Error-state quality | PASS | Error/loading/partial states and fail-fast semantics remain clear |
+| GATE-18 Data integrity | PASS | Persistence/API contracts unchanged |
+| GATE-19 Performance | PASS | Bounded additions only |
+| GATE-20 Demo readiness | PASS | PLAN -> EXPAND -> DECIDE -> EXPLORE story remains fully runnable |
+| GATE-21 Product coherence | PASS | Journey-first framing and action hierarchy preserved |
+| GATE-22 Visual consistency | PASS_WITH_LIMITATION | Visual consistency improved via shared style hardening; no pixel certification |
+| GATE-23 Decision clarity | PASS | Decision actions stay obvious across viewport matrix |
+| GATE-24 No fabricated information | PASS | No fake data or fake confidence artifacts introduced |
+| GATE-25 Release evidence quality | PASS | Reproducible command logs captured |
+| GATE-26 Visual validation confidence | PASS_WITH_LIMITATION | Zero-dependency responsive interaction contracts added; screenshot regression intentionally deferred |
+
+## BUILD-22 Limitations
+- Screenshot/pixel-level visual regression is still not enabled; deliberate deferral avoids high maintenance/dependency churn under no-budget constraints.
+- Responsive confidence is strengthened through deterministic interaction contracts and CSS hardening, not browser-rendered pixel diffing.
+
+## BUILD-22 Deferred Enhancements
+- Evaluate screenshot baseline tooling in a future build only if deterministic local browser automation can be introduced with low maintenance burden.
+
+## BUILD-22 Final Status
+- Status: `PASS_WITH_LIMITATION`.
+- Final decision: `READY_FOR_BUILD_23`.
 
 ## BUILD-17 Acceptance and Traceability Matrix
 | Criterion | Layer | Primary Test Mapping | Expected Outcome | Status |

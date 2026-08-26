@@ -259,6 +259,15 @@ React planners (single-trip + multi-city)
 
 Local E2E execution remains explicitly gated (`ROAMETRY_RUN_LOCAL_E2E`) and now runs through a repeatable scripted path with backend health verification (`scripts/run-local-e2e.ps1`).
 
+## BUILD-22 Visual Confidence and Responsive Validation Realization
+BUILD-22 strengthens release confidence without architecture expansion:
+
+React UI + shared CSS
+-> deterministic frontend interaction-contract tests (viewport matrix)
+-> existing API clients / FastAPI / application services / providers (unchanged)
+
+No screenshot/pixel runtime infrastructure is added in BUILD-22; visual/responsive confidence is improved through zero-dependency frontend validation and bounded style hardening.
+
 ## BUILD-16 Data and Determinism Notes
 - `suggestions[].affected_scope` remains backward-compatible string output and is now derived from structured deterministic diagnostics when available.
 - `suggestions[].diagnostic` adds canonical scope/value metadata (`JOURNEY_WIDE`, `FLIGHT_LEG`, `STAY`, `MULTIPLE_LEGS`, `MULTIPLE_STAYS`, `UNKNOWN`) without breaking BUILD-15 consumers.

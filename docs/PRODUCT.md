@@ -18,7 +18,7 @@ Roametry helps travelers move from constraints and preferences to an explainable
 - Cross-domain planning owned by application orchestration.
 - Demo-ready flow with offline-capable deterministic providers.
 
-## Current Capability (BUILD-20)
+## Current Capability (BUILD-22)
 - Trip Planning is now the primary customer workflow: one trip request drives flight + hotel discovery.
 - Cross-domain composition is implemented as `TripPlanningService` at the application boundary.
 - Canonical trip contracts (`TripPlanningRequest`, `TripPlanningResponse`, `TripOption`) expose deterministic compare-ready output.
@@ -60,3 +60,6 @@ Roametry helps travelers move from constraints and preferences to an explainable
 - Major planner/workspace surfaces now present clearer context cues and next-step guidance for faster demo storytelling.
 - Must/Prefer/Avoid intent is reinforced with plain-language semantics at the preference panel level.
 - Decision Workspace guidance is more action-oriented, emphasizing compare readiness and baseline-driven decision flow.
+- BUILD-22 adds zero-dependency responsive interaction contract validation across desktop/tablet/mobile for high-value decision workspace actions.
+- Shared visual polish now includes stronger tablet readability for comparison/preferences/leg grids and consistent action touch-target sizing.
+- Dialog scroll containment and long-content resilience are further hardened without changing deterministic product behavior.

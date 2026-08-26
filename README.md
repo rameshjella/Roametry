@@ -3,7 +3,7 @@
 Roametry is an intelligent travel-planning application focused on explainable, personalized, and adaptable trip planning.
 
 ## Current Status
-BUILD-20 is complete.
+BUILD-22 is complete.
 
 Roametry now includes deterministic single-destination and multi-city planning,
 what-if scenario analysis, local-first decision continuity, preference-aware
@@ -11,6 +11,13 @@ planning, bounded constraint recovery with structured diagnostics, and a
 traceable local quality-gate E2E suite:
 
 React UI -> API client -> FastAPI API -> MultiCityPlanningService + TripPlanningService + TripScenarioService + TripConstraintRecoveryService orchestration boundaries -> FlightSearchService + HotelSearchService -> provider boundaries -> deterministic trip composition -> deep comparison and what-if analysis -> local Decision Workspace save/restore/recalculate.
+
+## What BUILD-22 Implements
+- Visual-confidence and responsive-validation hardening over BUILD-21 without changing domain behavior, architecture, contracts, or deterministic logic.
+- Explicit tooling decision to avoid adding screenshot/pixel regression dependencies in BUILD-22 due maintenance burden under ₹0 constraints.
+- Zero-dependency responsive interaction contract tests for Decision Workspace across representative desktop/tablet/mobile viewports.
+- Additional shared CSS hardening for touch-target consistency, tablet readability, and dialog overscroll containment.
+- Full backend/frontend/integration/live E2E matrix remains passing with preserved 14/14 live scenario coverage and fail-fast backend-unreachable semantics.
 
 ## What BUILD-20 Implements
 - Product-experience elevation over BUILD-19 with no architecture rewrite and no domain-capability expansion.

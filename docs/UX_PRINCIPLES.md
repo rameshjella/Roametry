@@ -76,5 +76,12 @@ Deliver a premium travel-planning experience centered on clarity, confidence, an
 - Recovery states should communicate options and user control, not failure panic.
 - Workspace and comparison should remain scan-first: route, cost, fit, baseline, and trade-offs should be easy to locate.
 
+## BUILD-22 UX Guardrails
+- Visual confidence improvements must prioritize trustworthy behavior over decorative complexity.
+- Responsive validation should include representative desktop/tablet/mobile action reachability checks for decision-critical flows.
+- Long labels and dense metadata must not hide or block `Restore`, `Compare`, `Rename`, or `Delete` actions.
+- Dialog interactions should remain contained and operable on short-height viewports (no accidental scroll traps).
+- If pixel/screenshot tooling is not justified, validation limitations must be documented explicitly rather than hidden.
+
 ## Guardrail
 Final product UI must not look like an uncustomized framework default.

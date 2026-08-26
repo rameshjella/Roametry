@@ -21,6 +21,8 @@
 18. BUILD-18 Product Quality and Demo Hardening (close remaining practical quality validation gaps, strengthen demo reliability evidence, and preserve architecture/contracts).
 19. BUILD-19 Product Hardening and Demo Reliability (evidence-driven reliability hardening, failure semantics clarity, and release-confidence validation for BUILD-20 readiness).
 20. BUILD-20 Product Experience and UX Elevation (coherent journey-first UX polish, visual hierarchy consistency, and demo storytelling improvements without domain expansion).
+21. BUILD-21 Visual Quality, Responsive Assurance and Release Polish (targeted visual consistency and narrow-screen hardening with full regression evidence).
+22. BUILD-22 Visual Confidence and Responsive Validation Hardening (zero-dependency visual/responsive validation uplift plus bounded CSS hardening without domain changes).
 
 ## BUILD-06 Scope Lock
 - Add canonical trip request/response contracts.
@@ -130,6 +132,13 @@
 - Clarify journey context and next actions (`discover -> plan -> refine -> compare -> decide`) without adding new backend domains.
 - Keep all existing E2E scenario IDs and deterministic assertions operational; update tests only where UX structure legitimately changed.
 - Re-run full backend/integration/frontend/live E2E matrix and document AC-20 and GATE-01..GATE-25 evidence in existing docs.
+
+## BUILD-22 Scope Lock
+- Preserve BUILD-21 architecture, API contracts, persistence contracts, deterministic scoring/ranking/recovery, and existing E2E semantics.
+- Inspect and explicitly decide whether screenshot/pixel tooling is justified under ₹0 and maintenance constraints before adding dependencies.
+- Prefer zero-dependency validation hardening when pixel tooling would create more burden than value.
+- Improve responsive/visual reliability on highest-value surfaces (planner/workspace/preferences/recovery/comparison/dialog actions) with minimal CSS and test changes.
+- Re-run full backend/integration/frontend/live E2E matrix plus unreachable-backend failure semantics and record AC-22/GATE evidence in existing docs.
 
 ## Dependencies Between Builds
 - BUILD-06 depends on BUILD-04 and BUILD-05 domain services and provider boundaries.
