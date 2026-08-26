@@ -3,11 +3,11 @@
 Roametry is an intelligent travel-planning application focused on explainable, personalized, and adaptable trip planning.
 
 ## Current Status
-BUILD-37 is complete and marked as the final build in the current product-development sequence.
+BUILD-39 introduces the first real-data foundation slice after the BUILD-38 product audit.
 
-Release status: feature development is frozen pending any future, separately approved roadmap.
+Release status: product development has resumed with a narrow real-data focus (no architecture rewrite).
 
-Final decision for this sequence: `MVP_RELEASE_READY`.
+Current decision state: `READY_FOR_BUILD_40`.
 
 Roametry now includes deterministic single-destination and multi-city planning,
 what-if scenario analysis, local-first decision continuity, preference-aware
@@ -15,6 +15,14 @@ planning, bounded constraint recovery with structured diagnostics, and a
 traceable local quality-gate E2E suite:
 
 React UI -> API client -> FastAPI API -> MultiCityPlanningService + TripPlanningService + TripScenarioService + TripConstraintRecoveryService orchestration boundaries -> FlightSearchService + HotelSearchService -> provider boundaries -> deterministic trip composition -> deep comparison and what-if analysis -> local Decision Workspace save/restore/recalculate.
+
+## What BUILD-39 Implements
+- Adds a new real-data weather context slice using Open-Meteo behind provider boundaries (`WeatherContextService` + `WeatherProvider` + `OpenMeteoWeatherProvider`).
+- Adds bounded in-memory cache + timeout-safe provider behavior for ₹0 rate-limit safety.
+- Adds truthful provenance in weather responses (`LIVE`, `DEMO`, `UNAVAILABLE`) with retrieval metadata and warnings.
+- Adds explicit fallback behavior: live weather failure degrades to clearly labeled demo weather context (never silently mixed).
+- Integrates weather context into the Trip Planning user journey with loading, unavailable, API-error, and retry UI states.
+- Preserves deterministic planner/ranking/recovery/workspace behavior and existing API contracts; weather endpoint is additive (`POST /api/v1/trips/weather-context`).
 
 ## What BUILD-26 Implements
 - Product reality reset focused on usefulness and first-impression clarity, not additional validation-only scope.
@@ -225,8 +233,15 @@ Copy `.env.example` to `.env` and optionally override:
 - `ROAMETRY_DEBUG`
 - `ROAMETRY_LOG_LEVEL`
 - `ROAMETRY_DEMO_MODE`
+- `ROAMETRY_REAL_DATA_ENABLED` (set `true` to enable external weather provider mode)
 - `ROAMETRY_FLIGHT_PROVIDER` (default `demo`)
 - `ROAMETRY_HOTEL_PROVIDER` (default `demo`)
+- `ROAMETRY_WEATHER_PROVIDER` (default `open_meteo`)
+- `ROAMETRY_WEATHER_BASE_URL` (default `https://api.open-meteo.com/v1/forecast`)
+- `ROAMETRY_WEATHER_TIMEOUT_SECONDS` (default `4`)
+- `ROAMETRY_WEATHER_CACHE_TTL_SECONDS` (default `900`)
+- `ROAMETRY_WEATHER_CACHE_MAX_ENTRIES` (default `128`)
+- `ROAMETRY_WEATHER_DEMO_FALLBACK_ENABLED` (default `true`)
 - `ROAMETRY_APP_TITLE`
 - `ROAMETRY_TAGLINE`
 - `ROAMETRY_ALLOWED_ORIGINS`
@@ -234,6 +249,7 @@ Copy `.env.example` to `.env` and optionally override:
 ### Frontend (`frontend/.env`)
 Copy `frontend/.env.example` to `frontend/.env` if needed:
 - `VITE_API_BASE_URL` (default `http://127.0.0.1:8000`)
+- `VITE_REAL_DATA_ENABLED` (default `false`; set `true` to request weather context)
 
 ## Run Locally
 ### Start both backend and frontend with one command (recommended)
@@ -331,6 +347,12 @@ python -u -m pytest -q -rA
 python -u -m pytest -q tests/integration -rA
 npm --prefix frontend run test
 ./scripts/run-local-e2e.ps1 -StartBackend
+
+### BUILD-39 weather-context focused validation
+```powershell
+python -u -m pytest -q tests/unit/test_weather_context_service.py tests/unit/test_open_meteo_weather_provider.py tests/integration/test_trip_planning_api.py
+npm --prefix frontend run test -- --run src/features/tripPlanning/TripPlanningForm.realData.test.tsx
+```
 ```
 
 ### Backend-unreachable failure semantics check

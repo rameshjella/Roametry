@@ -20,6 +20,13 @@ def test_load_settings_reads_environment(monkeypatch) -> None:
     monkeypatch.setenv("ROAMETRY_DEMO_MODE", "false")
     monkeypatch.setenv("ROAMETRY_FLIGHT_PROVIDER", "demo")
     monkeypatch.setenv("ROAMETRY_HOTEL_PROVIDER", "demo")
+    monkeypatch.setenv("ROAMETRY_REAL_DATA_ENABLED", "true")
+    monkeypatch.setenv("ROAMETRY_WEATHER_PROVIDER", "open_meteo")
+    monkeypatch.setenv("ROAMETRY_WEATHER_BASE_URL", "https://api.open-meteo.com/v1/forecast")
+    monkeypatch.setenv("ROAMETRY_WEATHER_TIMEOUT_SECONDS", "6")
+    monkeypatch.setenv("ROAMETRY_WEATHER_CACHE_TTL_SECONDS", "120")
+    monkeypatch.setenv("ROAMETRY_WEATHER_CACHE_MAX_ENTRIES", "32")
+    monkeypatch.setenv("ROAMETRY_WEATHER_DEMO_FALLBACK_ENABLED", "false")
     monkeypatch.setenv("ROAMETRY_LOG_LEVEL", "debug")
     monkeypatch.setenv("ROAMETRY_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
 
@@ -27,8 +34,15 @@ def test_load_settings_reads_environment(monkeypatch) -> None:
 
     assert settings.environment == "test"
     assert settings.demo_mode is False
+    assert settings.real_data_enabled is True
     assert settings.flight_provider == "demo"
     assert settings.hotel_provider == "demo"
+    assert settings.weather_provider == "open_meteo"
+    assert settings.weather_base_url == "https://api.open-meteo.com/v1/forecast"
+    assert settings.weather_timeout_seconds == 6.0
+    assert settings.weather_cache_ttl_seconds == 120
+    assert settings.weather_cache_max_entries == 32
+    assert settings.weather_demo_fallback_enabled is False
     assert settings.log_level == "DEBUG"
     assert settings.allowed_origins == (
         "http://localhost:5173",

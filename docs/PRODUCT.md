@@ -18,6 +18,15 @@ Roametry helps travelers move from constraints and preferences to an explainable
 - Cross-domain planning owned by application orchestration.
 - Demo-ready flow with offline-capable deterministic providers.
 
+## Current Capability (BUILD-39)
+- Existing deterministic single-trip and multi-city planning journeys remain unchanged and stable.
+- New additive weather context endpoint (`POST /api/v1/trips/weather-context`) provides destination/date weather context for planning.
+- Real provider path now exists for one domain: Open-Meteo weather data under explicit configuration.
+- Fallback behavior is explicit and truthful: `LIVE` weather, `DEMO` fallback weather, or `UNAVAILABLE` states.
+- Weather context includes source/provenance metadata (`source`, `data_status`, `freshness`, `retrieved_at`).
+- Trip Planning UI now surfaces weather loading, unavailable, error, and retry states when real-data mode is enabled.
+- No paid services or AI runtime dependencies were introduced.
+
 ## Current Capability (BUILD-24)
 - Trip Planning is now the primary customer workflow: one trip request drives flight + hotel discovery.
 - Cross-domain composition is implemented as `TripPlanningService` at the application boundary.

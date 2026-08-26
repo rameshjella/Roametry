@@ -1055,3 +1055,28 @@
 - Final decision: `MVP_RELEASE_READY`.
 - Release state: feature development frozen at BUILD-37 closeout.
 
+## BUILD-39 Objective
+- Establish the first real-data foundation slice with truthful provenance and bounded failure behavior, while preserving deterministic planner/decision behavior and existing architecture.
+- Selected domain: weather context for trip destination/date range.
+
+## BUILD-39 Validation Evidence
+- Backend full suite: `python -u -m pytest -q` -> PASS.
+- Backend integration suite: `python -u -m pytest -q tests/integration` -> PASS.
+- Frontend full suite: `npm --prefix frontend run test -- --run` -> PASS (`110 passed`, `24 skipped`) after clearing local-E2E env gate vars for deterministic non-live run.
+- Live local E2E: `./scripts/run-local-e2e.ps1 -StartBackend` -> PASS (`24/24`).
+- Backend-unreachable semantics: `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` -> FAIL-AS-DESIGNED with explicit message and `E2E_UNREACHABLE_EXIT=1`.
+- BUILD-39 focused backend tests: `tests/unit/test_weather_context_service.py`, `tests/unit/test_open_meteo_weather_provider.py` -> PASS.
+- BUILD-39 focused frontend test: `frontend/src/features/tripPlanning/TripPlanningForm.realData.test.tsx` -> PASS.
+
+## BUILD-39 Product Notes
+- Added additive endpoint `POST /api/v1/trips/weather-context`.
+- Added Open-Meteo provider path with timeout handling and bounded in-memory cache.
+- Added explicit weather provenance states (`LIVE`, `DEMO`, `UNAVAILABLE`) with retrieval metadata.
+- Added explicit fallback messaging when live weather is unavailable; no silent fake-live substitution.
+- Trip Planning UI now supports weather loading/unavailable/error/retry states when `VITE_REAL_DATA_ENABLED=true`.
+
+## BUILD-39 Final Status
+- Status: `PASS_WITH_LIMITATION`.
+- Limitation: real-data weather UI is feature-flagged (`VITE_REAL_DATA_ENABLED`) to preserve deterministic default test runs.
+- Decision: `READY_FOR_BUILD_40`.
+

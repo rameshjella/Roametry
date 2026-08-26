@@ -30,6 +30,17 @@
 27. BUILD-27 World-Class App Shell and Home Experience (premium first-impression shell, clear navigation hierarchy, and stronger home-to-planner continuation path).
 28. BUILD-28 Trip Intent and Planning Experience (intent-first planner flow, clearer MUST/PREFER/AVOID semantics, and confidence-focused planning interactions).
 29. BUILD-29 Results and Discovery Experience (decision-ready result hierarchy, premium brief framing, explicit trade-offs, and provenance-forward discovery surfaces).
+30. BUILD-39 Real Data Foundation (Open-Meteo weather context integration with truthful provenance, fallback safety, and trip-planning UI exposure).
+
+## BUILD-39 Scope Lock
+- Select one real-data domain only: destination/date weather context.
+- Keep existing planner/scoring/recovery engines canonical; no second ranking system.
+- Add provider-isolated weather path: `WeatherContextService` -> `WeatherProvider` -> `OpenMeteoWeatherProvider`.
+- Add explicit provenance states (`LIVE`, `DEMO`, `UNAVAILABLE`) and retrieval metadata.
+- Keep deterministic demo reliability with explicit demo fallback messaging when live provider fails.
+- Add bounded request behavior (timeout + short in-memory cache + bounded cache size).
+- Expose weather context in an existing journey (single-trip planning) with loading/unavailable/retry UI states.
+- Keep tests deterministic by default; no mandatory live external dependency for normal suites.
 
 ## BUILD-06 Scope Lock
 - Add canonical trip request/response contracts.

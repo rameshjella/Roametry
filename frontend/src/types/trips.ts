@@ -11,6 +11,41 @@ export type TripPlanningRequest = {
   trip_type: "ROUND_TRIP" | "ONE_WAY";
 };
 
+export type WeatherContextRequest = {
+  destination_city: string;
+  departure_date: string;
+  return_date: string;
+};
+
+export type WeatherContextResponse = {
+  slice: "BUILD-39_WEATHER_CONTEXT";
+  destination_city: string;
+  departure_date: string;
+  return_date: string;
+  location: null | {
+    city: string;
+    latitude: number;
+    longitude: number;
+    timezone: string | null;
+  };
+  days: Array<{
+    date: string;
+    temperature_max_c: number | null;
+    temperature_min_c: number | null;
+    precipitation_probability_max_pct: number | null;
+  }>;
+  provenance: {
+    source: string;
+    source_type: "external" | "demo" | "system";
+    data_status: "LIVE" | "DEMO" | "UNAVAILABLE";
+    freshness: "RETRIEVED" | "UNAVAILABLE" | "UNKNOWN";
+    retrieved_at: string | null;
+    attribution: string | null;
+  };
+  message: string;
+  warnings: string[];
+};
+
 export type ScenarioPriority = "LOWEST_COST" | "BALANCED" | "COMFORT";
 export type MultiCityPriority =
   | "LOWEST_COST"

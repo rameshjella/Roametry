@@ -184,6 +184,7 @@ Frontend UI (React)
 - `POST /api/v1/trips/multi-city/plan`
 - `POST /api/v1/trips/multi-city/plan-with-preferences`
 - `POST /api/v1/trips/recovery`
+- `POST /api/v1/trips/weather-context`
 
 ## BUILD-06 Data and Determinism Notes
 - Trip input is normalized once, then mapped to domain requests.
@@ -258,6 +259,24 @@ React planners (single-trip + multi-city)
 -> existing explicit apply/reset semantics
 
 Local E2E execution remains explicitly gated (`ROAMETRY_RUN_LOCAL_E2E`) and now runs through a repeatable scripted path with backend health verification (`scripts/run-local-e2e.ps1`).
+
+## BUILD-39 Real Data Foundation Realization
+BUILD-39 adds the first real-data provider slice without changing core planning ownership:
+
+React Trip Planning UI
+-> `weatherContextApi.ts`
+-> `POST /api/v1/trips/weather-context`
+-> `WeatherContextService`
+-> `WeatherProvider`
+-> `OpenMeteoWeatherProvider` (or explicit demo fallback)
+-> canonical weather-context response with provenance
+-> Trip Planning weather context card
+
+Key properties:
+- additive endpoint only (no breaking planner contract changes)
+- bounded provider behavior (timeout + bounded in-memory cache)
+- explicit provenance states (`LIVE`, `DEMO`, `UNAVAILABLE`)
+- no provider-specific response schema leakage to frontend
 
 ## BUILD-22 Visual Confidence and Responsive Validation Realization
 BUILD-22 strengthens release confidence without architecture expansion:

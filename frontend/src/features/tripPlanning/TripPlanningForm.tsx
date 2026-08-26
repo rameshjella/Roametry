@@ -1,12 +1,14 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import { ApiClientError, ValidationApiError } from "../../services/apiClient";
+import { isRealDataModeEnabled } from "../../services/config";
 import { evaluateConstraintRecovery } from "../../services/tripRecoveryApi";
 import {
   evaluateTripScenario,
   planTrip,
   planTripWithPreferences,
 } from "../../services/tripPlanningApi";
+import { fetchWeatherContext } from "../../services/weatherContextApi";
 import type { ValidationMessage } from "../../types/planning";
 import type {
   ScenarioPriority,
@@ -20,6 +22,8 @@ import type {
   TripScenarioRequest,
   TripScenarioResponse,
   TravelPreferenceProfile,
+  WeatherContextRequest,
+  WeatherContextResponse,
 } from "../../types/trips";
 import { TripPreferencePanel } from "../tripPreferences/TripPreferencePanel";
 import {
@@ -70,6 +74,7 @@ type UiStatus =
   | "API_ERROR";
 
 type ScenarioUiStatus = "IDLE" | "LOADING" | "SUCCESS" | "EMPTY" | "API_ERROR";
+type WeatherUiStatus = "IDLE" | "LOADING" | "SUCCESS" | "UNAVAILABLE" | "API_ERROR";
 
 type ScenarioFormState = {
   travelers: string;
@@ -131,6 +136,11 @@ export function TripPlanningForm({
   const [preferenceResult, setPreferenceResult] =
     useState<ConstraintAwareTripPlanningResponse | null>(null);
   const [recoveryResult, setRecoveryResult] = useState<ConstraintRecoveryResponse | null>(null);
+  const [weatherStatus, setWeatherStatus] = useState<WeatherUiStatus>("IDLE");
+  const [weatherContext, setWeatherContext] = useState<WeatherContextResponse | null>(null);
+  const [weatherMessage, setWeatherMessage] = useState("");
+  const [lastWeatherRequest, setLastWeatherRequest] =
+    useState<WeatherContextRequest | null>(null);
 
   const [scenarioForm, setScenarioForm] = useState<ScenarioFormState>(initialScenarioState);
   const [scenarioStatus, setScenarioStatus] = useState<ScenarioUiStatus>("IDLE");
@@ -250,6 +260,10 @@ export function TripPlanningForm({
     setRestoredBaselineOptionId(null);
     setPreferenceResult(null);
     setRecoveryResult(null);
+    setWeatherStatus("IDLE");
+    setWeatherContext(null);
+    setWeatherMessage("");
+    setLastWeatherRequest(null);
 
     const payload: TripPlanningRequest = {
       origin: form.origin,
@@ -284,6 +298,16 @@ export function TripPlanningForm({
       };
       setResponse(mergedPlanning);
       setLastPlanRequest(payload);
+
+      if (isRealDataModeEnabled()) {
+        const weatherRequest: WeatherContextRequest = {
+          destination_city: planningResult.request.destination_city,
+          departure_date: planningResult.request.departure_date,
+          return_date: planningResult.request.return_date,
+        };
+        setLastWeatherRequest(weatherRequest);
+        void loadWeatherContext(weatherRequest);
+      }
 
       if (planningResult.planning_status === "PARTIAL_SUCCESS") {
         setStatus("PARTIAL_SUCCESS");
@@ -516,6 +540,35 @@ export function TripPlanningForm({
           : "Unable to build itinerary right now."
       );
     }
+  };
+
+  const loadWeatherContext = async (request: WeatherContextRequest) => {
+    setWeatherStatus("LOADING");
+    setWeatherMessage("");
+    setWeatherContext(null);
+
+    try {
+      const result = await fetchWeatherContext(request);
+      setWeatherContext(result);
+      setWeatherMessage(result.message);
+      setWeatherStatus(
+        result.provenance.data_status === "UNAVAILABLE" ? "UNAVAILABLE" : "SUCCESS"
+      );
+    } catch (error) {
+      setWeatherStatus("API_ERROR");
+      setWeatherMessage(
+        error instanceof ApiClientError
+          ? error.message
+          : "Unable to load weather context right now."
+      );
+    }
+  };
+
+  const onRetryWeatherContext = () => {
+    if (!lastWeatherRequest) {
+      return;
+    }
+    void loadWeatherContext(lastWeatherRequest);
   };
 
   const onUpdateItineraryStatus = (statusValue: SavedItineraryDefinition["status"]) => {
@@ -1024,6 +1077,10 @@ export function TripPlanningForm({
             baselineContext={
               currentBaselineContext
             }
+            weatherStatus={weatherStatus}
+            weatherContext={weatherContext}
+            weatherMessage={weatherMessage}
+            onRetryWeatherContext={onRetryWeatherContext}
           />
           {activeItinerary ? (
             <ItineraryBuilderPanel
@@ -1149,6 +1206,10 @@ function TripOptionsView({
   evaluationMap,
   hasPersonalization,
   baselineContext,
+  weatherStatus,
+  weatherContext,
+  weatherMessage,
+  onRetryWeatherContext,
 }: {
   response: TripPlanningResponse;
   selectedOptionIds: string[];
@@ -1160,6 +1221,10 @@ function TripOptionsView({
   evaluationMap: Map<string, ConstraintAwareDecisionFit>;
   hasPersonalization: boolean;
   baselineContext: DecisionBriefBaselineContext | null;
+  weatherStatus: WeatherUiStatus;
+  weatherContext: WeatherContextResponse | null;
+  weatherMessage: string;
+  onRetryWeatherContext: () => void;
 }) {
   const selectedId = focusedOptionId ?? selectedOptionIds[selectedOptionIds.length - 1] ?? null;
   const brief = buildSingleTripDecisionBrief(response, evaluationMap, selectedId, baselineContext);
@@ -1182,6 +1247,12 @@ function TripOptionsView({
         {": "}
         {response.source.source_mode}
       </p>
+      <WeatherContextCard
+        status={weatherStatus}
+        context={weatherContext}
+        message={weatherMessage}
+        onRetry={onRetryWeatherContext}
+      />
       {selectionMessage ? <p className="field-error" role="status">{selectionMessage}</p> : null}
       <div className="trip-action-row">
         <button
@@ -1206,6 +1277,104 @@ function TripOptionsView({
       ))}
     </section>
   );
+}
+
+function WeatherContextCard({
+  status,
+  context,
+  message,
+  onRetry,
+}: {
+  status: WeatherUiStatus;
+  context: WeatherContextResponse | null;
+  message: string;
+  onRetry: () => void;
+}) {
+  if (!isRealDataModeEnabled()) {
+    return (
+      <section className="result-card" aria-live="polite">
+        <h3>Weather context</h3>
+        <p className="status-note">
+          Real-data weather mode is off. Set <code>VITE_REAL_DATA_ENABLED=true</code> to load
+          external weather context.
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="result-card" aria-live="polite">
+      <h3>Weather context</h3>
+      {status === "LOADING" ? (
+        <p className="status-note" role="status">
+          Loading weather context for your travel dates...
+        </p>
+      ) : null}
+      {context ? (
+        <>
+          <p className="source-badge" role="status">
+            Weather data status: {context.provenance.data_status}
+          </p>
+          <p className="status-note">
+            Source: {context.provenance.source}
+            {context.location?.timezone ? ` • Timezone: ${context.location.timezone}` : ""}
+          </p>
+          {context.provenance.retrieved_at ? (
+            <p className="status-note">Last retrieved: {formatUtcTime(context.provenance.retrieved_at)}</p>
+          ) : null}
+          {message ? <p className="status-note">{message}</p> : null}
+          {context.days.length > 0 ? (
+            <ul>
+              {context.days.map((day) => (
+                <li key={day.date}>
+                  {day.date}: {renderTemp(day.temperature_min_c)} to {renderTemp(day.temperature_max_c)}
+                  {day.precipitation_probability_max_pct !== null
+                    ? `, rain probability up to ${Math.round(day.precipitation_probability_max_pct)}%`
+                    : ""}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="status-note">No day-level weather context is available for this window.</p>
+          )}
+          {context.warnings.length > 0 ? (
+            <ul>
+              {context.warnings.map((warning) => (
+                <li key={warning}>{warning}</li>
+              ))}
+            </ul>
+          ) : null}
+        </>
+      ) : null}
+
+      {status === "UNAVAILABLE" ? (
+        <p className="status-note">Live weather is unavailable for this request.</p>
+      ) : null}
+      {status === "API_ERROR" ? (
+        <p className="field-error" role="alert">
+          {message || "Unable to load weather context right now."}
+        </p>
+      ) : null}
+
+      {(status === "UNAVAILABLE" || status === "API_ERROR") && (
+        <button type="button" className="secondary-button" onClick={onRetry}>
+          Retry weather context
+        </button>
+      )}
+    </section>
+  );
+}
+
+function renderTemp(value: number | null): string {
+  return value === null ? "--" : `${Math.round(value)}C`;
+}
+
+function formatUtcTime(raw: string): string {
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) {
+    return raw;
+  }
+  return parsed.toLocaleString();
 }
 
 function TripOptionCard({

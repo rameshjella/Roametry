@@ -579,3 +579,51 @@ def test_constraint_recovery_is_deterministic_for_identical_api_input() -> None:
     second_ids = [item["suggestion_id"] for item in second.json()["suggestions"]]
     assert first_ids == second_ids
     assert first.json()["metadata"]["ordering_strategy"] == second.json()["metadata"]["ordering_strategy"]
+
+
+def test_build39_weather_context_contract_demo_mode() -> None:
+    response = client.post(
+        "/api/v1/trips/weather-context",
+        json={
+            "destination_city": "Goa",
+            "departure_date": "2026-12-10",
+            "return_date": "2026-12-13",
+        },
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["slice"] == "BUILD-39_WEATHER_CONTEXT"
+    assert payload["provenance"]["data_status"] == "DEMO"
+    assert payload["provenance"]["source_type"] == "demo"
+    assert payload["days"]
+
+
+def test_build39_weather_context_live_failure_degrades_to_demo(monkeypatch) -> None:
+    from app.models.weather import WeatherProviderError
+
+    monkeypatch.setenv("ROAMETRY_REAL_DATA_ENABLED", "true")
+    monkeypatch.setenv("ROAMETRY_WEATHER_DEMO_FALLBACK_ENABLED", "true")
+
+    def fail_fetch_weather(*args, **kwargs):
+        raise WeatherProviderError("simulated timeout")
+
+    monkeypatch.setattr(
+        "app.providers.open_meteo_weather_provider.OpenMeteoWeatherProvider.fetch_weather",
+        fail_fetch_weather,
+    )
+
+    response = client.post(
+        "/api/v1/trips/weather-context",
+        json={
+            "destination_city": "Goa",
+            "departure_date": "2026-12-10",
+            "return_date": "2026-12-13",
+        },
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["provenance"]["data_status"] == "DEMO"
+    assert any("Live weather unavailable" in warning for warning in payload["warnings"])
+

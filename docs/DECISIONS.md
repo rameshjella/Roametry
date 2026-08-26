@@ -258,6 +258,15 @@ Scoring scale: 1 (weak) to 5 (strong).
 - No API contract changes, persistence schema changes, dependency additions, AI runtime additions, or architecture boundary changes are introduced in BUILD-25.
 
 ## BUILD-27 World-Class App Shell and Home Experience Decisions
+
+## BUILD-39 Real Data Foundation Decisions
+- First real-data domain is weather context (not flights/hotels) based on BUILD-38 viability and customer-value fit under ₹0 constraints.
+- Real provider selected: Open-Meteo (no key required for baseline usage in current scope).
+- Integration remains additive and isolated: `POST /api/v1/trips/weather-context` -> `WeatherContextService` -> `WeatherProvider`.
+- Live weather failures do not break planning; weather context degrades to explicit `DEMO` fallback or `UNAVAILABLE` state.
+- Provenance is mandatory in weather responses (`source`, `data_status`, `freshness`, `retrieved_at`, warnings).
+- Normal test suites remain deterministic and do not require external provider uptime.
+- Existing planning, scoring, decision brief, workspace persistence, and recovery logic remain unchanged.
 - BUILD-27 is a first-impression and shell-quality build; domain planning/scoring/recovery logic remains unchanged.
 - Navigation remains single-page and hash-based to preserve existing architecture while improving wayfinding and active-state clarity.
 - Home hierarchy is explicit and action-oriented: value proposition -> primary "Plan a trip" CTA -> journey map -> continuation context.

@@ -2,16 +2,27 @@
 
 from app.providers.demo_flight_provider import DemoFlightProvider
 from app.providers.demo_hotel_provider import DemoHotelProvider
+from app.providers.demo_weather_provider import DemoWeatherProvider
 from app.providers.flight_provider import FlightProvider
 from app.providers.hotel_provider import HotelProvider
-from app.providers.provider_registry import build_flight_provider, build_hotel_provider
+from app.providers.provider_registry import (
+    build_demo_weather_provider,
+    build_flight_provider,
+    build_hotel_provider,
+    build_weather_provider,
+)
+from app.providers.weather_provider import WeatherProvider
 
 
 __all__ = [
     "FlightProvider",
     "HotelProvider",
+    "WeatherProvider",
     "build_flight_provider",
     "build_hotel_provider",
+    "build_weather_provider",
+    "build_demo_weather_provider",
     "DemoFlightProvider",
     "DemoHotelProvider",
+    "DemoWeatherProvider",
 ]

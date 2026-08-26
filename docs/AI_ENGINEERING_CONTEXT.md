@@ -136,6 +136,15 @@ Compact engineering memory for future AI coding agents working on Roametry.
 - Mixed journey-type protection remains unchanged; baseline/trade-off comparisons only use valid comparable data.
 - No schema-breaking persistence changes, no API-breaking changes, no dependency growth, no AI runtime additions.
 
+## BUILD-39 Lock
+- BUILD-39 real-data scope is intentionally narrow: weather context only.
+- Additive endpoint: `POST /api/v1/trips/weather-context`.
+- Provider chain remains explicit: API route -> `WeatherContextService` -> `WeatherProvider`.
+- Live provider path: `OpenMeteoWeatherProvider`; deterministic `DemoWeatherProvider` fallback must remain explicitly labeled.
+- Weather responses must include provenance (`source`, `data_status`, `freshness`, `retrieved_at`) and warnings.
+- Do not let weather failures break core trip planning flow.
+- Keep normal unit/integration/frontend test suites deterministic and independent from live provider uptime.
+
 ## Global Working Rules
 1. Inspect before implementing.
 2. Preserve working functionality.

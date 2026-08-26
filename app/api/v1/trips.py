@@ -9,6 +9,7 @@ from app.application.trip_constraint_recovery_service import TripConstraintRecov
 from app.application.trip_preference_service import ConstraintAwarePlanningService
 from app.application.trip_planning_service import TripPlanningService
 from app.application.trip_scenario_service import TripScenarioService
+from app.application.weather_context_service import WeatherContextService
 from app.config import load_settings
 from app.models.trips import (
     ConstraintAwareMultiCityPlanningRequest,
@@ -29,7 +30,13 @@ from app.models.trips import (
     TripScenarioResponse,
     TripScenarioValidationError,
 )
-from app.providers.provider_registry import build_flight_provider, build_hotel_provider
+from app.models.weather import WeatherContextRequest, WeatherContextResponse
+from app.providers.provider_registry import (
+    build_demo_weather_provider,
+    build_flight_provider,
+    build_hotel_provider,
+    build_weather_provider,
+)
 
 router = APIRouter(prefix="/api/v1/trips", tags=["trips"])
 
@@ -205,6 +212,12 @@ def plan_trip(request: TripPlanningRequest, response: Response) -> TripPlanningR
     return result
 
 
+@router.post("/weather-context", response_model=WeatherContextResponse)
+def get_trip_weather_context(request: WeatherContextRequest) -> WeatherContextResponse:
+    service = _build_weather_context_service()
+    return service.get_context(request)
+
+
 @router.post("/scenario", response_model=TripScenarioResponse)
 def evaluate_trip_scenario(
     request: TripScenarioRequest, response: Response
@@ -269,5 +282,19 @@ def _build_constraint_aware_planning_service() -> ConstraintAwarePlanningService
 
 def _build_constraint_recovery_service() -> TripConstraintRecoveryService:
     return TripConstraintRecoveryService(_build_constraint_aware_planning_service())
+
+
+def _build_weather_context_service() -> WeatherContextService:
+    settings = load_settings()
+    provider = build_weather_provider(settings)
+    fallback_provider = None
+    if settings.real_data_enabled and settings.weather_demo_fallback_enabled:
+        fallback_provider = build_demo_weather_provider()
+
+    return WeatherContextService(
+        provider,
+        demo_fallback_provider=fallback_provider,
+        allow_demo_fallback=settings.real_data_enabled and settings.weather_demo_fallback_enabled,
+    )
 
 
