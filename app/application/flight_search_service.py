@@ -1,6 +1,7 @@
 """Application service for BUILD-04 flight discovery."""
 
 from datetime import UTC, datetime
+from typing import Literal, cast
 
 from app.models.flights import (
     Airline,
@@ -52,6 +53,8 @@ class FlightSearchService:
 
         try:
             provider_result = self.provider.search_flights(provider_request)
+        except FlightProviderError:
+            raise
         except Exception as exc:  # pragma: no cover - protective boundary
             raise FlightProviderError("Provider request failed.") from exc
 
@@ -74,6 +77,7 @@ class FlightSearchService:
                 source_mode=provider_result.source_mode,
                 provider_id=provider_result.provider_id,
                 provider_name=provider_result.provider_name,
+                retrieved_at=provider_result.retrieved_at,
             ),
             warnings=provider_result.warnings,
         )
@@ -160,6 +164,7 @@ class FlightSearchService:
             duration_minutes=summary_minutes,
             duration_text=self._duration_text(summary_minutes),
             stops=summary_stops,
+            cabin_class=raw.cabin_class,
             baggage=raw.baggage,
             price=Price(amount=raw.price_amount, currency=raw.currency),
             segments=[
@@ -175,10 +180,13 @@ class FlightSearchService:
                 for segment in raw.segments
             ],
             fit_hints=FlightFitHints(
-                price_rank_hint=self._price_hint(raw.price_amount),
+                price_rank_hint=cast(Literal["low", "mid", "high"], self._price_hint(raw.price_amount)),
                 duration_minutes=summary_minutes,
                 stops=summary_stops,
-                schedule_quality_hint=self._schedule_hint(first_segment.departure_time.hour),
+                schedule_quality_hint=cast(
+                    Literal["early", "midday", "late"],
+                    self._schedule_hint(first_segment.departure_time.hour),
+                ),
             ),
         )
 
@@ -191,14 +199,14 @@ class FlightSearchService:
         remainder = minutes % 60
         return f"{hours}h {remainder:02d}m"
 
-    def _price_hint(self, amount: float) -> str:
+    def _price_hint(self, amount: float) -> Literal["low", "mid", "high"]:
         if amount < 9000:
             return "low"
         if amount < 13500:
             return "mid"
         return "high"
 
-    def _schedule_hint(self, hour: int) -> str:
+    def _schedule_hint(self, hour: int) -> Literal["early", "midday", "late"]:
         if hour < 10:
             return "early"
         if hour < 16:

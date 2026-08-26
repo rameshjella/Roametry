@@ -45,6 +45,7 @@ const successHotelPayload = {
     source_mode: "DEMO",
     provider_id: "demo_hotel_provider",
     provider_name: "Roametry Demo Hotels",
+    retrieved_at: null,
   },
   warnings: ["Demo mode is active. Hotel options are deterministic sample data."],
 };
@@ -68,7 +69,6 @@ describe("HotelDiscoveryForm", () => {
     expect(await screen.findByText(/good value/i)).toBeVisible();
     expect(screen.getByText(/inr 6,400 \/ night/i)).toBeVisible();
     expect(screen.getByText(/trade-off:/i)).toBeVisible();
-    expect(screen.getByText(/provenance: deterministic demo stay data/i)).toBeVisible();
     expect(screen.getByText(/demo hotel data - roametry demo hotels/i)).toBeVisible();
   });
 
@@ -92,6 +92,32 @@ describe("HotelDiscoveryForm", () => {
 
     expect(await screen.findByText(/no hotel options found/i)).toBeVisible();
     expect(screen.getByText(/what to change/i)).toBeVisible();
+  });
+
+  it("shows sandbox provenance explicitly when provider source mode is sandbox", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          ...successHotelPayload,
+          source: {
+            source_mode: "SANDBOX",
+            provider_id: "amadeus_sandbox_hotels",
+            provider_name: "Amadeus Self-Service Sandbox",
+            retrieved_at: "2026-08-27T09:00:00Z",
+          },
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }
+      )
+    );
+
+    render(<HotelDiscoveryForm />);
+    await fillHotelForm();
+
+    expect(await screen.findByText(/sandbox\/test hotel data/i)).toBeVisible();
+    expect(screen.getByText(/amadeus self-service sandbox/i)).toBeVisible();
   });
 });
 

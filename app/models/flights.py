@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 
-SourceMode = Literal["DEMO", "LIVE"]
+SourceMode = Literal["DEMO", "LIVE", "SANDBOX"]
 TripType = Literal["ONE_WAY", "ROUND_TRIP"]
 
 
@@ -79,7 +79,7 @@ class FlightOption(BaseModel):
     duration_minutes: int
     duration_text: str
     stops: int
-    cabin_class: Literal["Economy"] = "Economy"
+    cabin_class: str = "Economy"
     baggage: str
     price: Price
     segments: list[FlightSegment] = Field(default_factory=list)
@@ -90,6 +90,7 @@ class FlightSourceMetadata(BaseModel):
     source_mode: SourceMode
     provider_id: str
     provider_name: str
+    retrieved_at: datetime | None = None
 
 
 class FlightSearchMetadata(BaseModel):
@@ -124,6 +125,7 @@ class ProviderFlightRecord(BaseModel):
     flight_number: str
     price_amount: float
     currency: str = "INR"
+    cabin_class: str = "Economy"
     baggage: str
     segments: list[ProviderFlightSegment] = Field(default_factory=list)
 
@@ -132,6 +134,7 @@ class ProviderSearchResult(BaseModel):
     source_mode: SourceMode
     provider_id: str
     provider_name: str
+    retrieved_at: datetime | None = None
     options: list[ProviderFlightRecord] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
 

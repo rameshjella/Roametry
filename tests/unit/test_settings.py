@@ -21,6 +21,14 @@ def test_load_settings_reads_environment(monkeypatch) -> None:
     monkeypatch.setenv("ROAMETRY_FLIGHT_PROVIDER", "demo")
     monkeypatch.setenv("ROAMETRY_HOTEL_PROVIDER", "demo")
     monkeypatch.setenv("ROAMETRY_REAL_DATA_ENABLED", "true")
+    monkeypatch.setenv("ROAMETRY_FLIGHT_DEMO_FALLBACK_ENABLED", "false")
+    monkeypatch.setenv("ROAMETRY_HOTEL_DEMO_FALLBACK_ENABLED", "false")
+    monkeypatch.setenv("ROAMETRY_AMADEUS_BASE_URL", "https://test.api.amadeus.com")
+    monkeypatch.setenv("ROAMETRY_AMADEUS_CLIENT_ID", "client-id")
+    monkeypatch.setenv("ROAMETRY_AMADEUS_CLIENT_SECRET", "client-secret")
+    monkeypatch.setenv("ROAMETRY_AMADEUS_TIMEOUT_SECONDS", "9")
+    monkeypatch.setenv("ROAMETRY_AMADEUS_CACHE_TTL_SECONDS", "140")
+    monkeypatch.setenv("ROAMETRY_AMADEUS_CACHE_MAX_ENTRIES", "48")
     monkeypatch.setenv("ROAMETRY_WEATHER_PROVIDER", "open_meteo")
     monkeypatch.setenv("ROAMETRY_WEATHER_BASE_URL", "https://api.open-meteo.com/v1/forecast")
     monkeypatch.setenv("ROAMETRY_WEATHER_TIMEOUT_SECONDS", "6")
@@ -46,6 +54,14 @@ def test_load_settings_reads_environment(monkeypatch) -> None:
     assert settings.real_data_enabled is True
     assert settings.flight_provider == "demo"
     assert settings.hotel_provider == "demo"
+    assert settings.flight_demo_fallback_enabled is False
+    assert settings.hotel_demo_fallback_enabled is False
+    assert settings.amadeus_base_url == "https://test.api.amadeus.com"
+    assert settings.amadeus_client_id == "client-id"
+    assert settings.amadeus_client_secret == "client-secret"
+    assert settings.amadeus_timeout_seconds == 9.0
+    assert settings.amadeus_cache_ttl_seconds == 140
+    assert settings.amadeus_cache_max_entries == 48
     assert settings.weather_provider == "open_meteo"
     assert settings.weather_base_url == "https://api.open-meteo.com/v1/forecast"
     assert settings.weather_timeout_seconds == 6.0

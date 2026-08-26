@@ -46,6 +46,8 @@ class HotelSearchService:
 
         try:
             provider_result = self.provider.search_hotels(provider_request)
+        except HotelProviderError:
+            raise
         except Exception as exc:  # pragma: no cover - protective boundary
             raise HotelProviderError("Provider request failed.") from exc
 
@@ -60,7 +62,9 @@ class HotelSearchService:
             key=lambda item: (
                 item.price.total_stay_price,
                 -item.demo_rating,
-                item.location.distance_from_center_km,
+                item.location.distance_from_center_km
+                if item.location.distance_from_center_km is not None
+                else float("inf"),
             )
         )
 
@@ -76,6 +80,7 @@ class HotelSearchService:
                 source_mode=provider_result.source_mode,
                 provider_id=provider_result.provider_id,
                 provider_name=provider_result.provider_name,
+                retrieved_at=provider_result.retrieved_at,
             ),
             warnings=provider_result.warnings,
         )
@@ -181,6 +186,8 @@ class HotelSearchService:
                 amenity_match_hint=self._amenity_hint(raw.amenities),
                 stay_value_hint=self._stay_value_hint(nights, raw.long_stay_discount_pct),
             ),
+            cancellation_summary=raw.cancellation_summary,
+            source_url=raw.source_url,
         )
 
     def _attach_value_hints(self, options: list[HotelOption]) -> None:
@@ -199,10 +206,12 @@ class HotelSearchService:
                 option.fit_hints.value_hint = "Balanced value"
 
     def _location_hint(
-        self, distance: float
+        self, distance: float | None
     ) -> Literal[
         "Very convenient location", "Convenient location", "Out-of-center location"
     ]:
+        if distance is None:
+            return "Out-of-center location"
         if distance <= 1.2:
             return "Very convenient location"
         if distance <= 2.0:

@@ -27,6 +27,9 @@ type UiStatus =
   | "VALIDATION_ERROR"
   | "API_ERROR";
 
+type FlightSort = "PRICE" | "DURATION" | "STOPS" | "EARLIEST" | "LATEST";
+type StopsFilter = "ALL" | "NONSTOP" | "ONE_OR_FEWER";
+
 const initialState: FormState = {
   origin: "",
   destination: "",
@@ -44,8 +47,54 @@ export function FlightDiscoveryForm() {
     []
   );
   const [apiMessage, setApiMessage] = useState("");
+  const [sortBy, setSortBy] = useState<FlightSort>("PRICE");
+  const [stopsFilter, setStopsFilter] = useState<StopsFilter>("ALL");
+  const [maxPriceInr, setMaxPriceInr] = useState("");
 
   const isLoading = status === "LOADING";
+
+  const filteredResults = useMemo(() => {
+    if (!response) {
+      return [] as FlightOption[];
+    }
+
+    const maxPrice = Number(maxPriceInr);
+    const hasPriceCap = Number.isFinite(maxPrice) && maxPrice > 0;
+
+    const constrained = response.results.filter((option) => {
+      if (stopsFilter === "NONSTOP" && option.stops !== 0) {
+        return false;
+      }
+      if (stopsFilter === "ONE_OR_FEWER" && option.stops > 1) {
+        return false;
+      }
+      if (hasPriceCap && option.price.currency === "INR" && option.price.amount > maxPrice) {
+        return false;
+      }
+      return true;
+    });
+
+    const sorted = [...constrained];
+    sorted.sort((left, right) => {
+      if (sortBy === "PRICE") {
+        return left.price.amount - right.price.amount || left.option_id.localeCompare(right.option_id);
+      }
+      if (sortBy === "DURATION") {
+        return left.duration_minutes - right.duration_minutes || left.option_id.localeCompare(right.option_id);
+      }
+      if (sortBy === "STOPS") {
+        return left.stops - right.stops || left.option_id.localeCompare(right.option_id);
+      }
+      const leftTime = new Date(left.departure_time).getTime();
+      const rightTime = new Date(right.departure_time).getTime();
+      if (sortBy === "EARLIEST") {
+        return leftTime - rightTime || left.option_id.localeCompare(right.option_id);
+      }
+      return rightTime - leftTime || left.option_id.localeCompare(right.option_id);
+    });
+
+    return sorted;
+  }, [maxPriceInr, response, sortBy, stopsFilter]);
 
   const messageMap = useMemo(() => {
     return validationMessages.reduce<Record<string, string>>((acc, message) => {
@@ -98,8 +147,7 @@ export function FlightDiscoveryForm() {
     <section className="surface-card" aria-labelledby="flight-discovery-title">
       <h2 id="flight-discovery-title">Flight Discovery</h2>
       <p className="section-intro">
-        Search flight options with Roametry&apos;s normalized flight contract and
-        transparent source metadata.
+        Search flights with explicit source provenance and realistic fields from configured providers.
       </p>
 
       <form className="preview-form" onSubmit={onSubmit} noValidate>
@@ -221,25 +269,70 @@ export function FlightDiscoveryForm() {
 
       {status === "LOADING" ? (
         <p className="status-note" role="status">
-          Exploring flight options...
+          Searching flights... preparing normalized options...
         </p>
       ) : null}
 
       {status === "SUCCESS" && response ? (
         <section className="flight-results" aria-live="polite">
+          <div className="trip-option-grid">
+            <div className="field-group">
+              <label htmlFor="flight-sort">Sort flights</label>
+              <select
+                id="flight-sort"
+                value={sortBy}
+                onChange={(event) => setSortBy(event.target.value as FlightSort)}
+              >
+                <option value="PRICE">Lowest price</option>
+                <option value="DURATION">Shortest duration</option>
+                <option value="STOPS">Fewest stops</option>
+                <option value="EARLIEST">Earliest departure</option>
+                <option value="LATEST">Latest departure</option>
+              </select>
+            </div>
+            <div className="field-group">
+              <label htmlFor="flight-stops-filter">Stops</label>
+              <select
+                id="flight-stops-filter"
+                value={stopsFilter}
+                onChange={(event) => setStopsFilter(event.target.value as StopsFilter)}
+              >
+                <option value="ALL">All</option>
+                <option value="NONSTOP">Nonstop only</option>
+                <option value="ONE_OR_FEWER">One stop or fewer</option>
+              </select>
+            </div>
+            <div className="field-group">
+              <label htmlFor="flight-max-price">Maximum price in INR (optional)</label>
+              <input
+                id="flight-max-price"
+                type="number"
+                min={1}
+                value={maxPriceInr}
+                onChange={(event) => setMaxPriceInr(event.target.value)}
+                placeholder="e.g., 15000"
+              />
+            </div>
+          </div>
           <p className="status-note">
-            {response.metadata.result_count} options sorted by price, duration, and stops.
+            {filteredResults.length} of {response.metadata.result_count} option(s) shown.
           </p>
           <SourceBadge
             mode={response.source.source_mode}
             providerName={response.source.provider_name}
+            retrievedAt={response.source.retrieved_at}
           />
           {response.warnings.length > 0 ? (
             <p className="status-note">{response.warnings.join(" ")}</p>
           ) : null}
-          {response.results.map((option) => (
+          {filteredResults.map((option) => (
             <FlightResultCard key={option.option_id} option={option} />
           ))}
+          {filteredResults.length === 0 ? (
+            <p className="status-note">
+              No flights match the active filters. Try removing stop or price limits.
+            </p>
+          ) : null}
         </section>
       ) : null}
 
@@ -251,6 +344,7 @@ export function FlightDiscoveryForm() {
           <SourceBadge
             mode={response.source.source_mode}
             providerName={response.source.provider_name}
+            retrievedAt={response.source.retrieved_at}
           />
         </section>
       ) : null}
@@ -310,13 +404,23 @@ function FlightResultCard({ option }: { option: FlightOption }) {
 function SourceBadge({
   mode,
   providerName,
+  retrievedAt,
 }: {
-  mode: "DEMO" | "LIVE";
+  mode: "DEMO" | "LIVE" | "SANDBOX";
   providerName: string;
+  retrievedAt: string | null;
 }) {
+  const label =
+    mode === "DEMO"
+      ? "Demo flight data"
+      : mode === "SANDBOX"
+        ? "Sandbox/Test flight data"
+        : "Live flight data";
+
   return (
     <p className="source-badge" role="status">
-      {mode === "DEMO" ? "Demo flight data" : "Live flight data"} - {providerName}
+      {label} - {providerName}
+      {retrievedAt ? ` - Retrieved ${formatDateTime(retrievedAt)}` : ""}
     </p>
   );
 }

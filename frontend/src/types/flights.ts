@@ -75,9 +75,10 @@ export type FlightSearchResponse = {
     generated_at: string;
   };
   source: {
-    source_mode: "DEMO" | "LIVE";
+    source_mode: "DEMO" | "LIVE" | "SANDBOX";
     provider_id: string;
     provider_name: string;
+    retrieved_at: string | null;
   };
   warnings: string[];
 };

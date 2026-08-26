@@ -1278,7 +1278,11 @@ function TripOptionsView({
       </p>
       <p className="status-note">Selected for compare: {selectedOptionIds.length} / {MAX_COMPARE_SELECTION}</p>
       <p className="source-badge" role="status">
-        {response.source.source_mode === "DEMO" ? "Demo travel data" : "Trip source mode"}
+        {response.source.source_mode === "DEMO"
+          ? "Demo travel data"
+          : response.source.source_mode === "SANDBOX"
+            ? "Sandbox/Test travel data"
+            : "Trip source mode"}
         {": "}
         {response.source.source_mode}
       </p>

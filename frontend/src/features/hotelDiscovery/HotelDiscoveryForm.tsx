@@ -25,6 +25,8 @@ type UiStatus =
   | "VALIDATION_ERROR"
   | "API_ERROR";
 
+type HotelSort = "PRICE" | "RATING" | "CLOSEST" | "BEST_VALUE";
+
 const initialState: FormState = {
   destination: "",
   checkInDate: "",
@@ -41,8 +43,45 @@ export function HotelDiscoveryForm() {
     []
   );
   const [apiMessage, setApiMessage] = useState("");
+  const [sortBy, setSortBy] = useState<HotelSort>("PRICE");
+  const [maxNightlyInr, setMaxNightlyInr] = useState("");
 
   const isLoading = status === "LOADING";
+
+  const filteredResults = useMemo(() => {
+    if (!response) {
+      return [] as HotelOption[];
+    }
+    const maxNightly = Number(maxNightlyInr);
+    const hasPriceCap = Number.isFinite(maxNightly) && maxNightly > 0;
+
+    const constrained = response.results.filter((item) => {
+      if (hasPriceCap && item.price.currency === "INR" && item.price.nightly_price > maxNightly) {
+        return false;
+      }
+      return true;
+    });
+
+    const sorted = [...constrained];
+    sorted.sort((left, right) => {
+      if (sortBy === "PRICE") {
+        return left.price.nightly_price - right.price.nightly_price || left.option_id.localeCompare(right.option_id);
+      }
+      if (sortBy === "RATING") {
+        return right.demo_rating - left.demo_rating || left.option_id.localeCompare(right.option_id);
+      }
+      if (sortBy === "CLOSEST") {
+        const leftDistance = left.location.distance_from_center_km ?? Number.POSITIVE_INFINITY;
+        const rightDistance = right.location.distance_from_center_km ?? Number.POSITIVE_INFINITY;
+        return leftDistance - rightDistance || left.option_id.localeCompare(right.option_id);
+      }
+      const leftScore = left.demo_rating / Math.max(1, left.price.nightly_price);
+      const rightScore = right.demo_rating / Math.max(1, right.price.nightly_price);
+      return rightScore - leftScore || left.option_id.localeCompare(right.option_id);
+    });
+
+    return sorted;
+  }, [maxNightlyInr, response, sortBy]);
 
   const messageMap = useMemo(() => {
     return validationMessages.reduce<Record<string, string>>((acc, message) => {
@@ -94,8 +133,7 @@ export function HotelDiscoveryForm() {
     <section className="surface-card" aria-labelledby="hotel-discovery-title">
       <h2 id="hotel-discovery-title">Hotel Discovery</h2>
       <p className="section-intro">
-        Explore stays with transparent demo provenance, nightly pricing, and
-        total-stay cost clarity.
+        Explore stays with explicit source provenance, transparent pricing fields, and no fabricated availability.
       </p>
 
       <form className="preview-form" onSubmit={onSubmit} noValidate>
@@ -196,26 +234,57 @@ export function HotelDiscoveryForm() {
 
       {status === "LOADING" ? (
         <p className="status-note" role="status">
-          Exploring stays for your trip...
+          Searching hotels... normalizing stay options...
         </p>
       ) : null}
 
       {status === "SUCCESS" && response ? (
         <section className="hotel-results" aria-live="polite">
+          <div className="trip-option-grid">
+            <div className="field-group">
+              <label htmlFor="hotel-sort">Sort stays</label>
+              <select
+                id="hotel-sort"
+                value={sortBy}
+                onChange={(event) => setSortBy(event.target.value as HotelSort)}
+              >
+                <option value="PRICE">Lowest nightly price</option>
+                <option value="RATING">Highest rating</option>
+                <option value="CLOSEST">Closest</option>
+                <option value="BEST_VALUE">Best value (rating/price)</option>
+              </select>
+            </div>
+            <div className="field-group">
+              <label htmlFor="hotel-max-nightly">Maximum nightly price in INR (optional)</label>
+              <input
+                id="hotel-max-nightly"
+                type="number"
+                min={1}
+                value={maxNightlyInr}
+                onChange={(event) => setMaxNightlyInr(event.target.value)}
+                placeholder="e.g., 7000"
+              />
+            </div>
+          </div>
           <p className="status-note">
-            {response.metadata.result_count} stays sorted by total price, rating, and
-            location convenience.
+            {filteredResults.length} of {response.metadata.result_count} stay option(s) shown.
           </p>
           <SourceBadge
             mode={response.source.source_mode}
             providerName={response.source.provider_name}
+            retrievedAt={response.source.retrieved_at}
           />
           {response.warnings.length > 0 ? (
             <p className="status-note">{response.warnings.join(" ")}</p>
           ) : null}
-          {response.results.map((option) => (
+          {filteredResults.map((option) => (
             <HotelResultCard key={option.option_id} option={option} />
           ))}
+          {filteredResults.length === 0 ? (
+            <p className="status-note">
+              No stays match the active filters. Try increasing your nightly cap.
+            </p>
+          ) : null}
         </section>
       ) : null}
 
@@ -227,6 +296,7 @@ export function HotelDiscoveryForm() {
           <SourceBadge
             mode={response.source.source_mode}
             providerName={response.source.provider_name}
+            retrievedAt={response.source.retrieved_at}
           />
         </section>
       ) : null}
@@ -272,7 +342,9 @@ function HotelResultCard({ option }: { option: HotelOption }) {
             {option.price.currency} {Math.round(option.price.nightly_price).toLocaleString()} / night
           </p>
         </div>
-        <p>{option.location.city} · {option.location.area} · {option.demo_rating.toFixed(1)} demo rating</p>
+        <p>
+          {option.location.city} · {option.location.area} · {option.demo_rating.toFixed(1)} rating
+        </p>
         <p>
           {option.room_type} - {option.guests} guests - {option.rooms} room
           {option.rooms > 1 ? "s" : ""}
@@ -281,12 +353,21 @@ function HotelResultCard({ option }: { option: HotelOption }) {
           {option.price.nights} nights - Total {option.price.currency}{" "}
           {Math.round(option.price.total_stay_price).toLocaleString()}
         </p>
-        <p>{option.amenities.join(" - ")}</p>
+        <p>{option.amenities.length > 0 ? option.amenities.join(" - ") : "Amenities not provided by source."}</p>
         <p className="status-note">Why: {option.fit_hints.location_convenience_hint}. {option.fit_hints.amenity_match_hint}.</p>
         <p className="status-note">Trade-off: {tradeoff}</p>
-        <p className="status-note">
-          Provenance: deterministic demo stay data.
-        </p>
+        {option.cancellation_summary ? (
+          <p className="status-note">Cancellation: {option.cancellation_summary}</p>
+        ) : (
+          <p className="status-note">Cancellation: Not provided by source.</p>
+        )}
+        {option.source_url ? (
+          <p className="status-note">
+            <a href={option.source_url} target="_blank" rel="noreferrer">
+              Open source reference
+            </a>
+          </p>
+        ) : null}
       </div>
     </article>
   );
@@ -295,14 +376,34 @@ function HotelResultCard({ option }: { option: HotelOption }) {
 function SourceBadge({
   mode,
   providerName,
+  retrievedAt,
 }: {
-  mode: "DEMO" | "LIVE";
+  mode: "DEMO" | "LIVE" | "SANDBOX";
   providerName: string;
+  retrievedAt: string | null;
 }) {
+  const label =
+    mode === "DEMO"
+      ? "Demo hotel data"
+      : mode === "SANDBOX"
+        ? "Sandbox/Test hotel data"
+        : "Live hotel data";
+
   return (
     <p className="source-badge" role="status">
-      {mode === "DEMO" ? "Demo hotel data" : "Live hotel data"} - {providerName}
+      {label} - {providerName}
+      {retrievedAt ? ` - Retrieved ${formatDateTime(retrievedAt)}` : ""}
     </p>
   );
+}
+
+function formatDateTime(value: string): string {
+  const date = new Date(value);
+  return date.toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 

@@ -15,7 +15,7 @@ export type HotelOption = {
   location: {
     city: string;
     area: string;
-    distance_from_center_km: number;
+    distance_from_center_km: number | null;
   };
   check_in_date: string;
   check_out_date: string;
@@ -44,6 +44,8 @@ export type HotelOption = {
       | "Good for longer stays"
       | "No long-stay benefit";
   };
+  cancellation_summary?: string | null;
+  source_url?: string | null;
 };
 
 export type HotelSearchResponse = {
@@ -62,9 +64,10 @@ export type HotelSearchResponse = {
     generated_at: string;
   };
   source: {
-    source_mode: "DEMO" | "LIVE";
+    source_mode: "DEMO" | "LIVE" | "SANDBOX";
     provider_id: string;
     provider_name: string;
+    retrieved_at: string | null;
   };
   warnings: string[];
 };

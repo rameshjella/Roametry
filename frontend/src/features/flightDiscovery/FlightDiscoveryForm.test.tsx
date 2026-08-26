@@ -47,6 +47,7 @@ const successFlightPayload = {
     source_mode: "DEMO",
     provider_id: "demo_flight_provider",
     provider_name: "Roametry Demo Flights",
+    retrieved_at: null,
   },
   warnings: ["Demo mode is active. Flight options are deterministic sample data."],
 };
@@ -95,6 +96,32 @@ describe("FlightDiscoveryForm", () => {
 
     expect(await screen.findByText(/no flight options found/i)).toBeVisible();
     expect(screen.getByText(/what to change/i)).toBeVisible();
+  });
+
+  it("shows sandbox provenance explicitly when provider source mode is sandbox", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          ...successFlightPayload,
+          source: {
+            source_mode: "SANDBOX",
+            provider_id: "amadeus_sandbox_flights",
+            provider_name: "Amadeus Self-Service Sandbox",
+            retrieved_at: "2026-08-27T09:00:00Z",
+          },
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }
+      )
+    );
+
+    render(<FlightDiscoveryForm />);
+    await fillFlightForm();
+
+    expect(await screen.findByText(/sandbox\/test flight data/i)).toBeVisible();
+    expect(screen.getByText(/amadeus self-service sandbox/i)).toBeVisible();
   });
 });
 

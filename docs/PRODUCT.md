@@ -18,6 +18,15 @@ Roametry helps travelers move from constraints and preferences to an explainable
 - Cross-domain planning owned by application orchestration.
 - Demo-ready flow with offline-capable deterministic providers.
 
+## Current Capability (BUILD-43)
+- Flight and hotel discovery now support explicit provider-mode distinctions: `DEMO`, `LIVE`, and `SANDBOX`.
+- Optional Amadeus Self-Service sandbox integration is available for both flight and hotel search under ₹0 developer credentials.
+- Flight/hotel unavailable states are now explicit and actionable when provider credentials are missing or invalid.
+- Flight search includes deterministic sorting/filtering controls (price, duration, stops, departure time, optional max INR cap).
+- Hotel search includes deterministic sorting/filtering controls (price, rating, closest, best-value ratio, optional max INR cap).
+- Real/sandbox retrieval time is surfaced in provenance badges where available.
+- Existing trip-planning and decision flows remain canonical and continue to consume normalized flight/hotel contracts.
+
 ## Current Capability (BUILD-42)
 - Itinerary Builder now includes an OpenStreetMap-compliant geographic map surface with day-level filtering.
 - Mapped stops are derived from canonical itinerary coordinates only; no fabricated marker coordinates are introduced.

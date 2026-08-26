@@ -136,3 +136,32 @@ def test_flight_search_empty_result_behavior() -> None:
     assert payload["source"]["source_mode"] == "DEMO"
     assert payload["warnings"]
 
+
+def test_flight_search_unavailable_provider_message(monkeypatch) -> None:
+    from app.providers.unavailable_flight_provider import UnavailableFlightProvider
+
+    monkeypatch.setattr(
+        "app.api.v1.flights.build_flight_provider",
+        lambda _settings: UnavailableFlightProvider(
+            "Live flight provider is not configured for this environment."
+        ),
+    )
+
+    response = client.post(
+        "/api/v1/flights/search",
+        json={
+            "origin": "BLR",
+            "destination": "DEL",
+            "departure_date": "2026-10-10",
+            "return_date": "2026-10-14",
+            "travelers": 1,
+            "trip_type": "ROUND_TRIP",
+        },
+    )
+
+    assert response.status_code == 502
+    payload = response.json()
+    assert payload["error"]["type"] == "PROVIDER_ERROR"
+    assert "not configured" in payload["error"]["message"].lower()
+
+

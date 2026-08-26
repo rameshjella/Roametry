@@ -311,6 +311,22 @@ Key properties:
 - no planner/ranking/recovery service rewrites
 - no fabricated geographic coordinates or route-time claims
 
+## BUILD-43 Realistic Flight and Hotel Experience Realization
+BUILD-43 upgrades discovery realism while preserving existing orchestration:
+
+React flight/hotel discovery UI
+-> API client modules
+-> `POST /api/v1/flights/search` and `POST /api/v1/hotels/search`
+-> `FlightSearchService` / `HotelSearchService`
+-> provider boundaries (`FlightProvider` / `HotelProvider`)
+-> optional Amadeus sandbox adapters or explicit demo/unavailable providers
+-> normalized canonical contracts reused by trip-planning and decision flows
+
+Key properties:
+- no frontend direct calls to external travel providers
+- explicit `DEMO`/`LIVE`/`SANDBOX` provenance states with retrieval timestamp support
+- fallback-disable paths can return explicit unavailable errors rather than silent demo substitution
+
 ## BUILD-22 Visual Confidence and Responsive Validation Realization
 BUILD-22 strengthens release confidence without architecture expansion:
 

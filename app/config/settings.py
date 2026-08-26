@@ -49,6 +49,14 @@ class AppSettings:
     real_data_enabled: bool = False
     flight_provider: str = "demo"
     hotel_provider: str = "demo"
+    flight_demo_fallback_enabled: bool = True
+    hotel_demo_fallback_enabled: bool = True
+    amadeus_base_url: str = "https://test.api.amadeus.com"
+    amadeus_client_id: str = ""
+    amadeus_client_secret: str = ""
+    amadeus_timeout_seconds: float = 8.0
+    amadeus_cache_ttl_seconds: int = 300
+    amadeus_cache_max_entries: int = 128
     weather_provider: str = "open_meteo"
     weather_base_url: str = "https://api.open-meteo.com/v1/forecast"
     weather_timeout_seconds: float = 4.0
@@ -81,6 +89,35 @@ def load_settings() -> AppSettings:
         real_data_enabled=_to_bool(os.getenv("ROAMETRY_REAL_DATA_ENABLED"), False),
         flight_provider=os.getenv("ROAMETRY_FLIGHT_PROVIDER", "demo").strip().lower(),
         hotel_provider=os.getenv("ROAMETRY_HOTEL_PROVIDER", "demo").strip().lower(),
+        flight_demo_fallback_enabled=_to_bool(
+            os.getenv("ROAMETRY_FLIGHT_DEMO_FALLBACK_ENABLED"),
+            True,
+        ),
+        hotel_demo_fallback_enabled=_to_bool(
+            os.getenv("ROAMETRY_HOTEL_DEMO_FALLBACK_ENABLED"),
+            True,
+        ),
+        amadeus_base_url=os.getenv(
+            "ROAMETRY_AMADEUS_BASE_URL",
+            "https://test.api.amadeus.com",
+        ).strip(),
+        amadeus_client_id=os.getenv("ROAMETRY_AMADEUS_CLIENT_ID", "").strip(),
+        amadeus_client_secret=os.getenv("ROAMETRY_AMADEUS_CLIENT_SECRET", "").strip(),
+        amadeus_timeout_seconds=_to_float(
+            os.getenv("ROAMETRY_AMADEUS_TIMEOUT_SECONDS"),
+            8.0,
+            minimum=1.0,
+        ),
+        amadeus_cache_ttl_seconds=_to_int(
+            os.getenv("ROAMETRY_AMADEUS_CACHE_TTL_SECONDS"),
+            300,
+            minimum=0,
+        ),
+        amadeus_cache_max_entries=_to_int(
+            os.getenv("ROAMETRY_AMADEUS_CACHE_MAX_ENTRIES"),
+            128,
+            minimum=1,
+        ),
         weather_provider=os.getenv("ROAMETRY_WEATHER_PROVIDER", "open_meteo").strip().lower(),
         weather_base_url=os.getenv(
             "ROAMETRY_WEATHER_BASE_URL", "https://api.open-meteo.com/v1/forecast"

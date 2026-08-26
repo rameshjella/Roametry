@@ -3,11 +3,11 @@
 Roametry is an intelligent travel-planning application focused on explainable, personalized, and adaptable trip planning.
 
 ## Current Status
-BUILD-42 introduces OpenStreetMap-compliant map integration with deterministic geographic planning signals.
+BUILD-43 introduces a realistic flight/hotel search layer with explicit DEMO/LIVE/SANDBOX provenance semantics and optional Amadeus sandbox providers.
 
 Release status: product development has resumed with a narrow real-data focus (no architecture rewrite).
 
-Current decision state: `READY_FOR_BUILD_43`.
+Current decision state: `READY_FOR_BUILD_44`.
 
 Roametry now includes deterministic single-destination and multi-city planning,
 what-if scenario analysis, local-first decision continuity, preference-aware
@@ -40,6 +40,14 @@ React UI -> API client -> FastAPI API -> MultiCityPlanningService + TripPlanning
 - Adds deterministic geographic analysis (cluster count, sequence distance, spread, and possible backtracking) from real coordinates only.
 - Adds explicit geographic states for unavailable/partial/no-coordinate conditions; no fabricated coordinates or route-time claims.
 - Adds map attribution required by OpenStreetMap tiles and preserves source provenance in selected-place details.
+
+## What BUILD-43 Implements
+- Adds optional Amadeus Self-Service sandbox providers for flights and hotels behind existing provider boundaries.
+- Preserves deterministic demo providers as explicit fallback, with configurable fallback-disable behavior.
+- Adds explicit provider-unavailable messaging when sandbox credentials/config are missing and fallback is disabled.
+- Adds richer flight/hotel provenance (`DEMO`, `LIVE`, `SANDBOX`) plus retrieval timestamp metadata.
+- Adds deterministic in-UI sorting and filtering controls for flight and hotel search results.
+- Keeps trip-planning, Decision Brief, itinerary, workspace, and map flows on canonical contracts (no second planning engine).
 
 ## What BUILD-26 Implements
 - Product reality reset focused on usefulness and first-impression clarity, not additional validation-only scope.
@@ -250,9 +258,17 @@ Copy `.env.example` to `.env` and optionally override:
 - `ROAMETRY_DEBUG`
 - `ROAMETRY_LOG_LEVEL`
 - `ROAMETRY_DEMO_MODE`
-- `ROAMETRY_REAL_DATA_ENABLED` (set `true` to enable external weather provider mode)
+- `ROAMETRY_REAL_DATA_ENABLED` (set `true` to enable configured real/sandbox providers)
 - `ROAMETRY_FLIGHT_PROVIDER` (default `demo`)
 - `ROAMETRY_HOTEL_PROVIDER` (default `demo`)
+- `ROAMETRY_FLIGHT_DEMO_FALLBACK_ENABLED` (default `true`)
+- `ROAMETRY_HOTEL_DEMO_FALLBACK_ENABLED` (default `true`)
+- `ROAMETRY_AMADEUS_BASE_URL` (default `https://test.api.amadeus.com`)
+- `ROAMETRY_AMADEUS_CLIENT_ID` (required for Amadeus sandbox flight/hotel mode)
+- `ROAMETRY_AMADEUS_CLIENT_SECRET` (required for Amadeus sandbox flight/hotel mode)
+- `ROAMETRY_AMADEUS_TIMEOUT_SECONDS` (default `8`)
+- `ROAMETRY_AMADEUS_CACHE_TTL_SECONDS` (default `300`)
+- `ROAMETRY_AMADEUS_CACHE_MAX_ENTRIES` (default `128`)
 - `ROAMETRY_WEATHER_PROVIDER` (default `open_meteo`)
 - `ROAMETRY_WEATHER_BASE_URL` (default `https://api.open-meteo.com/v1/forecast`)
 - `ROAMETRY_WEATHER_TIMEOUT_SECONDS` (default `4`)

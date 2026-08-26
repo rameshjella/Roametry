@@ -36,7 +36,7 @@ def search_flights(request: FlightSearchRequest) -> FlightSearchResponse:
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail={
                 "type": "PROVIDER_ERROR",
-                "message": "Flight provider is currently unavailable.",
+                "message": str(exc) or "Flight provider is currently unavailable.",
                 "details": [],
             },
         ) from exc

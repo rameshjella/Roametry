@@ -6,6 +6,8 @@ from app.providers.demo_weather_provider import DemoWeatherProvider
 from app.providers.destination_provider import DestinationProvider
 from app.providers.flight_provider import FlightProvider
 from app.providers.hotel_provider import HotelProvider
+from app.providers.amadeus_flight_provider import AmadeusFlightProvider
+from app.providers.amadeus_hotel_provider import AmadeusHotelProvider
 from app.providers.provider_registry import (
     build_destination_provider,
     build_demo_weather_provider,
@@ -29,4 +31,6 @@ __all__ = [
     "DemoFlightProvider",
     "DemoHotelProvider",
     "DemoWeatherProvider",
+    "AmadeusFlightProvider",
+    "AmadeusHotelProvider",
 ]

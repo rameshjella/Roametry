@@ -34,7 +34,7 @@ class NormalizedHotelSearchRequest(BaseModel):
 class HotelLocation(BaseModel):
     city: str
     area: str
-    distance_from_center_km: float
+    distance_from_center_km: float | None = None
 
 
 class HotelPrice(BaseModel):
@@ -72,12 +72,15 @@ class HotelOption(BaseModel):
     amenities: list[str]
     price: HotelPrice
     fit_hints: HotelFitHints
+    cancellation_summary: str | None = None
+    source_url: str | None = None
 
 
 class HotelSourceMetadata(BaseModel):
     source_mode: SourceMode
     provider_id: str
     provider_name: str
+    retrieved_at: datetime | None = None
 
 
 class HotelSearchMetadata(BaseModel):
@@ -102,12 +105,14 @@ class ProviderHotelRecord(BaseModel):
     demo_rating: float
     room_type: str
     area: str
-    distance_from_center_km: float
+    distance_from_center_km: float | None = None
     max_guests_per_room: int
     amenities: list[str]
     base_nightly_rate: float
     long_stay_discount_pct: float = 0.0
     currency: str = "INR"
+    cancellation_summary: str | None = None
+    source_url: str | None = None
 
 
 class ProviderHotelSearchRequest(BaseModel):
@@ -122,6 +127,7 @@ class ProviderHotelSearchResult(BaseModel):
     source_mode: SourceMode
     provider_id: str
     provider_name: str
+    retrieved_at: datetime | None = None
     options: list[ProviderHotelRecord] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
 

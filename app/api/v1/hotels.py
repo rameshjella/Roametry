@@ -36,7 +36,7 @@ def search_hotels(request: HotelSearchRequest) -> HotelSearchResponse:
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail={
                 "type": "PROVIDER_ERROR",
-                "message": "Hotel provider is currently unavailable.",
+                "message": str(exc) or "Hotel provider is currently unavailable.",
                 "details": [],
             },
         ) from exc

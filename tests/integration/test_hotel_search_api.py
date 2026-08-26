@@ -140,3 +140,31 @@ def test_hotel_search_empty_result_behavior() -> None:
     assert payload["warnings"]
     assert payload["source"]["source_mode"] == "DEMO"
 
+
+def test_hotel_search_unavailable_provider_message(monkeypatch) -> None:
+    from app.providers.unavailable_hotel_provider import UnavailableHotelProvider
+
+    monkeypatch.setattr(
+        "app.api.v1.hotels.build_hotel_provider",
+        lambda _settings: UnavailableHotelProvider(
+            "Live hotel provider is not configured for this environment."
+        ),
+    )
+
+    response = client.post(
+        "/api/v1/hotels/search",
+        json={
+            "destination": "Goa",
+            "check_in_date": "2026-11-10",
+            "check_out_date": "2026-11-13",
+            "guests": 2,
+            "rooms": 1,
+        },
+    )
+
+    assert response.status_code == 502
+    payload = response.json()
+    assert payload["error"]["type"] == "PROVIDER_ERROR"
+    assert "not configured" in payload["error"]["message"].lower()
+
+

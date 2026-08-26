@@ -1128,3 +1128,29 @@
 - Limitation: full interactive map E2E requires real-destination provider gate (`ROAMETRY_RUN_REAL_DESTINATION_E2E=true`) and network availability.
 - Decision: `READY_FOR_BUILD_43`.
 
+## BUILD-43 Objective
+- Transform flight and hotel discovery from deterministic-demo-only behavior into a more realistic provider-backed experience with explicit `DEMO`/`LIVE`/`SANDBOX` provenance and truthful failure handling.
+
+## BUILD-43 Validation Evidence
+- Backend provider/model integration:
+  - `python -u -m pytest -q tests/unit/test_amadeus_flight_provider.py tests/unit/test_amadeus_hotel_provider.py tests/unit/test_provider_registry.py` -> PASS.
+  - `python -u -m pytest -q tests/unit/test_settings.py` -> PASS.
+- Backend API contract regression:
+  - `python -u -m pytest -q tests/integration/test_flight_search_api.py tests/integration/test_hotel_search_api.py` -> PASS.
+- Frontend discovery UX/provenance regression:
+  - `npm --prefix frontend run test -- --run src/features/flightDiscovery/FlightDiscoveryForm.test.tsx src/features/hotelDiscovery/HotelDiscoveryForm.test.tsx` -> PASS.
+- Frontend planner continuity regression:
+  - `npm --prefix frontend run test -- --run src/features/tripPlanning/TripPlanningForm.intent.test.tsx` -> PASS.
+
+## BUILD-43 Product Notes
+- Added optional Amadeus sandbox providers for flights and hotels behind existing provider abstractions.
+- Added explicit fallback-disable behavior: when live/sandbox provider is not configured and fallback is disabled, provider-unavailable responses are actionable (not silent demo substitution).
+- Extended source metadata to include retrieval time and sandbox mode for truthful provenance.
+- Flight and hotel discovery UIs now include deterministic sorting/filtering controls and stronger loading/no-match guidance.
+- Trip planning source badge now distinguishes sandbox/test mode explicitly.
+
+## BUILD-43 Final Status
+- Status: `PASS_WITH_LIMITATION`.
+- Limitation: provider-live/sandbox runtime validation requires environment DNS/connectivity + external credentials that were unavailable in this execution environment.
+- Decision: `READY_FOR_BUILD_44`.
+

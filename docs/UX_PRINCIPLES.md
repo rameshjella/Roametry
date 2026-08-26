@@ -90,5 +90,12 @@ Deliver a premium travel-planning experience centered on clarity, confidence, an
 - Geographic claims must remain truthful: planned sequence and spread are acceptable; turn-by-turn route or travel-time claims require real routing data.
 - Every key geographic signal should remain understandable in text for accessibility, not map-only visuals.
 
+## BUILD-43 UX Guardrails
+- Flight/hotel result cards should answer identity, timing, route/location, cost, and source in a fast scan.
+- Source labels must distinguish `Live`, `Sandbox/Test`, and `Demo` modes explicitly and consistently.
+- Search-result controls (sort/filter) must be deterministic and visibly effective; no dead toggles.
+- Unavailable/no-result states must be actionable, with plain-language next steps.
+- Loading states should describe meaningful progress (searching/normalizing) rather than spinner-only feedback.
+
 ## Guardrail
 Final product UI must not look like an uncustomized framework default.

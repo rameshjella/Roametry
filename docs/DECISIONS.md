@@ -306,3 +306,10 @@ Scoring scale: 1 (weak) to 5 (strong).
 - Straight-line connections are labeled as planned sequence only; no driving/walking duration claims are made without routing-provider evidence.
 - Missing coordinates and provider-unavailable paths must remain explicit (partial/no-coordinate/unavailable map states), with no fabricated geography fallback.
 
+## BUILD-43 Realistic Flight and Hotel Experience Decisions
+- Primary external provider strategy is optional Amadeus Self-Service sandbox integration under explicit credentials and environment flags.
+- Flight/hotel source semantics are explicit: `DEMO`, `LIVE`, `SANDBOX`; sandbox must never be labeled as live.
+- If sandbox credentials/config are missing and demo fallback is disabled, API returns actionable provider-unavailable states instead of silent demo substitution.
+- Search controls are deterministic and data-backed only (no dead filtering controls).
+- Existing trip-planning and Decision Brief logic remains authoritative; no second ranking/scoring engine is introduced.
+

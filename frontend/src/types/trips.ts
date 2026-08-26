@@ -151,9 +151,9 @@ export type TripOption = {
   fit_summary: TripFitSummary;
   explanation: string[];
   source: {
-    flight_source: "DEMO" | "LIVE";
-    hotel_source: "DEMO" | "LIVE";
-    trip_source_mode: "DEMO" | "LIVE" | "MIXED" | "UNKNOWN";
+    flight_source: "DEMO" | "LIVE" | "SANDBOX";
+    hotel_source: "DEMO" | "LIVE" | "SANDBOX";
+    trip_source_mode: "DEMO" | "LIVE" | "SANDBOX" | "MIXED" | "UNKNOWN";
   };
 };
 
@@ -191,14 +191,14 @@ export type TripPlanningResponse = {
     generated_at: string;
   };
   source: {
-    source_mode: "DEMO" | "LIVE" | "MIXED" | "UNKNOWN";
+    source_mode: "DEMO" | "LIVE" | "SANDBOX" | "MIXED" | "UNKNOWN";
     flight_source: null | {
-      source_mode: "DEMO" | "LIVE";
+      source_mode: "DEMO" | "LIVE" | "SANDBOX";
       provider_id: string;
       provider_name: string;
     };
     hotel_source: null | {
-      source_mode: "DEMO" | "LIVE";
+      source_mode: "DEMO" | "LIVE" | "SANDBOX";
       provider_id: string;
       provider_name: string;
     };
@@ -261,9 +261,9 @@ export type MultiCityTripOption = {
   fit_summary: TripFitSummary;
   explanation: string[];
   source: {
-    flight_source: "DEMO" | "LIVE";
-    hotel_source: "DEMO" | "LIVE";
-    trip_source_mode: "DEMO" | "LIVE" | "MIXED" | "UNKNOWN";
+    flight_source: "DEMO" | "LIVE" | "SANDBOX";
+    hotel_source: "DEMO" | "LIVE" | "SANDBOX";
+    trip_source_mode: "DEMO" | "LIVE" | "SANDBOX" | "MIXED" | "UNKNOWN";
   };
 };
 
@@ -306,9 +306,9 @@ export type MultiCityPlanningResponse = {
     generated_at: string;
   };
   source: {
-    source_mode: "DEMO" | "LIVE" | "MIXED" | "UNKNOWN";
-    flight_source_modes: Array<"DEMO" | "LIVE">;
-    hotel_source_modes: Array<"DEMO" | "LIVE">;
+    source_mode: "DEMO" | "LIVE" | "SANDBOX" | "MIXED" | "UNKNOWN";
+    flight_source_modes: Array<"DEMO" | "LIVE" | "SANDBOX">;
+    hotel_source_modes: Array<"DEMO" | "LIVE" | "SANDBOX">;
   };
   domain_outcomes: Array<{
     scope: "LEG" | "STAY";
@@ -526,6 +526,6 @@ export type ConstraintRecoveryResponse = {
     recovery_limit: number;
     ordering_strategy: string[];
   };
-  source: "DEMO" | "LIVE" | "MIXED" | "UNKNOWN";
+  source: "DEMO" | "LIVE" | "SANDBOX" | "MIXED" | "UNKNOWN";
   warnings: string[];
 };

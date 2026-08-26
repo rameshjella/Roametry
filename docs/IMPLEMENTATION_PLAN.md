@@ -33,6 +33,15 @@
 30. BUILD-39 Real Data Foundation (Open-Meteo weather context integration with truthful provenance, fallback safety, and trip-planning UI exposure).
 31. BUILD-40 Real Destination Discovery (real provider-backed destination search, detail, and planner handoff using normalized contracts).
 32. BUILD-42 Maps + Geographic Experience (OpenStreetMap map integration, itinerary synchronization, and deterministic geographic trade-off signals).
+33. BUILD-43 Realistic Flight/Hotel Experience (optional sandbox provider integration, provenance-first UX, and realistic search-result controls).
+
+## BUILD-43 Scope Lock
+- Preserve architecture boundaries (`React -> API client -> FastAPI -> services -> providers`).
+- Add optional real/sandbox provider adapters for flight and hotel discovery through existing provider interfaces.
+- Keep deterministic demo providers as explicit fallback, never masquerading as live data.
+- Surface actionable unavailable states when credentials/config are missing and fallback is disabled.
+- Add deterministic, data-backed sorting/filtering controls for flight and hotel result usability.
+- Keep trip-planning and Decision Brief canonical logic unchanged except for consuming updated provenance/source modes.
 
 ## BUILD-42 Scope Lock
 - Integrate OpenStreetMap-compliant map rendering into itinerary flow using existing canonical itinerary state.

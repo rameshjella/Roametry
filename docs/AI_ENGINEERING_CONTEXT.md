@@ -161,6 +161,13 @@ Compact engineering memory for future AI coding agents working on Roametry.
 - Straight-line sequence is not routing; do not claim walking/driving durations without real routing provider data.
 - If coordinates are missing, surface explicit map limitations; do not fabricate markers or routes.
 
+## BUILD-43 Lock
+- Flight/hotel provider wiring remains behind `build_flight_provider` and `build_hotel_provider`; no UI/provider bypass.
+- Provider mode labels must be truthful: `DEMO`, `LIVE`, `SANDBOX` (sandbox is never labeled live).
+- Missing credentials or disabled fallback must surface actionable unavailable states, not silent fake-live data.
+- Sorting/filter controls must be deterministic and map directly to available normalized fields.
+- Trip planning, preference scoring, and Decision Brief remain canonical; BUILD-43 must not add a competing scoring engine.
+
 ## Global Working Rules
 1. Inspect before implementing.
 2. Preserve working functionality.
