@@ -3,11 +3,11 @@
 Roametry is an intelligent travel-planning application focused on explainable, personalized, and adaptable trip planning.
 
 ## Current Status
-BUILD-43 introduces a realistic flight/hotel search layer with explicit DEMO/LIVE/SANDBOX provenance semantics and optional Amadeus sandbox providers.
+BUILD-44 upgrades the Home/Landing experience into a stronger product front door with direct, truthful entry into planning, discovery, comparison, workspace, and itinerary-map flows.
 
 Release status: product development has resumed with a narrow real-data focus (no architecture rewrite).
 
-Current decision state: `READY_FOR_BUILD_44`.
+Current decision state: `READY_FOR_BUILD_45`.
 
 Roametry now includes deterministic single-destination and multi-city planning,
 what-if scenario analysis, local-first decision continuity, preference-aware
@@ -48,6 +48,14 @@ React UI -> API client -> FastAPI API -> MultiCityPlanningService + TripPlanning
 - Adds richer flight/hotel provenance (`DEMO`, `LIVE`, `SANDBOX`) plus retrieval timestamp metadata.
 - Adds deterministic in-UI sorting and filtering controls for flight and hotel search results.
 - Keeps trip-planning, Decision Brief, itinerary, workspace, and map flows on canonical contracts (no second planning engine).
+
+## What BUILD-44 Implements
+- Redesigns `frontend/src/app/App.tsx` Home experience around first-use clarity: what Roametry does, where data trust comes from, and where to start.
+- Adds a concise Home quick-start form that transfers user intent into the real `TripPlanningForm` (no fake landing submission).
+- Expands top-level navigation to expose core product actions (`Plan`, `Compare`, `Explore`, `Workspace`, `Itinerary`) without introducing new routes or duplicate engines.
+- Makes itinerary/map discoverability explicit from Home using direct jump points into existing build-trip and map-enabled itinerary flow.
+- Preserves real-data truthfulness: Home copy explicitly avoids booking claims and relies on existing source badges (`DEMO`/`SANDBOX`/`LIVE`) in feature surfaces.
+- Adds focused Home/front-door coverage in App tests and responsive contracts, plus local-E2E Home handoff scenario coverage under existing environment gate rules.
 
 ## What BUILD-26 Implements
 - Product reality reset focused on usefulness and first-impression clarity, not additional validation-only scope.

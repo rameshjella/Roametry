@@ -313,3 +313,11 @@ Scoring scale: 1 (weak) to 5 (strong).
 - Search controls are deterministic and data-backed only (no dead filtering controls).
 - Existing trip-planning and Decision Brief logic remains authoritative; no second ranking/scoring engine is introduced.
 
+## BUILD-44 World-Class Home/Landing Experience Decisions
+- BUILD-44 remains frontend-first and preserves existing API/service/provider boundaries.
+- Home is a product entry surface, not marketing-only content; every primary CTA must lead to an existing working flow.
+- A compact Home quick-start form hydrates the real single-trip planner to reduce first-action friction without duplicating planner logic.
+- Home copy must be truthful about capability limits (planning and decision support, not booking confirmation).
+- Data trust messaging on Home stays concise and points users to existing provenance-bearing surfaces instead of fake live indicators.
+- Navigation and in-page anchors expose compare, discovery, workspace, and itinerary/map continuity without introducing new routes.
+

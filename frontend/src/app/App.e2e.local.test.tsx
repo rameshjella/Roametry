@@ -38,10 +38,11 @@ maybeDescribe("App local e2e discovery", () => {
 
     const primaryNav = screen.getByRole("navigation", { name: /roametry primary navigation/i });
     expect(within(primaryNav).getByRole("link", { name: /^plan a trip$/i })).toBeVisible();
+    expect(within(primaryNav).getByRole("link", { name: /^compare$/i })).toBeVisible();
     expect(within(primaryNav).getByRole("link", { name: /^workspace$/i })).toBeVisible();
     expect(screen.getAllByRole("link", { name: /^plan a trip$/i }).length).toBeGreaterThan(0);
     expect(
-      screen.getByRole("heading", { name: /plan your trip with clear trade-offs from the first click/i })
+      screen.getByRole("heading", { name: /plan the trip, compare the options, and make a decision you can trust/i })
     ).toBeVisible();
 
     expect(screen.getByRole("heading", { name: /multi-city journey planner/i })).toBeVisible();
@@ -55,6 +56,25 @@ maybeDescribe("App local e2e discovery", () => {
   it("E2E-A02 - backend health endpoint is reachable through local e2e path", async () => {
     const response = await fetch(`${backendUrl}/health`);
     expect(response.ok).toBe(true);
+  });
+
+  it("HOME-01 - quick start transitions into trip planning form", async () => {
+    render(<App />);
+    const user = userEvent.setup();
+    const quickStart = screen.getByRole("form", { name: /start planning quickly/i });
+
+    await user.clear(within(quickStart).getByLabelText(/^from$/i));
+    await user.type(within(quickStart).getByLabelText(/^from$/i), "BLR");
+    await user.clear(within(quickStart).getByLabelText(/^destination$/i));
+    await user.type(within(quickStart).getByLabelText(/^destination$/i), "DEL");
+    await user.clear(within(quickStart).getByLabelText(/^travelers$/i));
+    await user.type(within(quickStart).getByLabelText(/^travelers$/i), "3");
+    await user.click(within(quickStart).getByRole("button", { name: /^start planning$/i }));
+
+    const trip = sectionByHeading(/trip planning/i);
+    expect(within(trip).getByLabelText(/^trip origin$/i)).toHaveValue("BLR");
+    expect(within(trip).getByLabelText(/^trip destination$/i)).toHaveValue("DEL");
+    expect(within(trip).getByLabelText(/^trip travelers$/i)).toHaveValue(3);
   });
 
   it("E2E-A03 - planning preview succeeds", async () => {

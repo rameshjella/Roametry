@@ -154,6 +154,16 @@ React planners (single-trip + multi-city)
 -> deterministic recovery suggestions (non-destructive)
 -> explicit apply/reset UX preserving original intent until user action
 
+## BUILD-44 Home/Landing Product Entry Realization
+BUILD-44 strengthens the entry surface without changing backend architecture:
+
+React App shell/Home
+-> quick-start intent capture
+-> handoff into existing `TripPlanningForm`
+-> existing API clients and endpoints
+-> existing services/providers/contracts
+-> unchanged deterministic planning and decision behavior
+
 ## Chosen Style
 Roametry remains a modular monolith with strict boundaries:
 

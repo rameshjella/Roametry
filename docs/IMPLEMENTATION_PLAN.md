@@ -34,6 +34,15 @@
 31. BUILD-40 Real Destination Discovery (real provider-backed destination search, detail, and planner handoff using normalized contracts).
 32. BUILD-42 Maps + Geographic Experience (OpenStreetMap map integration, itinerary synchronization, and deterministic geographic trade-off signals).
 33. BUILD-43 Realistic Flight/Hotel Experience (optional sandbox provider integration, provenance-first UX, and realistic search-result controls).
+34. BUILD-44 World-Class Home/Landing Experience (product-first front door, truthful capability framing, and direct CTA handoffs into existing planning/discovery/decision flows).
+
+## BUILD-44 Scope Lock
+- Preserve existing architecture and runtime boundaries; BUILD-44 is a product-entry and UX/IA build, not a backend capability rewrite.
+- Keep Home actions meaningful: every primary CTA must route into existing working flows (`TripPlanningForm`, `DestinationDiscoveryPanel`, `DecisionWorkspace`, itinerary builder path).
+- Add a concise Home quick-start intent form that hydrates the real planner; do not duplicate planner or add fake submission behavior.
+- Keep data-truth semantics explicit in Home copy (planning product, not booking engine) and rely on existing provenance labels in domain surfaces.
+- Improve discoverability for comparison, workspace continuity, and itinerary/map journey from Home without new API contracts.
+- Add focused frontend tests for Home hierarchy, CTA handoff, navigation, and responsive behavior; keep local E2E scenario coverage additive and env-gated.
 
 ## BUILD-43 Scope Lock
 - Preserve architecture boundaries (`React -> API client -> FastAPI -> services -> providers`).

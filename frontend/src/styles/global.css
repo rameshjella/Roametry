@@ -203,6 +203,33 @@ h2 {
   gap: var(--space-3);
 }
 
+.home-start-form {
+  width: 100%;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.home-start-grid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: end;
+}
+
+.app-inline-context {
+  border: 1px solid #d8e0ff;
+  border-radius: var(--radius-md);
+  background: #f8faff;
+  padding: var(--space-3);
+  display: grid;
+  gap: var(--space-2);
+}
+
+.app-inline-context h2,
+.app-inline-context p {
+  margin: 0;
+}
+
 .hero-support-grid {
   margin-top: var(--space-4);
   display: grid;
@@ -1325,6 +1352,10 @@ button:focus-visible {
     grid-template-columns: 1fr;
   }
 
+  .home-start-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .comparison-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1428,6 +1459,10 @@ button:focus-visible {
   }
 
   .hero-cta-row {
+    grid-template-columns: 1fr;
+  }
+
+  .home-start-grid {
     grid-template-columns: 1fr;
   }
 

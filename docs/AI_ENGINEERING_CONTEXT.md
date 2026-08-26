@@ -168,6 +168,12 @@ Compact engineering memory for future AI coding agents working on Roametry.
 - Sorting/filter controls must be deterministic and map directly to available normalized fields.
 - Trip planning, preference scoring, and Decision Brief remain canonical; BUILD-43 must not add a competing scoring engine.
 
+## BUILD-44 Lock
+- Home/Landing changes remain frontend-first and must preserve existing API/service/provider boundaries.
+- Home quick-start controls may prefill planner state but must route users into the real planner workflow.
+- No fake product claims on Home: no booking confirmation, no fabricated live indicators, no synthetic trust metrics.
+- Compare/workspace/itinerary-map discoverability should use existing journeys; do not add duplicate engines or new backend contracts.
+
 ## Global Working Rules
 1. Inspect before implementing.
 2. Preserve working functionality.

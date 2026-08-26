@@ -1154,3 +1154,26 @@
 - Limitation: provider-live/sandbox runtime validation requires environment DNS/connectivity + external credentials that were unavailable in this execution environment.
 - Decision: `READY_FOR_BUILD_44`.
 
+## BUILD-44 Objective
+- Transform Home into a truthful product front door that makes planning, discovery, compare/decision, and itinerary-map continuity understandable and directly actionable.
+
+## BUILD-44 Validation Evidence
+- Frontend focused Home and responsive contracts:
+  - `npm --prefix frontend run test -- --run src/app/App.test.tsx src/app/App.responsive.contract.test.tsx` -> PASS (`2 passed` files; App home + responsive assertions green).
+- Frontend local-E2E Home scenario registration (env-gated):
+  - `npm --prefix frontend run test -- --run src/app/App.e2e.local.test.tsx` -> PASS (`28 skipped` as designed when local E2E env gate is disabled).
+- Backend integration regression sanity for flight/hotel provider semantics:
+  - `python -u -m pytest -q tests/integration/test_flight_search_api.py tests/integration/test_hotel_search_api.py` -> PASS (`[100%]` run output).
+
+## BUILD-44 Product Notes
+- Home hero is now product-specific and capability-grounded (planning/decision product framing, no booking claim).
+- Added a compact Home quick-start form that hydrates the real single-trip planner fields and moves users directly into working flow.
+- Expanded top navigation and in-page entry points to expose `Compare` and `Itinerary` continuity alongside `Plan`, `Explore`, and `Workspace`.
+- Added explicit Home trust messaging that aligns with existing provenance modes (`DEMO`, `SANDBOX`, `LIVE`) shown in downstream surfaces.
+- Added Home-focused test coverage for quick-start handoff and updated journey semantics.
+
+## BUILD-44 Final Status
+- Status: `PASS_WITH_LIMITATION`.
+- Limitation: full live local E2E execution and full backend/frontend matrix were not rerun in this pass; focused coverage and integration sanity checks were executed.
+- Decision: `READY_FOR_BUILD_45`.
+

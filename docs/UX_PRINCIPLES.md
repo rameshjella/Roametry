@@ -97,5 +97,12 @@ Deliver a premium travel-planning experience centered on clarity, confidence, an
 - Unavailable/no-result states must be actionable, with plain-language next steps.
 - Loading states should describe meaningful progress (searching/normalizing) rather than spinner-only feedback.
 
+## BUILD-44 UX Guardrails
+- Home must explain product purpose within seconds and offer a real first action without forcing users through dense card browsing.
+- Home CTAs must launch real flows (planner, discovery, workspace, itinerary path); no decorative or dead-end buttons.
+- Product claims on Home must stay truthful and capability-aligned (no fake live badges, ratings, or booking claims).
+- Data-trust messaging should be concise on Home and reinforced by provenance badges in downstream feature surfaces.
+- Mobile Home layout must keep primary action controls reachable with no horizontal overflow.
+
 ## Guardrail
 Final product UI must not look like an uncustomized framework default.

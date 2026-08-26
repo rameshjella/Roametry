@@ -18,6 +18,13 @@ Roametry helps travelers move from constraints and preferences to an explainable
 - Cross-domain planning owned by application orchestration.
 - Demo-ready flow with offline-capable deterministic providers.
 
+## Current Capability (BUILD-44)
+- Home now operates as a product front door with direct entry into planning, destination discovery, comparison, workspace continuity, and itinerary-map flow.
+- Home includes a concise quick-start form that transfers user input into the real single-trip planner.
+- Navigation now exposes `Compare` and `Itinerary` as first-class entry points in the existing single-page journey.
+- Home copy now explicitly sets trust expectations: Roametry supports planning/decision workflows and does not claim booking confirmation.
+- Existing feature surfaces continue to carry explicit source/provenance labels for destination, flight, hotel, and itinerary contexts.
+
 ## Current Capability (BUILD-43)
 - Flight and hotel discovery now support explicit provider-mode distinctions: `DEMO`, `LIVE`, and `SANDBOX`.
 - Optional Amadeus Self-Service sandbox integration is available for both flight and hotel search under ₹0 developer credentials.

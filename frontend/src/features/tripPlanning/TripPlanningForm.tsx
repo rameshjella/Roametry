@@ -116,6 +116,14 @@ type TripPlanningFormProps = {
     modified: boolean;
   }) => void;
   prefillDestination?: DestinationRecord | null;
+  startDraft?: {
+    origin: string;
+    destination: string;
+    departureDate: string;
+    returnDate: string;
+    travelers: string;
+  } | null;
+  onStartDraftHandled?: () => void;
 };
 
 export function TripPlanningForm({
@@ -125,6 +133,8 @@ export function TripPlanningForm({
   onWorkspaceChanged,
   onDecisionStateChange,
   prefillDestination = null,
+  startDraft = null,
+  onStartDraftHandled,
 }: TripPlanningFormProps = {}) {
   const [form, setForm] = useState<FormState>(initialState);
   const [status, setStatus] = useState<UiStatus>("IDLE");
@@ -248,6 +258,24 @@ export function TripPlanningForm({
       `Destination selected from discovery: ${prefillDestination.name}. Source: ${prefillDestination.source}.`
     );
   }, [prefillDestination]);
+
+  useEffect(() => {
+    if (!startDraft) {
+      return;
+    }
+
+    setForm((current) => ({
+      ...current,
+      origin: startDraft.origin.trim() || current.origin,
+      destination: startDraft.destination.trim() || current.destination,
+      departureDate: startDraft.departureDate.trim(),
+      returnDate: startDraft.returnDate.trim(),
+      travelers: startDraft.travelers.trim() || current.travelers,
+    }));
+    setSelectedDestinationContext(null);
+    setWorkspaceMessage("Planning starter loaded from Home. Review details and select Find my options.");
+    onStartDraftHandled?.();
+  }, [onStartDraftHandled, startDraft]);
 
   useEffect(() => {
     if (!workspaceSyncToken || !activeSavedScenarioId) {

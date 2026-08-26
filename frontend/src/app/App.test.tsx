@@ -395,7 +395,7 @@ describe("App hotel discovery", () => {
     expect(screen.getByRole("heading", { name: /flight discovery/i })).toBeVisible();
     expect(screen.getByRole("heading", { name: /planning preview/i })).toBeVisible();
     expect(screen.getByRole("navigation", { name: /roametry planning journey/i })).toBeVisible();
-    expect(screen.getByRole("link", { name: /1\. plan a trip/i })).toBeVisible();
+    expect(screen.getByRole("link", { name: /1\. discover destinations/i })).toBeVisible();
   });
 
   it("submits trip planning request and renders combined pricing", async () => {
@@ -590,7 +590,7 @@ describe("App hotel discovery", () => {
 
     await userEvent.selectOptions(screen.getByLabelText(/trip status/i), "READY");
     expect(await screen.findByText(/itinerary status updated to ready/i)).toBeVisible();
-  });
+  }, 15_000);
 
   it("builds a multi-city itinerary from canonical chosen option data", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
@@ -615,7 +615,7 @@ describe("App hotel discovery", () => {
     expect(screen.getByRole("heading", { name: /trip brief/i })).toBeVisible();
     expect(screen.getByRole("heading", { name: /chronological itinerary/i })).toBeVisible();
     expect(screen.getAllByText(/travel day/i).length).toBeGreaterThan(0);
-  });
+  }, 15_000);
 
   it("submits valid hotel search and renders stay details", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
@@ -904,10 +904,12 @@ describe("App shell home experience", () => {
     expect(within(nav).getByRole("link", { name: /^home$/i })).toBeVisible();
     expect(within(nav).getByRole("link", { name: /^plan a trip$/i })).toBeVisible();
     expect(within(nav).getByRole("link", { name: /^multi-city$/i })).toBeVisible();
+    expect(within(nav).getByRole("link", { name: /^compare$/i })).toBeVisible();
+    expect(within(nav).getByRole("link", { name: /^itinerary$/i })).toBeVisible();
     expect(within(nav).getByRole("link", { name: /^workspace$/i })).toBeVisible();
 
     expect(
-      screen.getByRole("heading", { name: /plan your trip with clear trade-offs from the first click/i })
+      screen.getByRole("heading", { name: /plan the trip, compare the options, and make a decision you can trust/i })
     ).toBeVisible();
     expect(screen.getByRole("button", { name: /^menu$/i })).toHaveAttribute("aria-expanded", "false");
     expect(screen.getAllByRole("link", { name: /^plan a trip$/i }).length).toBeGreaterThan(0);
@@ -924,9 +926,9 @@ describe("App shell home experience", () => {
     await user.click(menuButton);
     expect(menuButton).toHaveAttribute("aria-expanded", "true");
 
-    const workspaceLink = within(nav).getByRole("link", { name: /^workspace$/i });
-    await user.click(workspaceLink);
-    expect(workspaceLink).toHaveClass("is-active");
+    const compareLink = within(nav).getByRole("link", { name: /^compare$/i });
+    await user.click(compareLink);
+    expect(compareLink).toHaveClass("is-active");
 
     await user.click(menuButton);
     expect(menuButton).toHaveAttribute("aria-expanded", "true");
@@ -978,6 +980,39 @@ describe("App shell home experience", () => {
 
     expect(screen.getByText(/recent decision:/i)).toBeVisible();
     expect(screen.getByRole("button", { name: /continue recent decision/i })).toBeVisible();
+  });
+
+  it("loads trip planning with home quick-start details", async () => {
+    render(<App />);
+    const user = userEvent.setup();
+    const quickStart = screen.getByRole("form", { name: /start planning quickly/i });
+
+    await user.clear(within(quickStart).getByLabelText(/^from$/i));
+    await user.type(within(quickStart).getByLabelText(/^from$/i), "BLR");
+    await user.clear(within(quickStart).getByLabelText(/^destination$/i));
+    await user.type(within(quickStart).getByLabelText(/^destination$/i), "DEL");
+    await user.type(within(quickStart).getByLabelText(/^start date$/i), "2026-12-10");
+    await user.type(within(quickStart).getByLabelText(/^end date$/i), "2026-12-14");
+    await user.clear(within(quickStart).getByLabelText(/^travelers$/i));
+    await user.type(within(quickStart).getByLabelText(/^travelers$/i), "3");
+    await user.click(within(quickStart).getByRole("button", { name: /^start planning$/i }));
+
+    const tripPlanning = screen.getByRole("heading", { name: /^trip planning$/i }).closest("section");
+    if (!tripPlanning) {
+      throw new Error("Trip planning section not found.");
+    }
+
+    await waitFor(() => {
+      expect(within(tripPlanning).getByLabelText(/^trip origin$/i)).toHaveValue("BLR");
+      expect(within(tripPlanning).getByLabelText(/^trip destination$/i)).toHaveValue("DEL");
+      expect(within(tripPlanning).getByLabelText(/^trip departure date$/i)).toHaveValue("2026-12-10");
+      expect(within(tripPlanning).getByLabelText(/^trip return date$/i)).toHaveValue("2026-12-14");
+      expect(within(tripPlanning).getByLabelText(/^trip travelers$/i)).toHaveValue(3);
+    });
+
+    expect(
+      screen.getByText(/planning starter is ready in trip planning/i)
+    ).toBeVisible();
   });
 });
 

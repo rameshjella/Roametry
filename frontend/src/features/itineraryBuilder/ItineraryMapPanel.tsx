@@ -50,7 +50,10 @@ export function ItineraryMapPanel({
     if (points.length > 0) {
       return [points[0].latitude, points[0].longitude] as [number, number];
     }
-    if (itinerary.destination_context?.latitude !== null && itinerary.destination_context?.longitude !== null) {
+    if (
+      typeof itinerary.destination_context?.latitude === "number"
+      && typeof itinerary.destination_context?.longitude === "number"
+    ) {
       return [itinerary.destination_context.latitude, itinerary.destination_context.longitude] as [number, number];
     }
     return [20.5937, 78.9629] as [number, number];

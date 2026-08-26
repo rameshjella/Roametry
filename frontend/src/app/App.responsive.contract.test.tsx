@@ -68,7 +68,7 @@ describe("App responsive shell contract", () => {
 
       expect(screen.getByRole("navigation", { name: /roametry primary navigation/i })).toBeVisible();
       expect(screen.getByRole("link", { name: /^explore$/i })).toBeVisible();
-      expect(screen.getByRole("heading", { name: /plan your trip with clear trade-offs/i })).toBeVisible();
+      expect(screen.getByRole("heading", { name: /plan the trip, compare the options/i })).toBeVisible();
       expect(screen.getAllByRole("link", { name: /^plan a trip$/i }).length).toBeGreaterThan(0);
       expect(screen.getByRole("heading", { name: /decision workspace/i })).toBeVisible();
     }
