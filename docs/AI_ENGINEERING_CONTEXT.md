@@ -128,6 +128,14 @@ Compact engineering memory for future AI coding agents working on Roametry.
 - Preserve API and persistence contracts; prefer deriving Decision Brief at render-time rather than persisting stale computed summaries.
 - No AI/LLM runtime, no paid dependency, no architecture rewrite.
 
+## BUILD-24 Lock
+- Preserve BUILD-23 architecture/contracts and deterministic planning/scoring/recovery/workspace behavior.
+- Deepen baseline continuity by reusing legitimate saved/workspace context; do not fabricate baseline values.
+- Decision Brief baseline states must be explicit and safe (`NO_BASELINE`, `AVAILABLE`, `UNAVAILABLE`, `INCOMPATIBLE`).
+- Restore continues to recalculate through canonical planner APIs; persisted snapshots never override current computed metrics.
+- Mixed journey-type protection remains unchanged; baseline/trade-off comparisons only use valid comparable data.
+- No schema-breaking persistence changes, no API-breaking changes, no dependency growth, no AI runtime additions.
+
 ## Global Working Rules
 1. Inspect before implementing.
 2. Preserve working functionality.

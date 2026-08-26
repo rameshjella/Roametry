@@ -18,7 +18,7 @@ Roametry helps travelers move from constraints and preferences to an explainable
 - Cross-domain planning owned by application orchestration.
 - Demo-ready flow with offline-capable deterministic providers.
 
-## Current Capability (BUILD-23)
+## Current Capability (BUILD-24)
 - Trip Planning is now the primary customer workflow: one trip request drives flight + hotel discovery.
 - Cross-domain composition is implemented as `TripPlanningService` at the application boundary.
 - Canonical trip contracts (`TripPlanningRequest`, `TripPlanningResponse`, `TripOption`) expose deterministic compare-ready output.
@@ -64,3 +64,6 @@ Roametry helps travelers move from constraints and preferences to an explainable
 - Decision Brief highlights a primary signal, why-it-fits reasons, trade-offs, baseline context state, and alternative deterministic signals.
 - Decision Brief never fabricates unsupported conclusions; ineligible outcomes are explicitly labeled and no-baseline states are shown safely.
 - Decision Workspace comparison now includes a saved-scenario decision brief for faster final-choice confidence.
+- BUILD-24 deepens Decision Brief baseline continuity across planner and restore paths using legitimate saved-scenario/compare context.
+- Baseline provenance is now explicit in the brief so users can see where baseline context came from.
+- Baseline comparison states now distinguish `AVAILABLE`, `NO_BASELINE`, `UNAVAILABLE`, and `INCOMPATIBLE` without guessing or fabricated deltas.

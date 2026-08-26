@@ -22,6 +22,12 @@ export type BaselineComparisonStatus =
   | "UNAVAILABLE"
   | "AVAILABLE";
 
+export type DecisionBriefBaselineContext = {
+  journey_kind: "SINGLE_TRIP" | "MULTI_CITY";
+  option_id: string;
+  source_label: string;
+};
+
 export type DecisionAlternativeSignal = {
   signal: Exclude<DecisionSignalId, "INELIGIBLE" | "UNAVAILABLE" | "TOP_RANKED_ELIGIBLE">;
   option_id: string;
@@ -61,7 +67,9 @@ export type DecisionBrief = {
   tradeoffs: DecisionTradeoff[];
   baseline: {
     status: BaselineComparisonStatus;
+    source_label: string | null;
     summary: string;
+    details: string[];
   };
   alternatives: DecisionAlternativeSignal[];
   warnings: string[];
@@ -85,23 +93,25 @@ type Candidate = {
 export function buildSingleTripDecisionBrief(
   response: TripPlanningResponse,
   evaluationMap: Map<string, ConstraintAwareDecisionFit>,
-  selectedOptionId: string | null
+  selectedOptionId: string | null,
+  baselineContext?: DecisionBriefBaselineContext | null
 ): DecisionBrief {
   const candidates = response.trip_options.map((option) =>
     toSingleTripCandidate(option, evaluationMap.get(option.trip_option_id))
   );
-  return buildBrief("SINGLE_TRIP", candidates, selectedOptionId);
+  return buildBrief("SINGLE_TRIP", candidates, selectedOptionId, baselineContext ?? null);
 }
 
 export function buildMultiCityDecisionBrief(
   response: MultiCityPlanningResponse,
   evaluationMap: Map<string, ConstraintAwareDecisionFit>,
-  selectedOptionId: string | null
+  selectedOptionId: string | null,
+  baselineContext?: DecisionBriefBaselineContext | null
 ): DecisionBrief {
   const candidates = response.trip_options.map((option) =>
     toMultiCityCandidate(option, evaluationMap.get(option.multi_city_option_id))
   );
-  return buildBrief("MULTI_CITY", candidates, selectedOptionId);
+  return buildBrief("MULTI_CITY", candidates, selectedOptionId, baselineContext ?? null);
 }
 
 function toSingleTripCandidate(
@@ -151,7 +161,8 @@ function toMultiCityCandidate(
 function buildBrief(
   journeyKind: "SINGLE_TRIP" | "MULTI_CITY",
   candidates: Candidate[],
-  selectedOptionId: string | null
+  selectedOptionId: string | null,
+  baselineContext: DecisionBriefBaselineContext | null
 ): DecisionBrief {
   if (candidates.length === 0) {
     return {
@@ -170,7 +181,9 @@ function buildBrief(
       tradeoffs: [],
       baseline: {
         status: "NO_BASELINE",
-        summary: "No baseline is currently available for this decision summary.",
+        source_label: null,
+        summary: "Baseline comparison is not available yet.",
+        details: ["Save a scenario and set it as your baseline to compare future options."],
       },
       alternatives: [],
       warnings: [],
@@ -321,6 +334,8 @@ function buildBrief(
     warnings.push(`Unmet preferences: ${focused.missed_preferences.join(", ")}.`);
   }
 
+  const baseline = buildBaselineComparison(journeyKind, focused, candidates, baselineContext);
+
   return {
     journey_kind: journeyKind,
     selected_option_id: focused.option_id,
@@ -340,12 +355,147 @@ function buildBrief(
     reasons,
     tradeoffs,
     baseline: {
-      status: "NO_BASELINE",
-      summary: "No baseline is currently available for this decision summary.",
+      status: baseline.status,
+      source_label: baseline.source_label,
+      summary: baseline.summary,
+      details: baseline.details,
     },
     alternatives,
     warnings,
   };
+}
+
+function buildBaselineComparison(
+  journeyKind: "SINGLE_TRIP" | "MULTI_CITY",
+  focused: Candidate,
+  candidates: Candidate[],
+  baselineContext: DecisionBriefBaselineContext | null
+): {
+  status: BaselineComparisonStatus;
+  source_label: string | null;
+  summary: string;
+  details: string[];
+} {
+  if (!baselineContext) {
+    return {
+      status: "NO_BASELINE",
+      source_label: null,
+      summary: "Baseline comparison is not available yet.",
+      details: ["Save a scenario and set it as your baseline to compare future options."],
+    };
+  }
+
+  if (baselineContext.journey_kind !== journeyKind) {
+    return {
+      status: "INCOMPATIBLE",
+      source_label: baselineContext.source_label,
+      summary: "Baseline comparison is unavailable because the baseline journey type is not compatible.",
+      details: ["Use a baseline from the same journey type to compare trade-offs."],
+    };
+  }
+
+  const baselineCandidate = candidates.find((item) => item.option_id === baselineContext.option_id);
+  if (!baselineCandidate) {
+    return {
+      status: "UNAVAILABLE",
+      source_label: baselineContext.source_label,
+      summary: "Baseline comparison is temporarily unavailable after recalculation.",
+      details: ["The saved baseline option is no longer available in the current result set."],
+    };
+  }
+
+  if (baselineCandidate.option_id === focused.option_id) {
+    return {
+      status: "AVAILABLE",
+      source_label: baselineContext.source_label,
+      summary: "You are currently viewing the baseline option.",
+      details: ["Select another option to view trade-offs against this baseline."],
+    };
+  }
+
+  const details: string[] = [];
+  const costLine = formatBaselineDeltaCost(focused, baselineCandidate);
+  if (costLine) {
+    details.push(costLine);
+  }
+  const durationLine = formatBaselineDeltaDuration(focused, baselineCandidate);
+  if (durationLine) {
+    details.push(durationLine);
+  }
+  const stopsLine = formatBaselineDeltaStops(focused, baselineCandidate);
+  if (stopsLine) {
+    details.push(stopsLine);
+  }
+  const scoreLine = formatBaselineDeltaScore(focused, baselineCandidate);
+  if (scoreLine) {
+    details.push(scoreLine);
+  }
+
+  return {
+    status: "AVAILABLE",
+    source_label: baselineContext.source_label,
+    summary: "Compared with your baseline",
+    details:
+      details.length > 0
+        ? details
+        : ["No measurable differences are available for the current option and baseline."],
+  };
+}
+
+function formatBaselineDeltaCost(current: Candidate, baseline: Candidate): string | null {
+  if (current.total_cost === null || baseline.total_cost === null) {
+    return null;
+  }
+  const delta = current.total_cost - baseline.total_cost;
+  if (delta === 0) {
+    return "Same estimated total cost as baseline.";
+  }
+  if (delta < 0) {
+    return `INR ${Math.round(Math.abs(delta)).toLocaleString()} lower estimated total cost than baseline.`;
+  }
+  return `INR ${Math.round(delta).toLocaleString()} higher estimated total cost than baseline.`;
+}
+
+function formatBaselineDeltaDuration(current: Candidate, baseline: Candidate): string | null {
+  if (current.duration_minutes === null || baseline.duration_minutes === null) {
+    return null;
+  }
+  const delta = current.duration_minutes - baseline.duration_minutes;
+  if (delta === 0) {
+    return "Same total duration as baseline.";
+  }
+  if (delta < 0) {
+    return `${formatDuration(Math.abs(delta))} faster than baseline.`;
+  }
+  return `${formatDuration(delta)} slower than baseline.`;
+}
+
+function formatBaselineDeltaStops(current: Candidate, baseline: Candidate): string | null {
+  if (current.stops === null || baseline.stops === null) {
+    return null;
+  }
+  const delta = current.stops - baseline.stops;
+  if (delta === 0) {
+    return "Same number of stops as baseline.";
+  }
+  if (delta < 0) {
+    return `${Math.abs(delta)} fewer stop(s) than baseline.`;
+  }
+  return `${delta} additional stop(s) than baseline.`;
+}
+
+function formatBaselineDeltaScore(current: Candidate, baseline: Candidate): string | null {
+  if (current.score === null || baseline.score === null) {
+    return null;
+  }
+  const delta = current.score - baseline.score;
+  if (delta === 0) {
+    return "Same preference score as baseline.";
+  }
+  if (delta > 0) {
+    return `${delta} preference score point(s) higher than baseline.`;
+  }
+  return `${Math.abs(delta)} preference score point(s) lower than baseline.`;
 }
 
 function resolvePrimarySignal(

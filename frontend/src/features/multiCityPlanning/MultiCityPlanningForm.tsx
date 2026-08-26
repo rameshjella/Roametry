@@ -32,7 +32,10 @@ import {
 } from "../tripPreferences/preferenceProfile";
 import { ConstraintRecoveryPanel } from "../tripRecovery/ConstraintRecoveryPanel";
 import { DecisionBriefPanel } from "../decisionBrief/DecisionBriefPanel";
-import { buildMultiCityDecisionBrief } from "../decisionBrief/decisionBrief";
+import {
+  buildMultiCityDecisionBrief,
+  type DecisionBriefBaselineContext,
+} from "../decisionBrief/decisionBrief";
 
 type UiStatus =
   | "IDLE"
@@ -115,6 +118,7 @@ export function MultiCityPlanningForm({
   const [activeSavedScenarioId, setActiveSavedScenarioId] = useState<string | null>(null);
   const [activeSavedScenarioName, setActiveSavedScenarioName] = useState("");
   const [restoredFingerprint, setRestoredFingerprint] = useState("");
+  const [restoredBaselineOptionId, setRestoredBaselineOptionId] = useState<string | null>(null);
 
   const repository: DecisionWorkspaceRepository = useMemo(
     () =>
@@ -143,6 +147,7 @@ export function MultiCityPlanningForm({
       setActiveSavedScenarioId(null);
       setActiveSavedScenarioName("");
       setRestoredFingerprint("");
+      setRestoredBaselineOptionId(null);
       return;
     }
     setActiveSavedScenarioName(record.name);
@@ -235,6 +240,7 @@ export function MultiCityPlanningForm({
     setActiveSavedScenarioId(null);
     setActiveSavedScenarioName("");
     setRestoredFingerprint("");
+    setRestoredBaselineOptionId(null);
     setPreferenceResult(null);
     setRecoveryResult(null);
 
@@ -359,6 +365,7 @@ export function MultiCityPlanningForm({
       setActiveSavedScenarioId(stored.id);
       setActiveSavedScenarioName(stored.name);
       setRestoredFingerprint(currentFingerprint);
+      setRestoredBaselineOptionId(stored.selected_option_ids[0] ?? null);
       setWorkspaceMessage(
         saveDialogMode === "UPDATE"
           ? "Saved multi-city decision updated successfully."
@@ -452,6 +459,7 @@ export function MultiCityPlanningForm({
         preferences: scenario.preferences ?? DEFAULT_PREFERENCES,
       });
       setRestoredFingerprint(fingerprint);
+      setRestoredBaselineOptionId(validSelected[0] ?? null);
       setActiveSavedScenarioId(scenario.id);
       setActiveSavedScenarioName(scenario.name);
       setWorkspaceMessage("Multi-city decision restored and recalculated.");
@@ -809,6 +817,23 @@ export function MultiCityPlanningForm({
               ])
             )}
             summaryMessage={preferenceResult?.summary.message ?? ""}
+            baselineContext={
+              restoredBaselineOptionId
+                ? {
+                    journey_kind: "MULTI_CITY",
+                    option_id: restoredBaselineOptionId,
+                    source_label: activeSavedScenarioName
+                      ? `Saved scenario baseline: ${activeSavedScenarioName}`
+                      : "Saved scenario baseline",
+                  }
+                : selectedOptionIds.length > 1
+                  ? {
+                      journey_kind: "MULTI_CITY",
+                      option_id: selectedOptionIds[0],
+                      source_label: "Current comparison baseline",
+                    }
+                  : null
+            }
           />
         </>
       ) : null}
@@ -910,6 +935,7 @@ function MultiCityResults({
   selectionMessage,
   evaluationMap,
   summaryMessage,
+  baselineContext,
 }: {
   response: MultiCityPlanningResponse;
   selectedOptionIds: string[];
@@ -917,9 +943,10 @@ function MultiCityResults({
   selectionMessage: string;
   evaluationMap: Map<string, ConstraintAwareDecisionFit>;
   summaryMessage: string;
+  baselineContext: DecisionBriefBaselineContext | null;
 }) {
-  const selectedId = selectedOptionIds[0] ?? null;
-  const brief = buildMultiCityDecisionBrief(response, evaluationMap, selectedId);
+  const selectedId = selectedOptionIds[selectedOptionIds.length - 1] ?? null;
+  const brief = buildMultiCityDecisionBrief(response, evaluationMap, selectedId, baselineContext);
 
   return (
     <section className="trip-results" aria-live="polite">

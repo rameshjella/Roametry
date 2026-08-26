@@ -344,5 +344,75 @@ describe("decisionBrief builder", () => {
     expect(brief.primary_signal).not.toBe("UNAVAILABLE");
     expect(brief.baseline.status).toBe("NO_BASELINE");
   });
+
+  it("uses a real baseline context when available", () => {
+    const brief = buildSingleTripDecisionBrief(
+      singleResponse,
+      new Map([
+        ["OPT-1", fit({ score: 84, eligible: true })],
+        ["OPT-2", fit({ score: 76, eligible: true })],
+      ]),
+      "OPT-2",
+      {
+        journey_kind: "SINGLE_TRIP",
+        option_id: "OPT-1",
+        source_label: "Saved scenario baseline: Goa - Balanced",
+      }
+    );
+
+    expect(brief.baseline.status).toBe("AVAILABLE");
+    expect(brief.baseline.source_label).toMatch(/saved scenario baseline/i);
+    expect(brief.baseline.summary).toMatch(/compared with your baseline/i);
+    expect(brief.baseline.details.join(" ")).toMatch(/baseline/i);
+  });
+
+  it("handles unavailable baseline option safely", () => {
+    const brief = buildSingleTripDecisionBrief(
+      singleResponse,
+      new Map(),
+      "OPT-1",
+      {
+        journey_kind: "SINGLE_TRIP",
+        option_id: "MISSING-OPT",
+        source_label: "Saved scenario baseline",
+      }
+    );
+
+    expect(brief.baseline.status).toBe("UNAVAILABLE");
+    expect(brief.baseline.summary).toMatch(/temporarily unavailable/i);
+  });
+
+  it("keeps incompatible baseline context safe", () => {
+    const brief = buildSingleTripDecisionBrief(
+      singleResponse,
+      new Map(),
+      "OPT-1",
+      {
+        journey_kind: "MULTI_CITY",
+        option_id: "MC-1",
+        source_label: "Workspace baseline",
+      }
+    );
+
+    expect(brief.baseline.status).toBe("INCOMPATIBLE");
+    expect(brief.baseline.summary).toMatch(/not compatible/i);
+  });
+
+  it("keeps baseline-aware decision output deterministic across repeated execution", () => {
+    const evaluations = new Map([
+      ["OPT-1", fit({ score: 83, eligible: true })],
+      ["OPT-2", fit({ score: 81, eligible: true })],
+    ]);
+    const baseline = {
+      journey_kind: "SINGLE_TRIP" as const,
+      option_id: "OPT-1",
+      source_label: "Saved scenario baseline",
+    };
+
+    const first = buildSingleTripDecisionBrief(singleResponse, evaluations, "OPT-2", baseline);
+    const second = buildSingleTripDecisionBrief(singleResponse, evaluations, "OPT-2", baseline);
+
+    expect(first).toEqual(second);
+  });
 });
 

@@ -40,7 +40,17 @@ export function DecisionBriefPanel({
       )}
 
       <p className="status-note">Baseline</p>
+      {brief.baseline.source_label ? (
+        <p className="status-note">Source: {brief.baseline.source_label}</p>
+      ) : null}
       <p>{brief.baseline.summary}</p>
+      {brief.baseline.details.length > 0 ? (
+        <ul>
+          {brief.baseline.details.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      ) : null}
 
       {brief.alternatives.length > 0 ? (
         <>

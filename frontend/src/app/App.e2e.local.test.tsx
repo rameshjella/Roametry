@@ -385,6 +385,54 @@ maybeDescribe("App local e2e discovery", () => {
     ).toBeGreaterThan(0);
   });
 
+  it("E2E-F04 - planner decision brief recognizes a real saved-scenario baseline", async () => {
+    render(<App />);
+    const user = userEvent.setup();
+    const trip = sectionByHeading(/trip planning/i);
+
+    await fillTripPlannerBasics(user, trip);
+    await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
+    expect(await within(trip).findByText(/demo travel data/i)).toBeVisible();
+
+    await user.click(within(trip).getAllByRole("button", { name: /select for compare/i })[0]);
+    await saveCurrentScenario(user, trip);
+
+    await user.click(within(trip).getAllByRole("button", { name: /select for compare/i })[1]);
+
+    expect(await within(trip).findByText(/source: saved scenario baseline/i)).toBeVisible();
+    expect(within(trip).getByText(/compared with your baseline/i)).toBeVisible();
+  });
+
+  it("E2E-F06 - save and restore keeps baseline continuity after recalculation", async () => {
+    render(<App />);
+    const user = userEvent.setup();
+    const trip = sectionByHeading(/trip planning/i);
+
+    await fillTripPlannerBasics(user, trip);
+    await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
+    expect(await within(trip).findByText(/demo travel data/i)).toBeVisible();
+
+    await user.click(within(trip).getAllByRole("button", { name: /select for compare/i })[0]);
+    await saveCurrentScenario(user, trip);
+
+    await user.clear(within(trip).getByLabelText(/^trip destination$/i));
+    await user.type(within(trip).getByLabelText(/^trip destination$/i), "DEL");
+
+    const savedTripHeading = await screen.findByRole("heading", {
+      name: /goi - balanced/i,
+    });
+    const savedTripCard = savedTripHeading.closest("article");
+    if (!savedTripCard) {
+      throw new Error("Saved trip card not found for baseline restore continuity.");
+    }
+
+    await user.click(within(savedTripCard).getByRole("button", { name: /^restore$/i }));
+    expect(
+      await within(trip).findByText(/restored single trip decision and recalculated options/i)
+    ).toBeVisible();
+    expect(await within(trip).findByText(/source: saved scenario baseline/i)).toBeVisible();
+  }, 12_000);
+
   it("E2E-F05 - decision brief shows no-baseline state when baseline is unavailable", async () => {
     render(<App />);
     const user = userEvent.setup();
@@ -394,8 +442,32 @@ maybeDescribe("App local e2e discovery", () => {
     await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
 
     expect(
-      await within(trip).findByText(/no baseline is currently available for this decision summary/i)
+      await within(trip).findByText(/baseline comparison is not available yet/i)
     ).toBeVisible();
+    expect(
+      within(trip).getByText(/save a scenario and set it as your baseline to compare future options/i)
+    ).toBeVisible();
+  });
+
+  it("E2E-F08 - baseline trade-off messaging is visible and deterministic", async () => {
+    render(<App />);
+    const user = userEvent.setup();
+    const trip = sectionByHeading(/trip planning/i);
+
+    await fillTripPlannerBasics(user, trip);
+    await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
+    expect(await within(trip).findByText(/demo travel data/i)).toBeVisible();
+
+    await user.click(within(trip).getAllByRole("button", { name: /select for compare/i })[0]);
+    await saveCurrentScenario(user, trip);
+    await user.click(within(trip).getAllByRole("button", { name: /select for compare/i })[1]);
+
+    expect(await within(trip).findByText(/trade-offs/i)).toBeVisible();
+    expect(
+      within(trip).getAllByText(
+        /higher estimated total cost than baseline|lower estimated total cost than baseline|faster than baseline|slower than baseline/i
+      ).length
+    ).toBeGreaterThan(0);
   });
 
   it("E2E-F07 - mixed journey-type decision comparison remains protected", async () => {

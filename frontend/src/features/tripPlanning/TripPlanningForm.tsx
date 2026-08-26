@@ -29,7 +29,10 @@ import {
 import { SaveScenarioDialog } from "../decisionWorkspace/SaveScenarioDialog";
 import { ConstraintRecoveryPanel } from "../tripRecovery/ConstraintRecoveryPanel";
 import { DecisionBriefPanel } from "../decisionBrief/DecisionBriefPanel";
-import { buildSingleTripDecisionBrief } from "../decisionBrief/decisionBrief";
+import {
+  buildSingleTripDecisionBrief,
+  type DecisionBriefBaselineContext,
+} from "../decisionBrief/decisionBrief";
 
 import { LocalDecisionWorkspaceRepository } from "../decisionWorkspace/localDecisionWorkspaceRepository";
 import { type DecisionWorkspaceRepository } from "../decisionWorkspace/scenarioRepository";
@@ -134,6 +137,7 @@ export function TripPlanningForm({
   const [activeSavedScenarioId, setActiveSavedScenarioId] = useState<string | null>(null);
   const [activeSavedScenarioName, setActiveSavedScenarioName] = useState("");
   const [restoredFingerprint, setRestoredFingerprint] = useState<string>("");
+  const [restoredBaselineOptionId, setRestoredBaselineOptionId] = useState<string | null>(null);
 
   const repository: DecisionWorkspaceRepository = useMemo(
     () =>
@@ -173,6 +177,7 @@ export function TripPlanningForm({
       setActiveSavedScenarioId(null);
       setActiveSavedScenarioName("");
       setRestoredFingerprint("");
+      setRestoredBaselineOptionId(null);
       return;
     }
     setActiveSavedScenarioName(record.name);
@@ -195,6 +200,7 @@ export function TripPlanningForm({
     setActiveSavedScenarioId(null);
     setActiveSavedScenarioName("");
     setRestoredFingerprint("");
+    setRestoredBaselineOptionId(null);
     setPreferenceResult(null);
     setRecoveryResult(null);
 
@@ -443,6 +449,7 @@ export function TripPlanningForm({
         stored.preferences ?? DEFAULT_PREFERENCES
       );
       setRestoredFingerprint(fingerprint);
+      setRestoredBaselineOptionId(stored.selected_option_ids[0] ?? null);
       setWorkspaceMessage(
         saveDialogMode === "UPDATE"
           ? "Saved scenario updated successfully."
@@ -570,6 +577,7 @@ export function TripPlanningForm({
       }
 
       setSelectedOptionIds(restoredSelectedIds);
+      setRestoredBaselineOptionId(restoredSelectedIds[0] ?? null);
 
       const fingerprint = buildContextFingerprint(
         scenario.base_request,
@@ -803,6 +811,23 @@ export function TripPlanningForm({
             onOpenCompare={() => setCompareOpen(true)}
             selectionMessage={selectionMessage}
             evaluationMap={evaluationMap}
+            baselineContext={
+              restoredBaselineOptionId
+                ? {
+                    journey_kind: "SINGLE_TRIP",
+                    option_id: restoredBaselineOptionId,
+                    source_label: activeSavedScenarioName
+                      ? `Saved scenario baseline: ${activeSavedScenarioName}`
+                      : "Saved scenario baseline",
+                  }
+                : selectedOptionIds.length > 1
+                  ? {
+                      journey_kind: "SINGLE_TRIP",
+                      option_id: selectedOptionIds[0],
+                      source_label: "Current comparison baseline",
+                    }
+                  : null
+            }
           />
         </>
       ) : null}
@@ -911,6 +936,7 @@ function TripOptionsView({
   onOpenCompare,
   selectionMessage,
   evaluationMap,
+  baselineContext,
 }: {
   response: TripPlanningResponse;
   selectedOptionIds: string[];
@@ -918,9 +944,10 @@ function TripOptionsView({
   onOpenCompare: () => void;
   selectionMessage: string;
   evaluationMap: Map<string, ConstraintAwareDecisionFit>;
+  baselineContext: DecisionBriefBaselineContext | null;
 }) {
-  const selectedId = selectedOptionIds[0] ?? null;
-  const brief = buildSingleTripDecisionBrief(response, evaluationMap, selectedId);
+  const selectedId = selectedOptionIds[selectedOptionIds.length - 1] ?? null;
+  const brief = buildSingleTripDecisionBrief(response, evaluationMap, selectedId, baselineContext);
 
   return (
     <section className="trip-results" aria-live="polite">

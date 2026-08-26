@@ -241,3 +241,12 @@ Scoring scale: 1 (weak) to 5 (strong).
 - Trade-offs are generated only from valid deterministic comparator metrics (cost, duration, stops, score) with stable tie-break behavior.
 - Baseline-aware decision context is integrated in Decision Workspace same-type comparison; planner result surfaces show explicit no-baseline state when baseline context is unavailable.
 - Existing endpoints and persistence contracts remain unchanged; Decision Brief is derived on render from canonical data and not persisted as stale computed output.
+
+## BUILD-24 Baseline Context Deepening Decisions
+- BUILD-24 keeps Decision Brief derivation frontend-local and deterministic; no backend endpoint or schema changes are introduced.
+- Baseline comparison is now an explicit state machine in the Decision Brief contract: `NO_BASELINE`, `AVAILABLE`, `UNAVAILABLE`, `INCOMPATIBLE`.
+- Baseline provenance is user-visible (`source_label`) and must come from legitimate existing state (saved scenario restore context or current compare selection), never fabricated values.
+- Save/restore continuity reuses existing canonical planner recalculation behavior; persisted snapshots remain non-authoritative for current decision metrics.
+- Baseline trade-off lines are emitted only when canonical comparable metrics exist; missing metrics degrade gracefully with safe messaging.
+- Mixed journey-type safety is unchanged; incompatible baseline journey types remain explicitly blocked in brief status.
+

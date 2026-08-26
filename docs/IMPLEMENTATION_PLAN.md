@@ -24,6 +24,7 @@
 21. BUILD-21 Visual Quality, Responsive Assurance and Release Polish (targeted visual consistency and narrow-screen hardening with full regression evidence).
 22. BUILD-22 Visual Confidence and Responsive Validation Hardening (zero-dependency visual/responsive validation uplift plus bounded CSS hardening without domain changes).
 23. BUILD-23 Deterministic Trip Decision Brief (primary signal, reasons, trade-offs, baseline-aware decision context, and compare-safe decision guidance without new scoring engines).
+24. BUILD-24 Baseline Context Deepening and Decision Brief Continuity (truthful baseline provenance, restore continuity, and deterministic scenario coverage hardening without contract/schema changes).
 
 ## BUILD-06 Scope Lock
 - Add canonical trip request/response contracts.
@@ -148,6 +149,14 @@
 - Integrate Decision Brief into single-trip results, multi-city results, and Decision Workspace saved-scenario comparison flow.
 - Preserve existing endpoints/contracts and avoid backend architecture/persistence rewrites unless strictly required.
 - Add deterministic Decision Brief unit tests and additive local E2E scenarios (`E2E-F*`) while preserving existing `E2E-A..E` coverage.
+
+## BUILD-24 Scope Lock
+- Preserve BUILD-23 architecture/contracts/endpoints/schema and deterministic scoring/ranking/recovery behavior.
+- Deepen Decision Brief baseline continuity by reusing legitimate saved/workspace context only.
+- Keep baseline provenance explicit and no-baseline behavior actionable without fabricating values.
+- Keep restore semantics canonical: recalculate through planner APIs; do not trust persisted computed summaries.
+- Add only legitimate deterministic E2E baseline-continuity scenarios and keep prior E2E inventory intact.
+- Avoid new dependencies, AI runtime, paid services, or architecture expansion.
 
 ## Dependencies Between Builds
 - BUILD-06 depends on BUILD-04 and BUILD-05 domain services and provider boundaries.
