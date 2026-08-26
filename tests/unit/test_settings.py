@@ -27,6 +27,15 @@ def test_load_settings_reads_environment(monkeypatch) -> None:
     monkeypatch.setenv("ROAMETRY_WEATHER_CACHE_TTL_SECONDS", "120")
     monkeypatch.setenv("ROAMETRY_WEATHER_CACHE_MAX_ENTRIES", "32")
     monkeypatch.setenv("ROAMETRY_WEATHER_DEMO_FALLBACK_ENABLED", "false")
+    monkeypatch.setenv("ROAMETRY_DESTINATION_PROVIDER", "nominatim")
+    monkeypatch.setenv("ROAMETRY_DESTINATION_BASE_URL", "https://nominatim.openstreetmap.org/search")
+    monkeypatch.setenv("ROAMETRY_DESTINATION_TIMEOUT_SECONDS", "7")
+    monkeypatch.setenv("ROAMETRY_DESTINATION_CACHE_TTL_SECONDS", "111")
+    monkeypatch.setenv("ROAMETRY_DESTINATION_CACHE_MAX_ENTRIES", "28")
+    monkeypatch.setenv("ROAMETRY_DESTINATION_MIN_QUERY_LENGTH", "3")
+    monkeypatch.setenv("ROAMETRY_DESTINATION_DEFAULT_LIMIT", "6")
+    monkeypatch.setenv("ROAMETRY_DESTINATION_MAX_LIMIT", "12")
+    monkeypatch.setenv("ROAMETRY_DESTINATION_USER_AGENT", "Roametry-Test-Agent")
     monkeypatch.setenv("ROAMETRY_LOG_LEVEL", "debug")
     monkeypatch.setenv("ROAMETRY_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
 
@@ -43,6 +52,15 @@ def test_load_settings_reads_environment(monkeypatch) -> None:
     assert settings.weather_cache_ttl_seconds == 120
     assert settings.weather_cache_max_entries == 32
     assert settings.weather_demo_fallback_enabled is False
+    assert settings.destination_provider == "nominatim"
+    assert settings.destination_base_url == "https://nominatim.openstreetmap.org/search"
+    assert settings.destination_timeout_seconds == 7.0
+    assert settings.destination_cache_ttl_seconds == 111
+    assert settings.destination_cache_max_entries == 28
+    assert settings.destination_min_query_length == 3
+    assert settings.destination_default_limit == 6
+    assert settings.destination_max_limit == 12
+    assert settings.destination_user_agent == "Roametry-Test-Agent"
     assert settings.log_level == "DEBUG"
     assert settings.allowed_origins == (
         "http://localhost:5173",

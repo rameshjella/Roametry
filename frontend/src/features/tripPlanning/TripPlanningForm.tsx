@@ -9,6 +9,7 @@ import {
   planTripWithPreferences,
 } from "../../services/tripPlanningApi";
 import { fetchWeatherContext } from "../../services/weatherContextApi";
+import type { DestinationRecord } from "../../types/destinations";
 import type { ValidationMessage } from "../../types/planning";
 import type {
   ScenarioPriority,
@@ -113,6 +114,7 @@ type TripPlanningFormProps = {
     activeScenarioId: string | null;
     modified: boolean;
   }) => void;
+  prefillDestination?: DestinationRecord | null;
 };
 
 export function TripPlanningForm({
@@ -121,6 +123,7 @@ export function TripPlanningForm({
   workspaceSyncToken,
   onWorkspaceChanged,
   onDecisionStateChange,
+  prefillDestination = null,
 }: TripPlanningFormProps = {}) {
   const [form, setForm] = useState<FormState>(initialState);
   const [status, setStatus] = useState<UiStatus>("IDLE");
@@ -221,6 +224,24 @@ export function TripPlanningForm({
       onRestoreScenarioRequestHandled?.();
     });
   }, [restoreScenarioRequestId]);
+
+  useEffect(() => {
+    if (!prefillDestination) {
+      return;
+    }
+
+    const preferredName =
+      prefillDestination.city_or_locality
+      || prefillDestination.name
+      || prefillDestination.canonical_display_name;
+    setForm((current) => ({
+      ...current,
+      destination: preferredName,
+    }));
+    setWorkspaceMessage(
+      `Destination selected from discovery: ${prefillDestination.name}. Source: ${prefillDestination.source}.`
+    );
+  }, [prefillDestination]);
 
   useEffect(() => {
     if (!workspaceSyncToken || !activeSavedScenarioId) {

@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 
 from app.api.v1.flights import router as flights_router
 from app.api.v1.hotels import router as hotels_router
+from app.api.v1.destinations import router as destinations_router
 from app.api.v1.planning import router as planning_router
 from app.api.v1.trips import router as trips_router
 from app.config import load_settings
@@ -141,6 +142,7 @@ def create_app() -> FastAPI:
 
     app.include_router(hotels_router)
     app.include_router(flights_router)
+    app.include_router(destinations_router)
     app.include_router(planning_router)
     app.include_router(trips_router)
 

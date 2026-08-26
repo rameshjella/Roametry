@@ -31,6 +31,7 @@
 28. BUILD-28 Trip Intent and Planning Experience (intent-first planner flow, clearer MUST/PREFER/AVOID semantics, and confidence-focused planning interactions).
 29. BUILD-29 Results and Discovery Experience (decision-ready result hierarchy, premium brief framing, explicit trade-offs, and provenance-forward discovery surfaces).
 30. BUILD-39 Real Data Foundation (Open-Meteo weather context integration with truthful provenance, fallback safety, and trip-planning UI exposure).
+31. BUILD-40 Real Destination Discovery (real provider-backed destination search, detail, and planner handoff using normalized contracts).
 
 ## BUILD-39 Scope Lock
 - Select one real-data domain only: destination/date weather context.
@@ -41,6 +42,15 @@
 - Add bounded request behavior (timeout + short in-memory cache + bounded cache size).
 - Expose weather context in an existing journey (single-trip planning) with loading/unavailable/retry UI states.
 - Keep tests deterministic by default; no mandatory live external dependency for normal suites.
+
+## BUILD-40 Scope Lock
+- Add dedicated destination discovery capability using one verified real provider under ₹0 constraints.
+- Keep architecture additive: API route -> destination discovery service -> destination provider.
+- Normalize provider payloads into canonical destination contracts with deterministic deduplication/order.
+- Preserve explicit provenance/freshness metadata on discovery responses.
+- Integrate `Plan this destination` into existing single-trip planner without creating a second planning engine.
+- Add user-safe unavailable/no-result/loading states; do not silently replace live failures with fake destination data.
+- Keep default test suite deterministic; gate live-provider E2E discovery scenarios as opt-in.
 
 ## BUILD-06 Scope Lock
 - Add canonical trip request/response contracts.

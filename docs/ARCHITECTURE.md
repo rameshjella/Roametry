@@ -185,6 +185,7 @@ Frontend UI (React)
 - `POST /api/v1/trips/multi-city/plan-with-preferences`
 - `POST /api/v1/trips/recovery`
 - `POST /api/v1/trips/weather-context`
+- `POST /api/v1/destinations/search`
 
 ## BUILD-06 Data and Determinism Notes
 - Trip input is normalized once, then mapped to domain requests.
@@ -277,6 +278,24 @@ Key properties:
 - bounded provider behavior (timeout + bounded in-memory cache)
 - explicit provenance states (`LIVE`, `DEMO`, `UNAVAILABLE`)
 - no provider-specific response schema leakage to frontend
+
+## BUILD-40 Real Destination Discovery Realization
+BUILD-40 adds a dedicated real discovery slice and planner handoff while preserving existing planner ownership:
+
+React Destination Discovery UI
+-> `destinationDiscoveryApi.ts`
+-> `POST /api/v1/destinations/search`
+-> `DestinationDiscoveryService`
+-> `DestinationProvider`
+-> `NominatimDestinationProvider`
+-> canonical destination response with provenance/freshness
+-> `Plan this destination` prefill handoff into existing `TripPlanningForm`
+
+Key properties:
+- additive API and UI integration (no planner engine duplication)
+- deterministic deduplication (`provider_name + provider_id`)
+- provider relevance order preserved
+- explicit unavailable/no-result states with no fake-live fallback data
 
 ## BUILD-22 Visual Confidence and Responsive Validation Realization
 BUILD-22 strengthens release confidence without architecture expansion:

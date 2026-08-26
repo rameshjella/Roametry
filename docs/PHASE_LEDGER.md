@@ -1080,3 +1080,28 @@
 - Limitation: real-data weather UI is feature-flagged (`VITE_REAL_DATA_ENABLED`) to preserve deterministic default test runs.
 - Decision: `READY_FOR_BUILD_40`.
 
+## BUILD-40 Objective
+- Deliver a real destination discovery capability that uses a real external provider and hands selected destinations into the existing planner flow.
+
+## BUILD-40 Validation Evidence
+- Backend full suite: `python -u -m pytest -q` -> PASS.
+- Backend integration suite: `python -u -m pytest -q tests/integration` -> PASS.
+- Frontend full suite: `npm --prefix frontend run test -- --run` -> PASS (`114 passed`, `26 skipped`).
+- Live local E2E: `./scripts/run-local-e2e.ps1 -StartBackend` -> PASS (`25 passed`, `1 skipped` in `App.e2e.local.test.tsx`).
+- Backend-unreachable semantics: `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` -> FAIL-AS-DESIGNED with explicit message and `E2E_UNREACHABLE_EXIT=1`.
+- BUILD-40 focused backend tests: `tests/unit/test_destination_discovery_service.py`, `tests/unit/test_nominatim_destination_provider.py`, `tests/integration/test_destination_discovery_api.py` -> PASS.
+- BUILD-40 focused frontend tests: `frontend/src/features/destinationDiscovery/DestinationDiscoveryPanel.test.tsx`, `frontend/src/app/App.destinationDiscovery.test.tsx` -> PASS.
+- Runtime provider probe: `NominatimDestinationProvider` returned live result (`PROVIDER_SOURCE_MODE=LIVE`, `PROVIDER_COUNT=1`, query `Goa`).
+
+## BUILD-40 Product Notes
+- Added additive endpoint `POST /api/v1/destinations/search`.
+- Added destination discovery provider/service contracts with deterministic deduplication and bounded caching.
+- Added real destination discovery UI with search, results, detail, provenance, and planner handoff.
+- Added explicit no-result and unavailable states without fake destination fallback.
+- Added `E2E-H01` local live scenario for discovery initial usability and opt-in real-provider scenarios (`E2E-H02/H03/H04`) guarded by `ROAMETRY_RUN_REAL_DESTINATION_E2E=true`.
+
+## BUILD-40 Final Status
+- Status: `PASS_WITH_LIMITATION`.
+- Limitation: live-provider E2E discovery scenarios are opt-in to avoid default-suite flakiness from external provider/network variability.
+- Decision: `READY_FOR_BUILD_41`.
+

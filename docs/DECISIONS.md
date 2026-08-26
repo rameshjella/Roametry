@@ -267,6 +267,15 @@ Scoring scale: 1 (weak) to 5 (strong).
 - Provenance is mandatory in weather responses (`source`, `data_status`, `freshness`, `retrieved_at`, warnings).
 - Normal test suites remain deterministic and do not require external provider uptime.
 - Existing planning, scoring, decision brief, workspace persistence, and recovery logic remain unchanged.
+
+## BUILD-40 Real Destination Discovery Decisions
+- Provider selected for destination search: OpenStreetMap Nominatim (`/search`, `jsonv2`, `addressdetails=1`) with explicit User-Agent and bounded request behavior.
+- Destination discovery is additive and isolated behind backend boundaries (`DestinationDiscoveryService`, `DestinationProvider`, `NominatimDestinationProvider`).
+- Destination response contract is canonical and provider-agnostic for frontend consumption.
+- Deterministic deduplication is by `provider_name + provider_id`; provider relevance order is preserved.
+- Planner handoff reuses existing single-trip planner by pre-filling destination input; no second planner or duplicated decision logic is introduced.
+- Live destination failures return explicit unavailable states; no fake destination fallback is shown as live data.
+- Live destination E2E scenarios are opt-in (`ROAMETRY_RUN_REAL_DESTINATION_E2E=true`) to prevent external-provider flakiness in default validation runs.
 - BUILD-27 is a first-impression and shell-quality build; domain planning/scoring/recovery logic remains unchanged.
 - Navigation remains single-page and hash-based to preserve existing architecture while improving wayfinding and active-state clarity.
 - Home hierarchy is explicit and action-oriented: value proposition -> primary "Plan a trip" CTA -> journey map -> continuation context.

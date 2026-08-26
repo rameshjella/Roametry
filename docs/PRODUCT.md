@@ -18,6 +18,15 @@ Roametry helps travelers move from constraints and preferences to an explainable
 - Cross-domain planning owned by application orchestration.
 - Demo-ready flow with offline-capable deterministic providers.
 
+## Current Capability (BUILD-40)
+- Destination Discovery now provides a real customer-facing discovery entry point in the Explore journey.
+- Destination search uses a real provider path (`POST /api/v1/destinations/search` -> Nominatim) with normalized results.
+- Destination records surface truthful fields only: name, locality/region/country where available, coordinates, type, and source metadata.
+- Discovery preserves provenance/freshness metadata and explicit unavailable/no-result behavior.
+- Selecting `Plan this destination` now hands off to the existing single-trip planner by pre-populating destination.
+- Existing decision support, recovery, workspace, save/restore, and itinerary capabilities remain unchanged.
+- No paid API/service or AI runtime dependency was introduced.
+
 ## Current Capability (BUILD-39)
 - Existing deterministic single-trip and multi-city planning journeys remain unchanged and stable.
 - New additive weather context endpoint (`POST /api/v1/trips/weather-context`) provides destination/date weather context for planning.

@@ -3,11 +3,11 @@
 Roametry is an intelligent travel-planning application focused on explainable, personalized, and adaptable trip planning.
 
 ## Current Status
-BUILD-39 introduces the first real-data foundation slice after the BUILD-38 product audit.
+BUILD-40 introduces real destination discovery backed by a live external provider.
 
 Release status: product development has resumed with a narrow real-data focus (no architecture rewrite).
 
-Current decision state: `READY_FOR_BUILD_40`.
+Current decision state: `READY_FOR_BUILD_41`.
 
 Roametry now includes deterministic single-destination and multi-city planning,
 what-if scenario analysis, local-first decision continuity, preference-aware
@@ -23,6 +23,15 @@ React UI -> API client -> FastAPI API -> MultiCityPlanningService + TripPlanning
 - Adds explicit fallback behavior: live weather failure degrades to clearly labeled demo weather context (never silently mixed).
 - Integrates weather context into the Trip Planning user journey with loading, unavailable, API-error, and retry UI states.
 - Preserves deterministic planner/ranking/recovery/workspace behavior and existing API contracts; weather endpoint is additive (`POST /api/v1/trips/weather-context`).
+
+## What BUILD-40 Implements
+- Adds a dedicated Destination Discovery user journey in `frontend/src/features/destinationDiscovery/DestinationDiscoveryPanel.tsx`.
+- Adds real destination search endpoint `POST /api/v1/destinations/search` through backend provider boundaries.
+- Integrates OpenStreetMap Nominatim provider through `DestinationDiscoveryService` and `DestinationProvider` abstraction.
+- Normalizes provider records into canonical destination contracts with deterministic deduplication and ordering.
+- Preserves provenance and freshness metadata (`source_mode`, `provider_name`, `retrieved_at`, `freshness`) on destination responses.
+- Adds planner handoff: `Plan this destination` pre-populates the existing single-trip planner (no second planner introduced).
+- Adds user-safe unavailable/no-result/loading states with no fake destination fallback masquerading as live data.
 
 ## What BUILD-26 Implements
 - Product reality reset focused on usefulness and first-impression clarity, not additional validation-only scope.
@@ -242,6 +251,15 @@ Copy `.env.example` to `.env` and optionally override:
 - `ROAMETRY_WEATHER_CACHE_TTL_SECONDS` (default `900`)
 - `ROAMETRY_WEATHER_CACHE_MAX_ENTRIES` (default `128`)
 - `ROAMETRY_WEATHER_DEMO_FALLBACK_ENABLED` (default `true`)
+- `ROAMETRY_DESTINATION_PROVIDER` (default `nominatim`)
+- `ROAMETRY_DESTINATION_BASE_URL` (default `https://nominatim.openstreetmap.org/search`)
+- `ROAMETRY_DESTINATION_TIMEOUT_SECONDS` (default `5`)
+- `ROAMETRY_DESTINATION_CACHE_TTL_SECONDS` (default `300`)
+- `ROAMETRY_DESTINATION_CACHE_MAX_ENTRIES` (default `128`)
+- `ROAMETRY_DESTINATION_MIN_QUERY_LENGTH` (default `2`)
+- `ROAMETRY_DESTINATION_DEFAULT_LIMIT` (default `8`)
+- `ROAMETRY_DESTINATION_MAX_LIMIT` (default `10`)
+- `ROAMETRY_DESTINATION_USER_AGENT` (default `Roametry-BUILD-40/1.0 (local)`)
 - `ROAMETRY_APP_TITLE`
 - `ROAMETRY_TAGLINE`
 - `ROAMETRY_ALLOWED_ORIGINS`
@@ -304,6 +322,7 @@ npm run dev
 - `POST /api/v1/trips/multi-city/plan`
 - `POST /api/v1/trips/multi-city/plan-with-preferences`
 - `POST /api/v1/trips/recovery`
+- `POST /api/v1/destinations/search`
 
 ## Run Live Local E2E
 Use the explicit local E2E command path (keeps gating in place and fails clearly if backend is unreachable):
@@ -347,17 +366,29 @@ python -u -m pytest -q -rA
 python -u -m pytest -q tests/integration -rA
 npm --prefix frontend run test
 ./scripts/run-local-e2e.ps1 -StartBackend
+```
 
 ### BUILD-39 weather-context focused validation
 ```powershell
 python -u -m pytest -q tests/unit/test_weather_context_service.py tests/unit/test_open_meteo_weather_provider.py tests/integration/test_trip_planning_api.py
 npm --prefix frontend run test -- --run src/features/tripPlanning/TripPlanningForm.realData.test.tsx
 ```
+
+### BUILD-40 destination-discovery focused validation
+```powershell
+python -u -m pytest -q tests/unit/test_destination_discovery_service.py tests/unit/test_nominatim_destination_provider.py tests/integration/test_destination_discovery_api.py
+npm --prefix frontend run test -- --run src/features/destinationDiscovery/DestinationDiscoveryPanel.test.tsx src/app/App.destinationDiscovery.test.tsx
+```
+
+Optional live provider E2E discovery scenario (opt-in):
+```powershell
+$env:ROAMETRY_RUN_REAL_DESTINATION_E2E = "true"
+./scripts/run-local-e2e.ps1 -StartBackend
 ```
 
 ### Backend-unreachable failure semantics check
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-local-e2e.ps1 -BackendUrl http://127.0.0.1:8999
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553
 ```
 
 ## Project Structure
@@ -371,5 +402,5 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-local-e2e.ps1 
 - See `docs/DEMO_JOURNEY_BUILD35.md` for a 3-5 minute script that follows the full product path: HOME -> PLAN -> EXPLORE -> DECIDE -> SAVE -> BUILD TRIP -> TIMELINE -> TRIP BRIEF.
 
 ## Roadmap State
-- This repository is currently in MVP release freeze for the BUILD-37 closeout.
-- Do not add new features solely for build progression; only accept fixes backed by validation evidence.
+- BUILD-40 introduces real destination discovery and extends the real-data correction track started in BUILD-39.
+- Continue product-value-first builds: prioritize truthful real-data capabilities and preserve deterministic planner reliability.

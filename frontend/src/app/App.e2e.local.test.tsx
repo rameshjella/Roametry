@@ -6,8 +6,11 @@ import { App } from "./App";
 
 const backendUrl = process.env.ROAMETRY_E2E_BACKEND_URL;
 const runLocalE2e = process.env.ROAMETRY_RUN_LOCAL_E2E === "true";
+const runRealDestinationE2e = process.env.ROAMETRY_RUN_REAL_DESTINATION_E2E === "true";
 
 const maybeDescribe = backendUrl && runLocalE2e ? describe : describe.skip;
+const maybeDescribeReal =
+  backendUrl && runLocalE2e && runRealDestinationE2e ? describe : describe.skip;
 
 maybeDescribe("App local e2e discovery", () => {
   beforeAll(async () => {
@@ -268,6 +271,17 @@ maybeDescribe("App local e2e discovery", () => {
     expect(within(trip).getByRole("heading", { name: /chronological itinerary/i })).toBeVisible();
     expect(within(trip).getByText(/status: chosen/i)).toBeVisible();
   }, 20_000);
+
+  it("E2E-H01 - destination discovery initial state is visible and actionable", async () => {
+    render(<App />);
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("link", { name: /^explore$/i }));
+
+    const discovery = sectionByHeading(/destination discovery/i);
+    expect(within(discovery).getByLabelText(/where do you want to go/i)).toBeVisible();
+    expect(within(discovery).getByRole("button", { name: /search destinations/i })).toBeVisible();
+  });
 
   it("E2E-D01 - multi-city planning renders route and totals", async () => {
     render(<App />);
@@ -585,6 +599,39 @@ maybeDescribe("App local e2e discovery", () => {
     await user.click(within(savedTripCard).getByRole("button", { name: /^continue$/i }));
     expect(await screen.findByText(/restoring single trip decision/i)).toBeVisible();
   }, 15_000);
+});
+
+maybeDescribeReal("App local e2e destination discovery with live provider", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    vi.stubEnv("VITE_API_BASE_URL", backendUrl);
+  });
+
+  it("E2E-H02/H03/H04 - real destination search shows source and plans selected destination", async () => {
+    render(<App />);
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("link", { name: /^explore$/i }));
+    const discovery = sectionByHeading(/destination discovery/i);
+
+    await user.type(within(discovery).getByLabelText(/where do you want to go/i), "Goa");
+    await user.click(within(discovery).getByRole("button", { name: /search destinations/i }));
+
+    expect(await within(discovery).findByText(/source mode: live/i)).toBeVisible();
+    const resultHeading = await within(discovery).findByRole("heading", { name: /goa/i });
+    const resultCard = resultHeading.closest("article");
+    if (!resultCard) {
+      throw new Error("Expected destination result card in discovery flow.");
+    }
+
+    await user.click(within(resultCard).getByRole("button", { name: /explore destination/i }));
+    expect(await within(discovery).findByRole("heading", { name: /selected destination/i })).toBeVisible();
+    expect(within(discovery).getByText(/source:/i)).toBeVisible();
+
+    await user.click(within(discovery).getByRole("button", { name: /plan this destination/i }));
+    expect(await screen.findByLabelText(/^trip destination$/i)).toHaveValue("Goa");
+  }, 25_000);
 });
 
 function sectionByHeading(name: RegExp): HTMLElement {

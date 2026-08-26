@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { DecisionWorkspace } from "../features/decisionWorkspace/DecisionWorkspace";
+import { DestinationDiscoveryPanel } from "../features/destinationDiscovery/DestinationDiscoveryPanel";
 import { LocalDecisionWorkspaceRepository } from "../features/decisionWorkspace/localDecisionWorkspaceRepository";
 import { DecisionWorkspaceRepositoryError } from "../features/decisionWorkspace/scenarioRepository";
+import type { DestinationRecord } from "../types/destinations";
 import type { JourneyKind, SavedScenarioDefinition } from "../features/decisionWorkspace/types";
 import { FlightDiscoveryForm } from "../features/flightDiscovery/FlightDiscoveryForm";
 import { HotelDiscoveryForm } from "../features/hotelDiscovery/HotelDiscoveryForm";
@@ -32,6 +34,7 @@ export function App() {
   const [workspaceSyncToken, setWorkspaceSyncToken] = useState(0);
   const [activeSectionId, setActiveSectionId] = useState("home");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [selectedDiscoveryDestination, setSelectedDiscoveryDestination] = useState<DestinationRecord | null>(null);
 
   const [tripRestoreRequestId, setTripRestoreRequestId] = useState<string | null>(null);
   const [multiCityRestoreRequestId, setMultiCityRestoreRequestId] = useState<string | null>(null);
@@ -352,6 +355,7 @@ export function App() {
             workspaceSyncToken={workspaceSyncToken}
             onWorkspaceChanged={onWorkspaceChanged}
             onDecisionStateChange={onTripDecisionStateChange}
+            prefillDestination={selectedDiscoveryDestination}
           />
         </section>
 
@@ -414,6 +418,15 @@ export function App() {
           Use individual tools for quick domain checks when you are not running the full planner workflow.
         </p>
         <div className="explore-grid">
+          <DestinationDiscoveryPanel
+            onPlanDestination={(destination) => {
+              setSelectedDiscoveryDestination(destination);
+              setWorkspaceMessage(
+                `Discovery selected ${destination.name}. Trip Planning is ready with this destination.`
+              );
+              focusSection("journey-single");
+            }}
+          />
           <HotelDiscoveryForm />
           <FlightDiscoveryForm />
           <PlanningPreviewForm />

@@ -145,6 +145,15 @@ Compact engineering memory for future AI coding agents working on Roametry.
 - Do not let weather failures break core trip planning flow.
 - Keep normal unit/integration/frontend test suites deterministic and independent from live provider uptime.
 
+## BUILD-40 Lock
+- BUILD-40 adds destination discovery as an additive flow: `POST /api/v1/destinations/search`.
+- Provider chain remains explicit: API route -> `DestinationDiscoveryService` -> `DestinationProvider`.
+- Real provider path is Nominatim; do not bypass backend by calling external provider directly from frontend.
+- Destination payloads must be normalized and deduplicated deterministically before reaching UI.
+- `Plan this destination` must prefill existing planner flow; do not create a second planning engine.
+- No fake destination fallback should be presented as live provider data.
+- Live provider E2E discovery scenarios are optional/opt-in to protect deterministic default test runs.
+
 ## Global Working Rules
 1. Inspect before implementing.
 2. Preserve working functionality.

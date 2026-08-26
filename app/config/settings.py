@@ -16,7 +16,6 @@ def _to_csv_list(raw: str | None, default: tuple[str, ...]) -> tuple[str, ...]:
     values = tuple(item.strip() for item in raw.split(",") if item.strip())
     return values or default
 
-
 def _to_int(raw: str | None, default: int, *, minimum: int | None = None) -> int:
     if raw is None:
         return default
@@ -56,6 +55,15 @@ class AppSettings:
     weather_cache_ttl_seconds: int = 900
     weather_cache_max_entries: int = 128
     weather_demo_fallback_enabled: bool = True
+    destination_provider: str = "nominatim"
+    destination_base_url: str = "https://nominatim.openstreetmap.org/search"
+    destination_timeout_seconds: float = 5.0
+    destination_cache_ttl_seconds: int = 300
+    destination_cache_max_entries: int = 128
+    destination_min_query_length: int = 2
+    destination_default_limit: int = 8
+    destination_max_limit: int = 10
+    destination_user_agent: str = "Roametry-BUILD-40/1.0 (local)"
     app_title: str = "Roametry"
     tagline: str = "Intelligent travel planning, designed around your journey."
     allowed_origins: tuple[str, ...] = (
@@ -96,6 +104,45 @@ def load_settings() -> AppSettings:
             os.getenv("ROAMETRY_WEATHER_DEMO_FALLBACK_ENABLED"),
             True,
         ),
+        destination_provider=os.getenv("ROAMETRY_DESTINATION_PROVIDER", "nominatim").strip().lower(),
+        destination_base_url=os.getenv(
+            "ROAMETRY_DESTINATION_BASE_URL",
+            "https://nominatim.openstreetmap.org/search",
+        ).strip(),
+        destination_timeout_seconds=_to_float(
+            os.getenv("ROAMETRY_DESTINATION_TIMEOUT_SECONDS"),
+            5.0,
+            minimum=0.5,
+        ),
+        destination_cache_ttl_seconds=_to_int(
+            os.getenv("ROAMETRY_DESTINATION_CACHE_TTL_SECONDS"),
+            300,
+            minimum=0,
+        ),
+        destination_cache_max_entries=_to_int(
+            os.getenv("ROAMETRY_DESTINATION_CACHE_MAX_ENTRIES"),
+            128,
+            minimum=1,
+        ),
+        destination_min_query_length=_to_int(
+            os.getenv("ROAMETRY_DESTINATION_MIN_QUERY_LENGTH"),
+            2,
+            minimum=1,
+        ),
+        destination_default_limit=_to_int(
+            os.getenv("ROAMETRY_DESTINATION_DEFAULT_LIMIT"),
+            8,
+            minimum=1,
+        ),
+        destination_max_limit=_to_int(
+            os.getenv("ROAMETRY_DESTINATION_MAX_LIMIT"),
+            10,
+            minimum=1,
+        ),
+        destination_user_agent=os.getenv(
+            "ROAMETRY_DESTINATION_USER_AGENT",
+            "Roametry-BUILD-40/1.0 (local)",
+        ).strip(),
         app_title=os.getenv("ROAMETRY_APP_TITLE", "Roametry"),
         tagline=os.getenv(
             "ROAMETRY_TAGLINE",
