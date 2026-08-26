@@ -46,7 +46,7 @@ export function ItineraryBuilderPanel({
     <section className="result-card itinerary-builder" aria-labelledby={`itinerary-${itinerary.id}`}>
       <div className="itinerary-header">
         <div>
-          <p className="status-note result-recommendation-label">Build my trip</p>
+          <p className="status-note result-recommendation-label">Build trip</p>
           <h3 id={`itinerary-${itinerary.id}`}>{itinerary.trip_name}</h3>
           <p className="status-note">
             {itinerary.origin}
@@ -92,7 +92,7 @@ export function ItineraryBuilderPanel({
             <option value="READY">Ready</option>
           </select>
         </div>
-        <button type="button" className="secondary-button" onClick={onDelete}>
+        <button type="button" className="destructive-button" onClick={onDelete}>
           Delete itinerary
         </button>
         <button type="button" className="secondary-button no-print" onClick={onPrintBrief}>

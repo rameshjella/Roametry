@@ -482,7 +482,7 @@ describe("App hotel discovery", () => {
     await fillAndSubmitTripForm();
 
     await userEvent.click(await screen.findByRole("button", { name: /select for compare/i }));
-    await userEvent.click(screen.getByRole("button", { name: /compare selected options/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^compare$/i }));
 
     await userEvent.type(screen.getByLabelText(/^scenario travelers$/i), "3");
     await userEvent.type(screen.getByLabelText(/^scenario rooms$/i), "2");
@@ -511,7 +511,7 @@ describe("App hotel discovery", () => {
     await fillAndSubmitTripForm();
 
     await userEvent.click(await screen.findByRole("button", { name: /select for compare/i }));
-    await userEvent.click(screen.getByRole("button", { name: /compare selected options/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^compare$/i }));
     await userEvent.type(screen.getByLabelText(/^scenario travelers$/i), "3");
     await userEvent.click(screen.getByRole("button", { name: /apply scenario/i }));
     await screen.findByText(/what changed/i);
@@ -580,7 +580,7 @@ describe("App hotel discovery", () => {
       within(screen.getByRole("dialog")).getByRole("button", { name: /^save scenario$/i })
     );
 
-    await userEvent.click(screen.getByRole("button", { name: /build my trip/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^build trip$/i }));
 
     expect(await screen.findByText(/trip itinerary created/i)).toBeVisible();
     expect(screen.getByRole("heading", { name: /trip brief/i })).toBeVisible();
@@ -609,7 +609,7 @@ describe("App hotel discovery", () => {
       within(screen.getByRole("dialog")).getByRole("button", { name: /^save scenario$/i })
     );
 
-    await userEvent.click(screen.getByRole("button", { name: /build my trip/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^build trip$/i }));
 
     expect(await screen.findByText(/multi-city itinerary created/i)).toBeVisible();
     expect(screen.getByRole("heading", { name: /trip brief/i })).toBeVisible();
@@ -815,8 +815,8 @@ describe("App hotel discovery", () => {
       throw new Error("Expected saved scenario cards");
     }
 
-    await userEvent.click(within(singleCard).getByRole("button", { name: /restore and continue/i }));
-    await userEvent.click(within(multiCard).getByRole("button", { name: /restore and continue/i }));
+    await userEvent.click(within(singleCard).getByRole("button", { name: /^continue$/i }));
+    await userEvent.click(within(multiCard).getByRole("button", { name: /^continue$/i }));
 
     const requestUrls = fetchSpy.mock.calls.map((call) => String(call[0]));
     expect(requestUrls.some((url) => url.includes("/api/v1/trips/plan"))).toBe(true);
@@ -880,7 +880,7 @@ describe("App hotel discovery", () => {
       throw new Error("Expected saved scenario card");
     }
 
-    await userEvent.click(within(article).getByRole("button", { name: /restore and continue/i }));
+    await userEvent.click(within(article).getByRole("button", { name: /^continue$/i }));
 
     expect(await screen.findByText(/restored single trip decision and recalculated options/i)).toBeVisible();
     expect(await screen.findByText(/no longer available after recalculation/i)).toBeVisible();

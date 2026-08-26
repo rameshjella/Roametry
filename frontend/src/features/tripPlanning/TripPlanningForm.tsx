@@ -982,7 +982,7 @@ export function TripPlanningForm({
             </button>
             <button
               type="button"
-              className="secondary-button"
+              className="destructive-button"
               onClick={onDiscardChanges}
               disabled={!modifiedFromSaved}
             >
@@ -990,11 +990,11 @@ export function TripPlanningForm({
             </button>
             <button
               type="button"
-              className="secondary-button"
+              className="primary-button"
               onClick={onBuildItinerary}
               disabled={!activeSavedScenarioId || selectedOptionIds.length === 0}
             >
-              Build my trip
+              Build trip
             </button>
           </div>
           {activeSavedScenarioId ? (
@@ -1177,11 +1177,11 @@ function TripOptionsView({
       <div className="trip-action-row">
         <button
           type="button"
-          className="primary-button"
+          className="secondary-button"
           onClick={onOpenCompare}
           disabled={selectedOptionIds.length === 0}
         >
-          Compare selected options
+          Compare
         </button>
       </div>
       {response.trip_options.map((option) => (
@@ -1248,7 +1248,7 @@ function TripOptionCard({
         </button>
         <button
           type="button"
-          className="secondary-button"
+          className="primary-button"
           aria-pressed={focused}
           onClick={() => onFocusOption(option.trip_option_id)}
         >
@@ -1325,7 +1325,7 @@ function ComparisonWorkspace({
         <h3 id="trip-comparison-title">Deep comparison</h3>
         <div className="comparison-header-actions">
           <button type="button" className="secondary-button" onClick={onClose}>
-            Close compare
+            Back to results
           </button>
           <button type="button" className="secondary-button" onClick={onResetScenario}>
             Reset scenario

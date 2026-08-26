@@ -132,7 +132,7 @@ maybeDescribe("App local e2e discovery", () => {
       within(trip).getAllByRole("button", { name: /select for compare/i })[0]
     );
     await user.click(
-      within(trip).getByRole("button", { name: /compare selected options/i })
+      within(trip).getByRole("button", { name: /^compare$/i })
     );
     expect(
       await within(trip).findByRole("heading", { name: /deep comparison/i })
@@ -176,7 +176,7 @@ maybeDescribe("App local e2e discovery", () => {
     if (!savedTripCard) {
       throw new Error("Saved trip card not found for restore action.");
     }
-    await user.click(within(savedTripCard).getByRole("button", { name: /restore and continue/i }));
+    await user.click(within(savedTripCard).getByRole("button", { name: /^continue$/i }));
     expect(
       await within(trip).findByText(/restored single trip decision and recalculated options/i)
     ).toBeVisible();
@@ -262,7 +262,7 @@ maybeDescribe("App local e2e discovery", () => {
     await user.click(within(trip).getAllByRole("button", { name: /select for compare/i })[0]);
     await saveCurrentScenario(user, trip);
 
-    await user.click(within(trip).getByRole("button", { name: /build my trip/i }));
+    await user.click(within(trip).getByRole("button", { name: /^build trip$/i }));
 
     expect(await within(trip).findByText(/trip itinerary created/i)).toBeVisible();
     expect(within(trip).getByRole("heading", { name: /chronological itinerary/i })).toBeVisible();
@@ -304,7 +304,7 @@ maybeDescribe("App local e2e discovery", () => {
     if (!card) {
       throw new Error("Saved multi-city card not found for restore action.");
     }
-    await user.click(within(card).getByRole("button", { name: /restore and continue/i }));
+    await user.click(within(card).getByRole("button", { name: /^continue$/i }));
     expect(await within(multi).findByText(/restored and recalculated/i)).toBeVisible();
   });
 
@@ -453,7 +453,7 @@ maybeDescribe("App local e2e discovery", () => {
       throw new Error("Saved trip card not found for baseline restore continuity.");
     }
 
-    await user.click(within(savedTripCard).getByRole("button", { name: /restore and continue/i }));
+    await user.click(within(savedTripCard).getByRole("button", { name: /^continue$/i }));
     expect(
       await within(trip).findByText(/restored single trip decision and recalculated options/i)
     ).toBeVisible();
@@ -538,6 +538,51 @@ maybeDescribe("App local e2e discovery", () => {
       })
     ).toBeVisible();
   });
+
+  it("E2E-G01 - integrated journey flows from home to timeline and trip brief", async () => {
+    render(<App />);
+    const user = userEvent.setup();
+
+    expect(
+      screen.getByRole("heading", {
+        name: /plan your trip with clear trade-offs from the first click/i,
+      })
+    ).toBeVisible();
+
+    const trip = sectionByHeading(/trip planning/i);
+    await fillTripPlannerBasics(user, trip);
+    await user.click(within(trip).getByRole("button", { name: /find my options/i }));
+
+    expect(await within(trip).findByRole("heading", { name: /trip decision brief/i })).toBeVisible();
+    expect(await within(trip).findByText(/decision summary/i)).toBeVisible();
+
+    const compareButtons = await within(trip).findAllByRole("button", { name: /select for compare/i });
+    await user.click(compareButtons[0]);
+    await saveCurrentScenario(user, trip);
+
+    const compareButtonsAfterSave = await within(trip).findAllByRole("button", { name: /select for compare/i });
+    if (compareButtonsAfterSave.length > 1) {
+      await user.click(compareButtonsAfterSave[1]);
+      expect(await within(trip).findByText(/source: saved scenario baseline/i)).toBeVisible();
+    }
+
+    await user.click(within(trip).getAllByRole("button", { name: /^choose$/i })[0]);
+    await user.click(within(trip).getByRole("button", { name: /^build trip$/i }));
+
+    expect(await within(trip).findByText(/trip itinerary created/i)).toBeVisible();
+    expect(within(trip).getByRole("heading", { name: /trip brief/i })).toBeVisible();
+    expect(within(trip).getByRole("heading", { name: /chronological itinerary/i })).toBeVisible();
+
+    const savedTripHeading = await screen.findByRole("heading", {
+      name: /goi - balanced/i,
+    });
+    const savedTripCard = savedTripHeading.closest("article");
+    if (!savedTripCard) {
+      throw new Error("Saved trip card not found for integrated journey continue action.");
+    }
+    await user.click(within(savedTripCard).getByRole("button", { name: /^continue$/i }));
+    expect(await screen.findByText(/restoring single trip decision/i)).toBeVisible();
+  }, 15_000);
 });
 
 function sectionByHeading(name: RegExp): HTMLElement {

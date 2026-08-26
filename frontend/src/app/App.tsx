@@ -12,10 +12,10 @@ import { TripPlanningForm } from "../features/tripPlanning/TripPlanningForm";
 
 const sectionTitleById: Record<string, string> = {
   home: "Home",
-  "journey-single": "Plan a trip",
-  "journey-multi": "Multi-city journey",
-  "journey-workspace": "Decision workspace",
-  "journey-discovery": "Explore tools",
+  "journey-single": "Plan trip",
+  "journey-multi": "Plan multi-city trip",
+  "journey-workspace": "Decide",
+  "journey-discovery": "Explore",
 };
 
 export function App() {
@@ -213,6 +213,13 @@ export function App() {
             Multi-city
           </a>
           <a
+            className={activeSectionId === "journey-discovery" ? "is-active" : ""}
+            href="#journey-discovery"
+            onClick={() => focusSection("journey-discovery")}
+          >
+            Explore
+          </a>
+          <a
             className={activeSectionId === "journey-workspace" ? "is-active" : ""}
             href="#journey-workspace"
             onClick={() => focusSection("journey-workspace")}
@@ -297,16 +304,19 @@ export function App() {
             1. Plan a trip
           </a>
           <a className="journey-step" href="#journey-single" onClick={() => focusSection("journey-single")}>
-            2. Choose trip type
+            2. Set preferences
           </a>
           <a className="journey-step" href="#journey-single" onClick={() => focusSection("journey-single")}>
-            3. Tell us what matters
+            3. Find options
+          </a>
+          <a className="journey-step" href="#journey-discovery" onClick={() => focusSection("journey-discovery")}>
+            4. Explore
           </a>
           <a className="journey-step" href="#journey-workspace" onClick={() => focusSection("journey-workspace")}>
-            4. Explore and decide
+            5. Decide and save
           </a>
-          <a className="journey-step" href="#journey-workspace" onClick={() => focusSection("journey-workspace")}>
-            5. Build your trip
+          <a className="journey-step" href="#journey-single" onClick={() => focusSection("journey-single")}>
+            6. Build trip and review brief
           </a>
         </nav>
       </section>

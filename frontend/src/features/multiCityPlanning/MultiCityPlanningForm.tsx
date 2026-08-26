@@ -985,7 +985,7 @@ export function MultiCityPlanningForm({
             </button>
             <button
               type="button"
-              className="secondary-button"
+              className="destructive-button"
               onClick={onDiscardChanges}
               disabled={!modifiedFromSaved}
             >
@@ -993,11 +993,11 @@ export function MultiCityPlanningForm({
             </button>
             <button
               type="button"
-              className="secondary-button"
+              className="primary-button"
               onClick={onBuildItinerary}
               disabled={!activeSavedScenarioId || selectedOptionIds.length === 0}
             >
-              Build my trip
+              Build trip
             </button>
           </div>
           {activeSavedScenarioId ? (

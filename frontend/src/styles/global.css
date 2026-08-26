@@ -1357,8 +1357,10 @@ button:focus-visible {
 
   .trip-action-row .secondary-button,
   .trip-action-row .primary-button,
+  .trip-action-row .destructive-button,
   .dialog-actions .secondary-button,
-  .dialog-actions .primary-button {
+  .dialog-actions .primary-button,
+  .dialog-actions .destructive-button {
     width: 100%;
   }
 

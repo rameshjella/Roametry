@@ -41,7 +41,7 @@ export function SavedScenarioCard({
       : "Not available";
 
   const journeyTypeLabel =
-    scenario.journey_kind === "MULTI_CITY" ? "Multi-city" : "Single-trip";
+    scenario.journey_kind === "MULTI_CITY" ? "Multi-city" : "Single trip";
   const nights = singleTripNights(scenario);
   const journeySummary =
     scenario.journey_kind === "MULTI_CITY"
@@ -100,7 +100,7 @@ export function SavedScenarioCard({
 
       <div className="trip-option-actions">
         <button type="button" className="primary-button" onClick={() => onRestore(scenario.id)}>
-          Restore and continue
+          Continue
         </button>
         <button
           type="button"
@@ -108,7 +108,7 @@ export function SavedScenarioCard({
           aria-pressed={selected}
           onClick={() => onToggleSelect(scenario.id)}
         >
-          {selected ? "In compare" : "Add to compare"}
+          {selected ? "In compare" : "Compare"}
         </button>
         <button
           type="button"
@@ -118,11 +118,11 @@ export function SavedScenarioCard({
             setConfirmDelete(false);
           }}
         >
-          Rename
+          Edit
         </button>
         <button
           type="button"
-          className="secondary-button"
+          className="destructive-button"
           onClick={() => {
             setConfirmDelete((value) => !value);
             setRenameOpen(false);
@@ -177,10 +177,10 @@ export function SavedScenarioCard({
           <div className="trip-option-actions">
             <button
               type="button"
-              className="secondary-button"
+              className="destructive-button"
               onClick={() => onDelete(scenario.id)}
             >
-              Confirm delete
+              Delete
             </button>
             <button
               type="button"

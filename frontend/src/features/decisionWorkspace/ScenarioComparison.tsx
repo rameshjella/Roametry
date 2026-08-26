@@ -141,7 +141,7 @@ export function ScenarioComparison({
             className="primary-button"
             onClick={() => onRestore(currentChoice.id)}
           >
-            Continue with recommended scenario
+            Continue
           </button>
         ) : null}
         <p className="status-note">Next action: restore the current choice to continue toward itinerary building.</p>
