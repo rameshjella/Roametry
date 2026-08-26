@@ -196,7 +196,7 @@ export function ItineraryBuilderPanel({
             )}
           </section>
 
-          <section aria-label="Important caveats" className="trip-brief-section">
+          <section aria-label="Day-by-day itinerary" className="trip-brief-section">
             <h5>Day-by-day itinerary</h5>
             {tripBrief.days.length > 0 ? (
               <ol className="trip-brief-days-list">

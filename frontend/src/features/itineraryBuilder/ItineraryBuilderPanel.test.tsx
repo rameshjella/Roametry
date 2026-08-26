@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ItineraryBuilderPanel } from "./ItineraryBuilderPanel";
 import type { SavedItineraryDefinition } from "./types";
@@ -118,6 +118,22 @@ function itineraryFixture(): SavedItineraryDefinition {
 }
 
 describe("ItineraryBuilderPanel", () => {
+  const viewports = [
+    { label: "mobile", width: 390, height: 844 },
+    { label: "tablet", width: 834, height: 1112 },
+    { label: "desktop", width: 1280, height: 900 },
+  ] as const;
+
+  const setViewport = (width: number, height: number) => {
+    Object.defineProperty(window, "innerWidth", { value: width, writable: true, configurable: true });
+    Object.defineProperty(window, "innerHeight", { value: height, writable: true, configurable: true });
+    window.dispatchEvent(new Event("resize"));
+  };
+
+  afterEach(() => {
+    setViewport(1280, 900);
+  });
+
   it("renders day timeline with provenance badges and current-day highlight", () => {
     render(
       <ItineraryBuilderPanel
@@ -176,5 +192,26 @@ describe("ItineraryBuilderPanel", () => {
 
     expect(printSpy).toHaveBeenCalledTimes(1);
   });
+
+  it.each(viewports)(
+    "keeps timeline and trip-brief actions reachable at $label viewport",
+    ({ width, height }) => {
+      setViewport(width, height);
+
+      render(
+        <ItineraryBuilderPanel
+          itinerary={itineraryFixture()}
+          onStatusChange={vi.fn()}
+          onDelete={vi.fn()}
+        />
+      );
+
+      expect(screen.getByRole("heading", { name: /trip brief/i })).toBeVisible();
+      expect(screen.getByRole("heading", { name: /chronological itinerary/i })).toBeVisible();
+      expect(screen.getByRole("button", { name: /print or save trip brief/i })).toBeVisible();
+      expect(screen.getByRole("button", { name: /delete itinerary/i })).toBeVisible();
+      expect(screen.getByRole("combobox", { name: /trip status/i })).toBeVisible();
+    }
+  );
 });
 

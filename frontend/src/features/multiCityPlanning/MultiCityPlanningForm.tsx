@@ -728,7 +728,7 @@ export function MultiCityPlanningForm({
     <section className="surface-card" aria-labelledby="multi-city-planning-title">
       <h2 id="multi-city-planning-title">Multi-City Journey Planner</h2>
       <p className="section-intro">
-        Build one coherent route across multiple cities, then find deterministic end-to-end options.
+        Build one coherent route across multiple cities, then find end-to-end options.
       </p>
 
       <form className="preview-form trip-intent-form" onSubmit={onSubmit} noValidate>
@@ -965,7 +965,7 @@ export function MultiCityPlanningForm({
 
       {status === "LOADING" ? (
         <p className="status-note" role="status">
-          Roametry is validating leg order and dates, then composing deterministic journey options.
+          Roametry is validating leg order and dates, then preparing journey options.
         </p>
       ) : null}
 
@@ -1000,6 +1000,15 @@ export function MultiCityPlanningForm({
               Build trip
             </button>
           </div>
+          {!activeSavedScenarioId || selectedOptionIds.length === 0 ? (
+            <p className="status-note" role="status">
+              {!activeSavedScenarioId && selectedOptionIds.length === 0
+                ? "Next step: choose an option, save this journey, then build it."
+                : !activeSavedScenarioId
+                  ? "Next step: save this journey, then build it."
+                  : "Next step: choose an option to build this journey."}
+            </p>
+          ) : null}
           {activeSavedScenarioId ? (
             <p className="status-note" role="status">
               Saved: {activeSavedScenarioName || "Scenario"} • Current: {modifiedFromSaved ? "Modified" : "Unchanged"}

@@ -100,8 +100,7 @@ export function PlanningPreviewForm() {
     <section className="surface-card" aria-labelledby="planning-preview-title">
       <h2 id="planning-preview-title">Planning Preview</h2>
       <p className="section-intro">
-        Submit a minimal planning intent to verify Roametry&apos;s first
-        end-to-end architecture slice.
+        Share a quick trip outline to preview how Roametry understands your plan.
       </p>
 
       <form className="preview-form" onSubmit={onSubmit} noValidate>

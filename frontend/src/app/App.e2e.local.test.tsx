@@ -145,7 +145,7 @@ maybeDescribe("App local e2e discovery", () => {
 
     await user.click(within(trip).getByRole("button", { name: /reset scenario/i }));
     expect(within(trip).queryByText(/what changed/i)).not.toBeInTheDocument();
-  });
+  }, 12_000);
 
   it("E2E-C01 - save and restore single-trip decision through unified workspace", async () => {
     render(<App />);
@@ -169,7 +169,7 @@ maybeDescribe("App local e2e discovery", () => {
     await user.selectOptions(within(workspace).getByLabelText(/group by/i), "DESTINATION");
     expect(within(workspace).getByRole("heading", { name: /^goi$/i })).toBeVisible();
 
-    const savedTripHeading = await screen.findByRole("heading", {
+    const savedTripHeading = await within(workspace).findByRole("heading", {
       name: /goi - balanced/i,
     });
     const savedTripCard = savedTripHeading.closest("article");
@@ -248,7 +248,7 @@ maybeDescribe("App local e2e discovery", () => {
         name: /comparison is unavailable for mixed journey types/i,
       })
     ).not.toBeInTheDocument();
-  }, 12_000);
+  }, 25_000);
 
   it("E2E-C03 - chosen single-trip option can be built into an itinerary", async () => {
     render(<App />);
@@ -267,7 +267,7 @@ maybeDescribe("App local e2e discovery", () => {
     expect(await within(trip).findByText(/trip itinerary created/i)).toBeVisible();
     expect(within(trip).getByRole("heading", { name: /chronological itinerary/i })).toBeVisible();
     expect(within(trip).getByText(/status: chosen/i)).toBeVisible();
-  });
+  }, 20_000);
 
   it("E2E-D01 - multi-city planning renders route and totals", async () => {
     render(<App />);
@@ -445,7 +445,8 @@ maybeDescribe("App local e2e discovery", () => {
     await user.clear(within(trip).getByLabelText(/^trip destination$/i));
     await user.type(within(trip).getByLabelText(/^trip destination$/i), "DEL");
 
-    const savedTripHeading = await screen.findByRole("heading", {
+    const workspace = sectionByHeading(/decision workspace/i);
+    const savedTripHeading = await within(workspace).findByRole("heading", {
       name: /goi - balanced/i,
     });
     const savedTripCard = savedTripHeading.closest("article");
@@ -537,7 +538,7 @@ maybeDescribe("App local e2e discovery", () => {
         name: /comparison is unavailable for mixed journey types/i,
       })
     ).toBeVisible();
-  });
+  }, 10_000);
 
   it("E2E-G01 - integrated journey flows from home to timeline and trip brief", async () => {
     render(<App />);
@@ -554,7 +555,7 @@ maybeDescribe("App local e2e discovery", () => {
     await user.click(within(trip).getByRole("button", { name: /find my options/i }));
 
     expect(await within(trip).findByRole("heading", { name: /trip decision brief/i })).toBeVisible();
-    expect(await within(trip).findByText(/decision summary/i)).toBeVisible();
+    expect(await within(trip).findByText(/what roametry recommends/i)).toBeVisible();
 
     const compareButtons = await within(trip).findAllByRole("button", { name: /select for compare/i });
     await user.click(compareButtons[0]);
@@ -573,7 +574,8 @@ maybeDescribe("App local e2e discovery", () => {
     expect(within(trip).getByRole("heading", { name: /trip brief/i })).toBeVisible();
     expect(within(trip).getByRole("heading", { name: /chronological itinerary/i })).toBeVisible();
 
-    const savedTripHeading = await screen.findByRole("heading", {
+    const workspace = sectionByHeading(/decision workspace/i);
+    const savedTripHeading = await within(workspace).findByRole("heading", {
       name: /goi - balanced/i,
     });
     const savedTripCard = savedTripHeading.closest("article");

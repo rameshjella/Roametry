@@ -841,7 +841,7 @@ export function TripPlanningForm({
     <section className="surface-card" aria-labelledby="trip-planning-title">
       <h2 id="trip-planning-title">Trip Planning</h2>
       <p className="section-intro">
-        Describe your trip intent in plain language, then find deterministic options you can compare and save.
+        Describe your trip in plain language, then find options you can compare, choose, and save.
       </p>
 
       <form className="preview-form trip-intent-form" onSubmit={onSubmit} noValidate>
@@ -962,7 +962,7 @@ export function TripPlanningForm({
 
       {status === "LOADING" ? (
         <p className="status-note" role="status">
-          Roametry is validating your trip details and composing deterministic flight + stay options.
+          Roametry is validating your trip details and preparing flight + stay options.
         </p>
       ) : null}
 
@@ -997,6 +997,15 @@ export function TripPlanningForm({
               Build trip
             </button>
           </div>
+          {!activeSavedScenarioId || selectedOptionIds.length === 0 ? (
+            <p className="status-note" role="status">
+              {!activeSavedScenarioId && selectedOptionIds.length === 0
+                ? "Next step: choose an option, save this trip, then build it."
+                : !activeSavedScenarioId
+                  ? "Next step: save this trip, then build it."
+                  : "Next step: choose an option to build this trip."}
+            </p>
+          ) : null}
           {activeSavedScenarioId ? (
             <p className="status-note" role="status">
               Saved: {activeSavedScenarioName || "Scenario"} • Current: {modifiedFromSaved ? "Modified" : "Unchanged"}
@@ -1336,7 +1345,7 @@ function ComparisonWorkspace({
 
       <form className="scenario-form" onSubmit={onApplyScenario}>
         <h4>What-if scenario</h4>
-        <p className="status-note">Adjust deterministic priorities and recalculate.</p>
+        <p className="status-note">Adjust priorities and recalculate.</p>
         <div className="scenario-grid">
           <div className="field-group">
             <label htmlFor="scenario-travelers">Scenario travelers</label>

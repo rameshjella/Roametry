@@ -50,8 +50,8 @@ export function TripPreferencePanel({
     <fieldset className="preferences-panel field-group full">
       <legend>Tell us what matters</legend>
       <p className="status-note preference-intro">
-        These controls keep the same deterministic rules: MUST excludes options, PREFER boosts ranking,
-        and AVOID applies a ranking penalty.
+        These controls follow clear ranking rules: MUST filters options, PREFER raises matching options,
+        and AVOID lowers options you would rather skip.
       </p>
       <div className="preferences-grid">
         <section aria-label="Must have preferences" className="preferences-block">

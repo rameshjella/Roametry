@@ -173,7 +173,7 @@ export function App() {
       <header className="app-header" aria-label="Roametry application shell">
         <div className="app-header-identity">
           <p className="brand">Roametry</p>
-          <p className="app-header-tagline">Travel planning with explicit decision support.</p>
+          <p className="app-header-tagline">Travel planning with clear decision support.</p>
         </div>
 
         <button
@@ -236,7 +236,7 @@ export function App() {
       <main id="home" className="app-shell">
         <section className="shell-context" aria-live="polite">
           <h2 className="shell-page-title">{pageTitle}</h2>
-          <p className="shell-page-subtitle">Plan, compare, and decide with deterministic demo travel data.</p>
+          <p className="shell-page-subtitle">Plan, compare, and decide with trusted sample travel data.</p>
         </section>
 
         <section className="hero-card" aria-labelledby="roametry-title">
@@ -379,7 +379,7 @@ export function App() {
           scenarios={scenarios}
           activeScenarioId={activeState.activeScenarioId}
           modified={activeState.modified}
-          onPlanFirst={() => setWorkspaceMessage("Save a trip or journey decision from the planners above.")}
+          onPlanFirst={() => setWorkspaceMessage("Save a trip decision from the planners above.")}
           onRestore={restoreScenario}
           onRename={(id, name) => {
             try {
