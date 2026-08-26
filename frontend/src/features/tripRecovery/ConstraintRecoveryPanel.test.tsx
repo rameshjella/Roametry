@@ -125,5 +125,42 @@ describe("ConstraintRecoveryPanel", () => {
     await userEvent.click(screen.getByRole("button", { name: /reset to original requirements/i }));
     expect(onReset).toHaveBeenCalled();
   });
+
+  it("shows safe broad scope when diagnostic precision is unsupported", () => {
+    const onApply = vi.fn();
+    const onReset = vi.fn();
+
+    const unknownScopePayload = {
+      ...recoveryPayload,
+      suggestions: [
+        {
+          ...recoveryPayload.suggestions[0],
+          affected_scope: "Journey-wide",
+          diagnostic: {
+            ...recoveryPayload.suggestions[0].diagnostic,
+            scope: "UNKNOWN" as const,
+            observed_value: null,
+            leg_sequence: null,
+            stay_sequence: null,
+            destination: null,
+            affected_leg_sequences: [],
+            affected_stay_sequences: [],
+          },
+        },
+      ],
+    };
+
+    render(
+      <ConstraintRecoveryPanel
+        recovery={unknownScopePayload}
+        onApplySuggestion={onApply}
+        onResetToOriginal={onReset}
+      />
+    );
+
+    expect(screen.getByText(/affected scope: journey-wide/i)).toBeVisible();
+    expect(screen.queryByText(/^current:/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/your limit: 0 stop\(s\)/i)).toBeVisible();
+  });
 });
 

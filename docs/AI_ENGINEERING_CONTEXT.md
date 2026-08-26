@@ -89,6 +89,18 @@ Compact engineering memory for future AI coding agents working on Roametry.
 - Keep acceptance traceability in existing docs/ledger rather than introducing duplicate documentation systems.
 - Live local E2E execution must remain explicit and truthful (executed/failed/skipped states reported accurately).
 
+## BUILD-18 Lock
+- Keep BUILD-17 architecture and runtime behavior intact; BUILD-18 is hardening, not redesign.
+- Live local E2E must include mixed journey-type compare protection from the unified workspace (`SINGLE_TRIP` + `MULTI_CITY` selection block + same-type recovery path).
+- Unsupported recovery pinpoint fallback must remain truthful and deterministic; if live trigger is non-practical with canonical demo data, preserve layered unit/integration/UI validation instead of fabricating scenarios.
+- Local E2E runner failure semantics remain mandatory: unreachable backend should fail clearly with non-zero status.
+
+## BUILD-19 Lock
+- Preserve BUILD-18 architecture/contracts/endpoints; BUILD-19 is corrective and evidence-focused.
+- Keep local E2E as the canonical live gate and preserve named scenario IDs (`E2E-A01..E2E-E03`, `E2E-C02`).
+- Backend-unreachable local E2E runs must fail with concise user-safe messaging and non-zero exit semantics.
+- Do not fabricate deterministic live scenarios for unsupported pinpoint recovery scope; keep truthful layered coverage.
+
 ## Global Working Rules
 1. Inspect before implementing.
 2. Preserve working functionality.

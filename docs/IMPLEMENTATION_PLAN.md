@@ -18,6 +18,8 @@
 15. BUILD-15 Constraint Relaxation and Decision Recovery (bounded non-destructive what-if relaxations with explicit user-apply semantics).
 16. BUILD-16 Recovery Validation and Multi-City Constraint Diagnostics (live local E2E execution path + truthful structured affected-scope diagnostics).
 17. BUILD-17 Product Quality Gate and Traceable End-to-End Validation (named local E2E scenarios, acceptance traceability, and regression-safe demo readiness).
+18. BUILD-18 Product Quality and Demo Hardening (close remaining practical quality validation gaps, strengthen demo reliability evidence, and preserve architecture/contracts).
+19. BUILD-19 Product Hardening and Demo Reliability (evidence-driven reliability hardening, failure semantics clarity, and release-confidence validation for BUILD-20 readiness).
 
 ## BUILD-06 Scope Lock
 - Add canonical trip request/response contracts.
@@ -106,6 +108,20 @@
 - Keep `scripts/run-local-e2e.ps1` as canonical local live-E2E entry point with explicit failure semantics.
 - Map BUILD-17 acceptance criteria to unit/integration/E2E layers using existing documentation mechanisms.
 - Re-verify BUILD-03..BUILD-16 regressions through backend, frontend, and local live-E2E command paths.
+
+## BUILD-18 Scope Lock
+- Preserve BUILD-17 architecture and runtime contracts; focus on quality hardening and release evidence.
+- Add a stable live local E2E scenario for mixed journey-type comparison protection and same-type recovery continuity.
+- Keep unsupported recovery pinpoint fallback truthful: validate broad-scope UI behavior and preserve unit/integration-first coverage where deterministic live triggers are non-practical.
+- Re-verify required backend/frontend/integration/live suites with explicit pass/fail evidence.
+- Update existing ledger/docs with AC-18 and GATE-01..GATE-17 status mapping, including limitations.
+
+## BUILD-19 Scope Lock
+- Preserve BUILD-18 architecture, contracts, and deterministic behavior; BUILD-19 is hardening-only.
+- Validate complete journey reliability through existing named live local E2E scenarios and layered unit/integration/frontend evidence.
+- Harden local E2E failure semantics so backend-unreachable failures remain explicit, concise, and non-zero without noisy script traces.
+- Re-run full backend, integration, frontend, live local E2E, and unreachable-backend checks as release evidence.
+- Publish AC-19 and GATE-01..GATE-17 evidence in the existing phase ledger, including honest non-blocking limitations.
 
 ## Dependencies Between Builds
 - BUILD-06 depends on BUILD-04 and BUILD-05 domain services and provider boundaries.

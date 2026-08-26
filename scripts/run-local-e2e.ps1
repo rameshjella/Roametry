@@ -11,7 +11,8 @@ $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $frontendPath = Join-Path $root "frontend"
 
 if (-not (Test-Path $frontendPath)) {
-    throw "Frontend directory not found at $frontendPath"
+    Write-Host "Local E2E failed: frontend directory not found at $frontendPath" -ForegroundColor Red
+    exit 1
 }
 
 function Test-BackendHealth {
@@ -72,6 +73,16 @@ try {
     if ($LASTEXITCODE -ne 0) {
         exit $LASTEXITCODE
     }
+}
+catch {
+    $message = if ($_.Exception -and $_.Exception.Message) {
+        $_.Exception.Message
+    }
+    else {
+        "Unexpected local E2E failure."
+    }
+    Write-Host "Local E2E failed: $message" -ForegroundColor Red
+    exit 1
 }
 finally {
     if ($startedBackend -and -not $startedBackend.HasExited) {

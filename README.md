@@ -3,7 +3,7 @@
 Roametry is an intelligent travel-planning application focused on explainable, personalized, and adaptable trip planning.
 
 ## Current Status
-BUILD-17 is complete.
+BUILD-19 is complete.
 
 Roametry now includes deterministic single-destination and multi-city planning,
 what-if scenario analysis, local-first decision continuity, preference-aware
@@ -11,6 +11,20 @@ planning, bounded constraint recovery with structured diagnostics, and a
 traceable local quality-gate E2E suite:
 
 React UI -> API client -> FastAPI API -> MultiCityPlanningService + TripPlanningService + TripScenarioService + TripConstraintRecoveryService orchestration boundaries -> FlightSearchService + HotelSearchService -> provider boundaries -> deterministic trip composition -> deep comparison and what-if analysis -> local Decision Workspace save/restore/recalculate.
+
+## What BUILD-19 Implements
+- Evidence-driven product hardening over BUILD-18 with no architecture or contract rewrite.
+- Complete matrix rerun for backend, frontend, integration, live local E2E, and explicit backend-unreachable failure semantics.
+- Local E2E runner failure output is hardened to remain explicit and non-zero while avoiding noisy script stack-trace output for expected backend-unreachable paths.
+- Existing named live scenarios `E2E-A01` through `E2E-E03` and `E2E-C02` remain passing for deterministic demo reliability.
+- Acceptance (`AC-19-*`) and quality gate (`GATE-01..GATE-17`) evidence is captured in `docs/PHASE_LEDGER.md`.
+
+## What BUILD-18 Implements
+- Product-quality and demo hardening over existing BUILD-17 behavior (no architecture rewrite).
+- New live local E2E scenario `E2E-C02` validates mixed journey-type compare protection in the unified Decision Workspace.
+- Live mixed-selection recovery is verified: user can return to valid same-type comparison without state corruption.
+- Unsupported recovery pinpoint fallback remains deterministic and safe through layered unit/integration/UI evidence when live triggering is non-practical with canonical demo data.
+- Full backend/frontend/integration/live local E2E reruns are captured as release-quality evidence.
 
 ## What BUILD-17 Implements
 - Named local E2E scenarios with stable IDs for foundation, planning, workspace, multi-city, and recovery journeys.
@@ -238,7 +252,7 @@ This command sets:
 - `ROAMETRY_RUN_LOCAL_E2E=true`
 - `ROAMETRY_E2E_BACKEND_URL=http://127.0.0.1:8000` (default)
 
-Current local quality-gate E2E scenarios are emitted as named IDs (for example `E2E-A01`, `E2E-B01`, `E2E-E02`) by `frontend/src/app/App.e2e.local.test.tsx`.
+Current local quality-gate E2E scenarios are emitted as named IDs (for example `E2E-A01`, `E2E-C02`, `E2E-E02`) by `frontend/src/app/App.e2e.local.test.tsx`.
 
 ## Run Tests
 ### Backend tests

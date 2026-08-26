@@ -174,6 +174,74 @@ maybeDescribe("App local e2e discovery", () => {
     ).toBeVisible();
   });
 
+  it("E2E-C02 - mixed journey-type compare protection", async () => {
+    render(<App />);
+    const user = userEvent.setup();
+    const trip = sectionByHeading(/trip planning/i);
+
+    await fillTripPlannerBasics(user, trip);
+    await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
+    expect(await within(trip).findByText(/demo travel data/i)).toBeVisible();
+    await saveCurrentScenario(user, trip);
+
+    await fillTripPlannerBasics(user, trip, { destination: "DEL" });
+    await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
+    expect(await within(trip).findByText(/demo travel data/i)).toBeVisible();
+    await saveCurrentScenario(user, trip);
+
+    const multi = sectionByHeading(/multi-city journey planner/i);
+    await fillMultiCityDates(user, multi);
+    await user.click(within(multi).getByRole("button", { name: /^plan journey$/i }));
+    expect(await within(multi).findByText(/demo travel data/i)).toBeVisible();
+    await saveCurrentScenario(user, multi);
+
+    const workspace = sectionByHeading(/decision workspace/i);
+
+    const singleCard = (
+      await screen.findByRole("heading", {
+        name: /goi - balanced/i,
+      })
+    ).closest("article");
+    const secondSingleCard = (
+      await screen.findByRole("heading", {
+        name: /del - balanced/i,
+      })
+    ).closest("article");
+    const multiCard = (
+      await screen.findByRole("heading", {
+        name: /hyd to goi - multi-city/i,
+      })
+    ).closest("article");
+
+    if (!singleCard || !secondSingleCard || !multiCard) {
+      throw new Error("Expected saved scenario cards for compare protection flow.");
+    }
+
+    await user.click(within(singleCard).getByRole("button", { name: /^compare$/i }));
+    await user.click(within(multiCard).getByRole("button", { name: /^compare$/i }));
+
+    expect(
+      await within(workspace).findByRole("heading", {
+        name: /comparison is unavailable for mixed journey types/i,
+      })
+    ).toBeVisible();
+    expect(
+      within(workspace).getByText(/remove one selection so only one journey type remains/i)
+    ).toBeVisible();
+
+    await user.click(within(multiCard).getByRole("button", { name: /^selected$/i }));
+    await user.click(within(secondSingleCard).getByRole("button", { name: /^compare$/i }));
+
+    expect(
+      await within(workspace).findByRole("heading", { name: /compare saved scenarios/i })
+    ).toBeVisible();
+    expect(
+      within(workspace).queryByRole("heading", {
+        name: /comparison is unavailable for mixed journey types/i,
+      })
+    ).not.toBeInTheDocument();
+  }, 12_000);
+
   it("E2E-D01 - multi-city planning renders route and totals", async () => {
     render(<App />);
     const user = userEvent.setup();
@@ -288,19 +356,45 @@ function sectionByHeading(name: RegExp): HTMLElement {
 
 async function fillTripPlannerBasics(
   user: ReturnType<typeof userEvent.setup>,
-  section: HTMLElement
+  section: HTMLElement,
+  overrides?: {
+    origin?: string;
+    destination?: string;
+    departureDate?: string;
+    returnDate?: string;
+    travelers?: string;
+    rooms?: string;
+  }
 ): Promise<void> {
   const scoped = within(section);
   await user.clear(scoped.getByLabelText(/^trip origin$/i));
-  await user.type(scoped.getByLabelText(/^trip origin$/i), "HYD");
+  await user.type(scoped.getByLabelText(/^trip origin$/i), overrides?.origin ?? "HYD");
   await user.clear(scoped.getByLabelText(/^trip destination$/i));
-  await user.type(scoped.getByLabelText(/^trip destination$/i), "GOI");
-  await user.type(scoped.getByLabelText(/^trip departure date$/i), "2026-12-10");
-  await user.type(scoped.getByLabelText(/^trip return date$/i), "2026-12-13");
+  await user.type(scoped.getByLabelText(/^trip destination$/i), overrides?.destination ?? "GOI");
+  await user.clear(scoped.getByLabelText(/^trip departure date$/i));
+  await user.type(
+    scoped.getByLabelText(/^trip departure date$/i),
+    overrides?.departureDate ?? "2026-12-10"
+  );
+  await user.clear(scoped.getByLabelText(/^trip return date$/i));
+  await user.type(
+    scoped.getByLabelText(/^trip return date$/i),
+    overrides?.returnDate ?? "2026-12-13"
+  );
   await user.clear(scoped.getByLabelText(/^trip travelers$/i));
-  await user.type(scoped.getByLabelText(/^trip travelers$/i), "2");
+  await user.type(scoped.getByLabelText(/^trip travelers$/i), overrides?.travelers ?? "2");
   await user.clear(scoped.getByLabelText(/^trip rooms$/i));
-  await user.type(scoped.getByLabelText(/^trip rooms$/i), "1");
+  await user.type(scoped.getByLabelText(/^trip rooms$/i), overrides?.rooms ?? "1");
+}
+
+async function saveCurrentScenario(
+  user: ReturnType<typeof userEvent.setup>,
+  section: HTMLElement
+): Promise<void> {
+  await user.click(within(section).getByRole("button", { name: /^save scenario$/i }));
+  const dialog = await screen.findByRole("dialog");
+  await user.click(within(dialog).getByRole("button", { name: /^save scenario$/i }));
+  expect(await within(section).findByText(/saved to your decision workspace/i)).toBeVisible();
 }
 
 async function fillMultiCityDates(

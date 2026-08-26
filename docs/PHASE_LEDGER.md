@@ -23,6 +23,8 @@
 | BUILD-15 | Constraint Relaxation & Decision Recovery | Add deterministic bounded recovery suggestions for hard-constraint dead-ends with explicit apply/reset and no automatic MUST relaxation | DONE | 2026-08-26 | `app/application/trip_constraint_recovery_service.py`, `app/models/trips.py`, `app/api/v1/trips.py`, `frontend/src/features/tripRecovery/*`, `frontend/src/features/tripPlanning/TripPlanningForm.tsx`, `frontend/src/features/multiCityPlanning/MultiCityPlanningForm.tsx`, tests/docs updates | `python -u -m pytest -q`, `npm run test -- --run`, `npm run test -- --run src/app/App.e2e.local.test.tsx` (env-gated) | AC-01..AC-75 PASS_WITH_LIMITATION | Local E2E spec remained skipped because required local-e2e env flags/backend URL were not enabled in this run | BUILD-16 |
 | BUILD-16 | Recovery Validation & Multi-City Constraint Diagnostics | Make local live E2E execution explicitly runnable/verified and extend recovery with truthful structured diagnostics for single-trip + multi-city scope precision | DONE | 2026-08-26 | `app/application/trip_constraint_recovery_service.py`, `app/models/trips.py`, `tests/unit/test_trip_constraint_recovery_service.py`, `tests/integration/test_trip_planning_api.py`, `frontend/src/features/tripRecovery/*`, `frontend/src/features/tripPreferences/*`, `frontend/src/features/tripPlanning/TripPlanningForm.tsx`, `frontend/src/features/multiCityPlanning/MultiCityPlanningForm.tsx`, `frontend/src/app/App.e2e.local.test.tsx`, `scripts/run-local-e2e.ps1`, docs/README updates | `python -u -m pytest -q`, `npm run test -- --run`, `./scripts/run-local-e2e.ps1` | AC-01..AC-80 PASS | Local E2E remains intentionally env-gated, but now has a repeatable script path and executes live with clear failure semantics when backend is unreachable | BUILD-17 |
 | BUILD-17 | Product Quality Gate & Traceable End-to-End Validation | Split broad local E2E into named traceable journey scenarios, map acceptance to test layers, and preserve deterministic regression-safe live execution | DONE | 2026-08-26 | `frontend/src/app/App.e2e.local.test.tsx`, `scripts/run-local-e2e.ps1`, `tests/integration/test_trip_planning_api.py`, `tests/unit/test_trip_constraint_recovery_service.py`, `docs/*`, `README.md` | `python -u -m pytest -q`, `npm run test -- --run`, `./scripts/run-local-e2e.ps1` | AC-17-01..AC-17-20 PASS_WITH_LIMITATION | Unsupported recovery-fallback pinpoint remains unit/integration-first due deterministic demo-path constraints | BUILD-18 |
+| BUILD-18 | Product Quality & Demo Hardening | Close remaining quality validation gaps where deterministic live paths exist, harden demo confidence, and expand traceable release evidence without architecture changes | DONE | 2026-08-26 | `frontend/src/app/App.e2e.local.test.tsx`, `frontend/src/features/tripRecovery/ConstraintRecoveryPanel.test.tsx`, `docs/PHASE_LEDGER.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/DECISIONS.md`, `docs/PRODUCT.md`, `docs/AI_ENGINEERING_CONTEXT.md`, `README.md` | `python -u -m pytest -q`, `python -u -m pytest -q tests/integration`, `npm run test -- --run`, `./scripts/run-local-e2e.ps1` | AC-18-01..AC-18-47 PASS_WITH_LIMITATION | Unsupported recovery pinpoint fallback remains non-practical in live deterministic demo data path; safety remains unit/integration + UI validated | BUILD-19 |
+| BUILD-19 | Product Hardening & Demo Reliability | Strengthen release confidence via evidence-driven reliability hardening, explicit failure semantics, and full regression-safe validation before BUILD-20 UX focus | DONE | 2026-08-26 | `scripts/run-local-e2e.ps1`, `docs/PHASE_LEDGER.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/DECISIONS.md`, `docs/PRODUCT.md`, `docs/AI_ENGINEERING_CONTEXT.md`, `README.md` | `python -u -m pytest -q`, `python -u -m pytest -q tests/integration`, `npm run test -- --run`, `./scripts/run-local-e2e.ps1`, `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` | AC-19-01..AC-19-50 PASS_WITH_LIMITATION | Visual pixel-certification remains unavailable without a screenshot/visual-regression harness; unsupported recovery pinpoint fallback remains layered coverage | BUILD-20 candidate selection |
 
 ## BUILD-17 E2E Scenario Inventory
 - `E2E-A01` - Application loads core planner surfaces.
@@ -38,6 +40,176 @@
 - `E2E-E01` - Single-trip hard constraints surface recovery and require explicit apply.
 - `E2E-E02` - Multi-city recovery diagnostics show scope/current/limit and reset works.
 - `E2E-E03` - Repeated multi-city request keeps deterministic route ordering signals stable.
+- `E2E-C02` - Mixed journey-type compare protection blocks incompatible compare and supports same-type recovery.
+
+## BUILD-18 Acceptance Matrix
+| Criterion | Evidence | Status |
+| --- | --- | --- |
+| AC-18-01 Existing 13 live E2E scenarios remain passing | `./scripts/run-local-e2e.ps1` shows `E2E-A01..E2E-E03` pass | PASS |
+| AC-18-02 Mixed journey-type comparison safely blocked | `E2E-C02` live local E2E | PASS |
+| AC-18-03 Same-type comparison remains functional | `E2E-C02` recovery step shows `Compare saved scenarios` | PASS |
+| AC-18-04 Unsupported recovery fallback safely represented where executable | Unit/integration + `ConstraintRecoveryPanel.test.tsx` unknown-scope rendering | PASS_WITH_LIMITATION |
+| AC-18-05 Recovery does not auto-apply | `E2E-E01`, `E2E-E02` | PASS |
+| AC-18-06 Apply changes intent explicitly | `E2E-E01` apply action | PASS |
+| AC-18-07 Reset restores original intent | `E2E-E02` reset action | PASS |
+| AC-18-08 Live E2E fails clearly when backend unavailable | `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` error + exit 1 | PASS |
+| AC-18-09 No intentional live E2E silent skip | `./scripts/run-local-e2e.ps1` executes 14 tests | PASS |
+| AC-18-10 Single-trip repeatability | `App.test.tsx` deterministic plan/restore assertions + stable local E2E plan behavior | PASS |
+| AC-18-11 Multi-city repeatability | `E2E-E03`, integration multi-city deterministic assertions | PASS |
+| AC-18-12 Preference scoring repeatability | existing BUILD-14 unit/integration suite rerun | PASS |
+| AC-18-13 Recovery repeatability | `tests/unit/test_trip_constraint_recovery_service.py` deterministic suggestion-id test | PASS |
+| AC-18-14 Stable ranking/tie-break behavior | BUILD-14/15 deterministic tests rerun | PASS |
+| AC-18-15 Single-trip save/restore valid | `E2E-C01` | PASS |
+| AC-18-16 Multi-city save/restore valid | `E2E-D02` | PASS |
+| AC-18-17 Stale option reconciliation safe | `App.test.tsx` reconcile unavailable selected option | PASS |
+| AC-18-18 Malformed persisted data safe | existing Decision Workspace repository/tests rerun | PASS |
+| AC-18-19 Important controls have semantic labels | existing role/label-first frontend tests + live E2E selectors | PASS |
+| AC-18-20 Keyboard navigation usable | existing button/label semantic interaction tests and compare/recovery actions | PASS |
+| AC-18-21 Focus remains visible | PASS_WITH_LIMITATION - no visual screenshot framework; CSS focus styling unchanged, interaction coverage retained | PASS_WITH_LIMITATION |
+| AC-18-22 Status/error/warning not color-only | recovery panel/status-note textual assertions in unit + E2E | PASS |
+| AC-18-23 Dialogs remain accessible | save dialog role assertions in `E2E-C01`, `E2E-C02`, App tests | PASS |
+| AC-18-24 Desktop layout usable | existing planner/workspace/recovery journeys pass | PASS |
+| AC-18-25 Narrow layout usable | existing responsive comparison/card tests retained | PASS |
+| AC-18-26 No critical horizontal overflow | PASS_WITH_LIMITATION - validated through existing responsive tests, no visual regression harness | PASS_WITH_LIMITATION |
+| AC-18-27 Comparison understandable on narrow screens | existing Decision Workspace comparison tests retained | PASS |
+| AC-18-28 Recovery usable on narrow screens | existing recovery component/test coverage retained | PASS |
+| AC-18-29 Invalid input handled safely | backend + frontend validation-path tests rerun | PASS |
+| AC-18-30 Empty results handled safely | trip/hotel/flight/multi-city empty-state tests rerun | PASS |
+| AC-18-31 API/provider failures handled safely | partial/error-state tests rerun | PASS |
+| AC-18-32 Incompatible comparison handled safely | `E2E-C02`, DecisionWorkspace tests | PASS |
+| AC-18-33 Recovery unavailable handled safely | `NO_RECOVERY_FOUND` tests retained | PASS |
+| AC-18-34 No provider bypass | architecture unchanged; service boundaries preserved | PASS |
+| AC-18-35 No domain coupling | architecture unchanged; tests pass | PASS |
+| AC-18-36 No direct storage access from UI | repository abstraction unchanged | PASS |
+| AC-18-37 No unnecessary architecture rewrite | BUILD-18 changes are test/docs focused | PASS |
+| AC-18-38 No paid dependency | no dependency additions | PASS |
+| AC-18-39 No AI runtime dependency | no AI runtime additions | PASS |
+| AC-18-40 No unnecessary runtime dependency | no dependency additions | PASS |
+| AC-18-41 Backend suite passes | `python -u -m pytest -q` | PASS |
+| AC-18-42 Frontend suite passes | `npm run test -- --run` | PASS |
+| AC-18-43 Integration suite passes | `python -u -m pytest -q tests/integration` | PASS |
+| AC-18-44 Live E2E suite passes | `./scripts/run-local-e2e.ps1` (14/14) | PASS |
+| AC-18-45 BUILD-03..17 regression passes | full backend/frontend/integration/live E2E reruns | PASS |
+| AC-18-46 Demo path is repeatable | named local E2E flows remain green with added mixed-compare live check | PASS |
+| AC-18-47 Completion report is evidence-based | BUILD-18 completion report with command evidence | PASS |
+
+## BUILD-18 Product Quality Gates
+| Gate | Status | Evidence |
+| --- | --- | --- |
+| GATE-01 Core functionality | PASS | Full backend/frontend/integration/live E2E suites pass |
+| GATE-02 Cross-domain planning | PASS | `E2E-B01`, integration trip planning tests |
+| GATE-03 Multi-city | PASS | `E2E-D01`, `E2E-D02`, `E2E-E03` |
+| GATE-04 Decision continuity | PASS | `E2E-C01`, `E2E-D02`, workspace tests |
+| GATE-05 Preference intelligence | PASS | BUILD-14 suite rerun |
+| GATE-06 Constraint recovery | PASS_WITH_LIMITATION | `E2E-E01`, `E2E-E02`; unsupported pinpoint fallback remains non-practical live |
+| GATE-07 Live E2E | PASS_WITH_LIMITATION | 14 live tests pass including `E2E-C02`; `E2E-E04` remains layered (unit/integration/UI) |
+| GATE-08 Regression | PASS | BUILD-03..17 behavior retained |
+| GATE-09 INR 0 | PASS | no paid dependency/infrastructure |
+| GATE-10 Architecture | PASS | no boundary changes |
+| GATE-11 Security | PASS | sanitized errors + no secrets/dependency drift |
+| GATE-12 Accessibility | PASS_WITH_LIMITATION | semantic selector and warning text coverage improved; no formal WCAG audit harness |
+| GATE-13 Responsive | PASS_WITH_LIMITATION | existing responsive-flow tests retained; no visual regression framework |
+| GATE-14 Determinism | PASS | deterministic providers + repeated journey checks |
+| GATE-15 Demo readiness | PASS | canonical local demo path and named journeys pass |
+| GATE-16 Error-state quality | PASS | validation/empty/partial/API failure tests rerun |
+| GATE-17 Data-integrity safety | PASS | workspace sanitization/reconciliation tests rerun |
+
+## BUILD-19 Objective
+- Harden existing product behavior for release confidence and demo reliability without expanding scope or altering architecture boundaries.
+
+## BUILD-19 Test and E2E Evidence
+- `python -u -m pytest -q` -> PASS (`[100%]`).
+- `python -u -m pytest -q tests/integration` -> PASS (`[100%]`).
+- `npm run test -- --run` (with local E2E env gate disabled) -> PASS (`9 passed`, `1 skipped` local-e2e gate file, `60 passed`, `14 skipped`).
+- `./scripts/run-local-e2e.ps1 -StartBackend` -> PASS (`14/14` live scenarios).
+- `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` -> FAIL-AS-DESIGNED (`Local E2E failed: Backend is unreachable ...`, `EXIT:1`).
+
+## BUILD-19 Acceptance Matrix
+| Criterion | Evidence | Status |
+| --- | --- | --- |
+| AC-19-01 Clean application startup from local path | `E2E-A01` heading visibility + `./scripts/run-local-e2e.ps1` execution | PASS |
+| AC-19-02 Backend health is reachable for live demo path | `E2E-A02` + pre-run health gate in `scripts/run-local-e2e.ps1` | PASS |
+| AC-19-03 Planning preview journey works | `E2E-A03` | PASS |
+| AC-19-04 Flight discovery journey works | `E2E-A04` | PASS |
+| AC-19-05 Hotel discovery journey works | `E2E-A05` | PASS |
+| AC-19-06 Single-trip planning works end-to-end | `E2E-B01` | PASS |
+| AC-19-07 Scenario what-if apply/reset remains reliable | `E2E-B02` | PASS |
+| AC-19-08 Save/restore continuity for single-trip remains reliable | `E2E-C01` | PASS |
+| AC-19-09 Unified workspace mixed-type safety remains reliable | `E2E-C02` + `App.test.tsx` mixed workspace case | PASS |
+| AC-19-10 Multi-city planning remains reliable | `E2E-D01` | PASS |
+| AC-19-11 Multi-city save/restore remains reliable | `E2E-D02` | PASS |
+| AC-19-12 Preference intelligence execution path remains intact | `TripPreferencePanel.test.tsx` + `App.test.tsx` preference-aware planner routes | PASS |
+| AC-19-13 Hard constraints produce deterministic no-eligible outcome | `E2E-E01` + backend preference tests | PASS |
+| AC-19-14 Recovery suggestions remain explicit and user-applied | `E2E-E01` and `ConstraintRecoveryPanel.test.tsx` | PASS |
+| AC-19-15 Recovery reset restores original intent | `E2E-E02` | PASS |
+| AC-19-16 Comparison flow remains reliable for supported selections | `E2E-B02`, `E2E-C02`, `DecisionWorkspace.test.tsx` | PASS |
+| AC-19-17 Baseline decision behavior remains deterministic | `DecisionWorkspace.test.tsx` baseline session assertions | PASS |
+| AC-19-18 Deterministic repeated multi-city execution remains stable | `E2E-E03` | PASS |
+| AC-19-19 API failure state remains user-safe | `App.test.tsx` hotel API failure + trip/multi-city API failure tests | PASS |
+| AC-19-20 Validation errors remain structured and actionable | backend/integration validation tests + `App.test.tsx` validation checks | PASS |
+| AC-19-21 Empty-state messaging remains actionable | `App.test.tsx` hotel empty + trip empty and multi-city empty tests | PASS |
+| AC-19-22 Partial-state messaging remains truthful | `App.test.tsx` partial trip + `MultiCityPlanningForm.test.tsx` partial success tests | PASS |
+| AC-19-23 No stack trace is primary message for backend-unreachable local E2E | `scripts/run-local-e2e.ps1` catch output: `Local E2E failed: ...` | PASS |
+| AC-19-24 Backend-unreachable local E2E exits non-zero | controlled invocation shows `EXIT:1` | PASS |
+| AC-19-25 Local E2E does not silently pass when backend is down | controlled invocation fails before test run | PASS |
+| AC-19-26 Existing live scenario IDs retained and passing | `E2E-A01..E2E-E03`, `E2E-C02` in live run | PASS |
+| AC-19-27 Deterministic planning ordering/totals preserved | existing deterministic planner tests + `E2E-B01`/`E2E-E03` | PASS |
+| AC-19-28 Deterministic multi-city bounded composition preserved | multi-city unit/integration suite + `E2E-D01` | PASS |
+| AC-19-29 Deterministic preference scoring/normalization preserved | BUILD-14 preference suite rerun under full matrix | PASS |
+| AC-19-30 Deterministic recovery ranking preserved | `tests/unit/test_trip_constraint_recovery_service.py` rerun | PASS |
+| AC-19-31 Deterministic workspace sort/filter/group/search preserved | `DecisionWorkspace.test.tsx` + repository tests | PASS |
+| AC-19-32 Persisted schema migration/sanitization remains safe | `localDecisionWorkspaceRepository.test.ts` + scenario validation tests | PASS |
+| AC-19-33 Malformed persisted records do not crash app | workspace repository malformed-record tests | PASS |
+| AC-19-34 Stale selected option reconciliation remains safe | `App.test.tsx` restore reconciliation assertion | PASS |
+| AC-19-35 Restore recalculates via canonical APIs rather than replaying stale computed output | `App.test.tsx` restore route assertions by journey type | PASS |
+| AC-19-36 Endpoint compatibility preserved (`preview`, `flights`, `hotels`, `plan`, `scenario`, `multi-city`, `preferences`, `recovery`) | integration/API boundary suite pass | PASS |
+| AC-19-37 Structured errors remain user-safe (no raw internals in UI) | frontend API error tests and boundary contract tests | PASS |
+| AC-19-38 Keyboard-accessible named controls remain intact | role/label-driven interactions across frontend tests and local E2E | PASS |
+| AC-19-39 Dialog semantics remain intact for save/update actions | `E2E-C01`, `E2E-C02`, `App.test.tsx` dialog interactions | PASS |
+| AC-19-40 Status messaging remains present for dynamic actions | scenario/recovery/workspace status assertions in frontend tests | PASS |
+| AC-19-41 Focus visibility confidence maintained | existing CSS + interaction tests retained; no visual harness | PASS_WITH_LIMITATION |
+| AC-19-42 Responsive critical flows remain usable | existing multi-city/workspace responsive-focused tests retained | PASS |
+| AC-19-43 Horizontal overflow risk remains non-blocking on validated flows | practical test confidence only; no visual regression harness | PASS_WITH_LIMITATION |
+| AC-19-44 Architecture boundaries preserved (UI->API->services->providers) | no boundary-changing code introduced; full suite pass | PASS |
+| AC-19-45 No provider bypass or direct UI storage bypass introduced | no changes to architectural routing abstractions | PASS |
+| AC-19-46 INR 0 constraint preserved (no paid infra/API/dependency) | no paid service additions; existing local stack only | PASS |
+| AC-19-47 No AI runtime/LLM/agent/vector dependency introduced | dependency manifests unchanged for AI/runtime scope | PASS |
+| AC-19-48 Security posture preserved for diagnostics and secrets | no secrets added; failure messaging sanitized for script path | PASS |
+| AC-19-49 BUILD-03 through BUILD-18 regression safety retained | full backend/frontend/integration/live reruns all PASS | PASS |
+| AC-19-50 Demo path is repeatable and release-coherent | live local E2E pass + explicit failure semantics + updated docs | PASS |
+
+## BUILD-19 Product Quality Gates
+| Gate | Status | Evidence |
+| --- | --- | --- |
+| GATE-01 Core functionality | PASS | Full test matrix + 14/14 live local E2E pass |
+| GATE-02 Cross-domain planning | PASS | `E2E-B01`, integration trip planning suite |
+| GATE-03 Multi-city | PASS | `E2E-D01`, `E2E-D02`, `E2E-E03` |
+| GATE-04 Decision continuity | PASS | `E2E-C01`, `E2E-D02`, workspace restore/update tests |
+| GATE-05 Preference intelligence | PASS | preference panel tests + backend/frontend preference-aware planning reruns |
+| GATE-06 Constraint recovery | PASS_WITH_LIMITATION | `E2E-E01`, `E2E-E02`; unsupported pinpoint fallback remains layered evidence |
+| GATE-07 E2E execution | PASS | `./scripts/run-local-e2e.ps1 -StartBackend` passes all 14 scenarios |
+| GATE-08 Regression | PASS | BUILD-03..18 behavior validated through full rerun matrix |
+| GATE-09 INR 0 | PASS | no paid APIs/services/infrastructure introduced |
+| GATE-10 Architecture | PASS | no boundary rewrites; existing abstractions preserved |
+| GATE-11 Security | PASS | no secrets/tokens introduced; script failure messaging sanitized |
+| GATE-12 Accessibility | PASS_WITH_LIMITATION | semantic interaction coverage remains strong; no formal WCAG scan harness |
+| GATE-13 Responsive | PASS_WITH_LIMITATION | practical responsive-flow confidence retained; no pixel harness |
+| GATE-14 Determinism | PASS | deterministic ordering/recovery/repeatability checks remain passing |
+| GATE-15 Error-state quality | PASS | validation/empty/partial/API failure + backend-unreachable semantics validated |
+| GATE-16 Data integrity | PASS | migration/sanitization/reconciliation tests remain passing |
+| GATE-17 Demo readiness | PASS | repeatable local demo command path and explicit fail-fast behavior |
+
+## BUILD-19 Limitations
+- Unsupported recovery pinpoint fallback remains non-practical as a stable live deterministic demo trigger without contrived data; layered unit/integration/UI evidence remains the truthful path.
+- No screenshot or visual-regression harness exists, so focus visibility and overflow confidence remains practical (not pixel-certified).
+
+## BUILD-19 Deferred Items
+- World-class visual/design-system refinement remains intentionally deferred to BUILD-20.
+- Visual-regression automation remains out of scope unless future build approves added maintenance cost.
+
+## BUILD-19 Final Status
+- Status: `PASS_WITH_LIMITATION`.
+- Final decision: `READY_FOR_BUILD_20`.
 
 ## BUILD-17 Acceptance and Traceability Matrix
 | Criterion | Layer | Primary Test Mapping | Expected Outcome | Status |

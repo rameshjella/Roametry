@@ -201,3 +201,17 @@ Scoring scale: 1 (weak) to 5 (strong).
 - Local E2E environment gating remains available for normal frontend runs, but explicit local E2E runner usage must execute tests (not silent skips).
 - BUILD-17 introduces no new runtime dependencies, no cloud test infrastructure, and no architecture boundary changes.
 
+## BUILD-18 Product Quality and Demo Hardening Decisions
+- Additive live E2E hardening is preferred over architectural/runtime modification.
+- Mixed journey-type compare protection must be proven on the live local path (saved single-trip + saved multi-city + blocked compare + same-type recovery).
+- Unsupported recovery pinpoint fallback remains layered when deterministic demo data cannot legitimately trigger it live; do not weaken production behavior or fabricate data just to force live coverage.
+- Unknown/unsupported diagnostic scope must remain safe and broad (`Journey-wide` UI wording) without fabricated leg/stay precision.
+- BUILD-18 must not add paid dependencies, AI runtime dependencies, or framework expansions.
+
+## BUILD-19 Product Hardening and Demo Reliability Decisions
+- BUILD-19 remains a reliability hardening build; no new product capability track or architecture rewrite is introduced.
+- Existing named local E2E journeys remain the canonical demo-quality gate and are rerun as-is to preserve traceable regression safety.
+- Local E2E failure semantics remain strict: backend-unreachable execution must fail clearly with non-zero exit and no false PASS.
+- Expected backend-unreachable failures should emit concise user-facing output rather than noisy script stack-trace details.
+- Unsupported recovery pinpoint fallback remains a truthful layered evidence path (unit/integration/UI) unless a legitimate deterministic live trigger emerges naturally.
+
