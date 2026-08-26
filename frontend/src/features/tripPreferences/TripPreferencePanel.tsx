@@ -48,11 +48,15 @@ export function TripPreferencePanel({
 
   return (
     <fieldset className="preferences-panel field-group full">
-      <legend>Refine your trip</legend>
+      <legend>Tell us what matters</legend>
+      <p className="status-note preference-intro">
+        These controls keep the same deterministic rules: MUST excludes options, PREFER boosts ranking,
+        and AVOID applies a ranking penalty.
+      </p>
       <div className="preferences-grid">
         <section aria-label="Must have preferences" className="preferences-block">
-          <h4>Must have</h4>
-          <p className="status-note">Hard limits. Options outside these limits are excluded.</p>
+          <h4>MUST</h4>
+          <p className="status-note">Hard requirement. Options outside these limits are excluded.</p>
           <label htmlFor={withPrefix("budget")}>Maximum budget (INR)</label>
           <input
             id={withPrefix("budget")}
@@ -117,8 +121,8 @@ export function TripPreferencePanel({
         </section>
 
         <section aria-label="Priority and preferred preferences" className="preferences-block">
-          <h4>Prefer</h4>
-          <p className="status-note">Soft signals that improve ranking without excluding options.</p>
+          <h4>PREFER</h4>
+          <p className="status-note">Positive preference. Matching options rank higher but others remain available.</p>
           <label htmlFor={withPrefix("priority")}>Priority</label>
           <select
             id={withPrefix("priority")}
@@ -164,8 +168,8 @@ export function TripPreferencePanel({
         </section>
 
         <section aria-label="Avoid preferences" className="preferences-block">
-          <h4>Avoid</h4>
-          <p className="status-note">Penalty signals that lower ranking when possible.</p>
+          <h4>AVOID</h4>
+          <p className="status-note">Negative preference. Matching options are still allowed but rank lower when possible.</p>
           <PreferenceCheckbox
             id={withPrefix("avoid-stops")}
             label="Flight stops"

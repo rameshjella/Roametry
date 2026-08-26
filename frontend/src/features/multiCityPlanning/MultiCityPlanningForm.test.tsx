@@ -171,6 +171,8 @@ describe("MultiCityPlanningForm", () => {
     render(<MultiCityPlanningForm />);
 
     expect(screen.getByRole("heading", { name: /multi-city journey planner/i })).toBeVisible();
+    expect(screen.getByRole("heading", { name: /your journey/i })).toBeVisible();
+    expect(screen.getByRole("button", { name: /find my options/i })).toBeVisible();
     expect(screen.getAllByText(/^leg\s[0-9]+$/i).length).toBe(2);
     expect(screen.getAllByText(/^stay\s[0-9]+$/i).length).toBe(2);
   });
@@ -195,7 +197,7 @@ describe("MultiCityPlanningForm", () => {
 
     render(<MultiCityPlanningForm />);
     await fillRequiredDates();
-    await userEvent.click(screen.getByRole("button", { name: /^plan journey$/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^find my options$/i }));
 
     expect(await screen.findByText(/hyd -> del -> goi/i)).toBeVisible();
     expect(screen.getByText(/inr 54,000/i)).toBeVisible();
@@ -227,7 +229,7 @@ describe("MultiCityPlanningForm", () => {
 
     render(<MultiCityPlanningForm />);
     await fillRequiredDates();
-    await userEvent.click(screen.getByRole("button", { name: /^plan journey$/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^find my options$/i }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/leg continuity is invalid/i);
   });
@@ -264,11 +266,11 @@ describe("MultiCityPlanningForm", () => {
     render(<MultiCityPlanningForm />);
 
     await fillRequiredDates();
-    await userEvent.click(screen.getByRole("button", { name: /^plan journey$/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^find my options$/i }));
     expect(await screen.findByText(/partial multi-city results/i)).toBeVisible();
 
     await fillRequiredDates();
-    await userEvent.click(screen.getByRole("button", { name: /^plan journey$/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^find my options$/i }));
     expect(await screen.findByText(/no complete journey options found/i)).toBeVisible();
   });
 
@@ -295,8 +297,8 @@ describe("MultiCityPlanningForm", () => {
     render(<MultiCityPlanningForm />);
 
     await fillRequiredDates();
-    await userEvent.click(screen.getByRole("button", { name: /^plan journey$/i }));
-    expect(screen.getByText(/planning your multi-city journey/i)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: /^find my options$/i }));
+    expect(screen.getByText(/validating leg order and dates/i)).toBeVisible();
 
     resolveFetch?.(
       new Response(JSON.stringify(successPayload), {
@@ -310,7 +312,7 @@ describe("MultiCityPlanningForm", () => {
     });
 
     await fillRequiredDates();
-    await userEvent.click(screen.getByRole("button", { name: /^plan journey$/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^find my options$/i }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/multi-city planning is unavailable/i);
   });
 
@@ -331,7 +333,7 @@ describe("MultiCityPlanningForm", () => {
 
     const view = render(<MultiCityPlanningForm />);
     await fillRequiredDates();
-    await userEvent.click(screen.getByRole("button", { name: /^plan journey$/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^find my options$/i }));
 
     await userEvent.click(await screen.findByRole("button", { name: /select for compare/i }));
     await userEvent.click((await screen.findAllByRole("button", { name: /^save scenario$/i }))[0]);
@@ -370,7 +372,7 @@ describe("MultiCityPlanningForm", () => {
 
     render(<MultiCityPlanningForm />);
     await fillRequiredDates();
-    await userEvent.click(screen.getByRole("button", { name: /^plan journey$/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^find my options$/i }));
     await userEvent.click((await screen.findAllByRole("button", { name: /^save scenario$/i }))[0]);
     const dialog = screen.getByRole("dialog");
     await userEvent.click(within(dialog).getByRole("button", { name: /^save scenario$/i }));

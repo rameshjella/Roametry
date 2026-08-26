@@ -111,7 +111,7 @@ maybeDescribe("App local e2e discovery", () => {
     const trip = sectionByHeading(/trip planning/i);
 
     await fillTripPlannerBasics(user, trip);
-    await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
+    await user.click(within(trip).getByRole("button", { name: /find my options/i }));
 
     expect(await within(trip).findByText(/demo travel data/i)).toBeVisible();
     expect(
@@ -125,7 +125,7 @@ maybeDescribe("App local e2e discovery", () => {
     const trip = sectionByHeading(/trip planning/i);
 
     await fillTripPlannerBasics(user, trip);
-    await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
+    await user.click(within(trip).getByRole("button", { name: /find my options/i }));
     expect(await within(trip).findByText(/demo travel data/i)).toBeVisible();
 
     await user.click(
@@ -153,7 +153,7 @@ maybeDescribe("App local e2e discovery", () => {
     const trip = sectionByHeading(/trip planning/i);
 
     await fillTripPlannerBasics(user, trip);
-    await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
+    await user.click(within(trip).getByRole("button", { name: /find my options/i }));
     expect(await within(trip).findByText(/demo travel data/i)).toBeVisible();
 
     await user.click(within(trip).getByRole("button", { name: /^save scenario$/i }));
@@ -188,18 +188,18 @@ maybeDescribe("App local e2e discovery", () => {
     const trip = sectionByHeading(/trip planning/i);
 
     await fillTripPlannerBasics(user, trip);
-    await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
+    await user.click(within(trip).getByRole("button", { name: /find my options/i }));
     expect(await within(trip).findByText(/demo travel data/i)).toBeVisible();
     await saveCurrentScenario(user, trip);
 
     await fillTripPlannerBasics(user, trip, { destination: "DEL" });
-    await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
+    await user.click(within(trip).getByRole("button", { name: /find my options/i }));
     expect(await within(trip).findByText(/demo travel data/i)).toBeVisible();
     await saveCurrentScenario(user, trip);
 
     const multi = sectionByHeading(/multi-city journey planner/i);
     await fillMultiCityDates(user, multi);
-    await user.click(within(multi).getByRole("button", { name: /^plan journey$/i }));
+    await user.click(within(multi).getByRole("button", { name: /^find my options$/i }));
     expect(await within(multi).findByText(/demo travel data/i)).toBeVisible();
     await saveCurrentScenario(user, multi);
 
@@ -256,7 +256,7 @@ maybeDescribe("App local e2e discovery", () => {
     const multi = sectionByHeading(/multi-city journey planner/i);
 
     await fillMultiCityDates(user, multi);
-    await user.click(within(multi).getByRole("button", { name: /^plan journey$/i }));
+    await user.click(within(multi).getByRole("button", { name: /^find my options$/i }));
 
     expect(await within(multi).findByText(/demo travel data/i)).toBeVisible();
     expect(within(multi).getAllByText(/hyd -> del -> goi/i).length).toBeGreaterThan(0);
@@ -268,7 +268,7 @@ maybeDescribe("App local e2e discovery", () => {
     const multi = sectionByHeading(/multi-city journey planner/i);
 
     await fillMultiCityDates(user, multi);
-    await user.click(within(multi).getByRole("button", { name: /^plan journey$/i }));
+    await user.click(within(multi).getByRole("button", { name: /^find my options$/i }));
     expect(await within(multi).findByText(/demo travel data/i)).toBeVisible();
 
     await user.click(within(multi).getByRole("button", { name: /^save scenario$/i }));
@@ -299,7 +299,7 @@ maybeDescribe("App local e2e discovery", () => {
       within(trip).getByRole("spinbutton", { name: /maximum hotel nightly price/i }),
       "5500"
     );
-    await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
+    await user.click(within(trip).getByRole("button", { name: /find my options/i }));
 
     expect(
       await within(trip).findByText(/no options satisfy all of your must-have requirements/i)
@@ -318,7 +318,7 @@ maybeDescribe("App local e2e discovery", () => {
 
     await fillMultiCityDates(user, multi);
     await user.type(within(multi).getByLabelText(/maximum flight duration/i), "150");
-    await user.click(within(multi).getByRole("button", { name: /^plan journey$/i }));
+    await user.click(within(multi).getByRole("button", { name: /^find my options$/i }));
 
     expect(
       await within(multi).findByText(/no options satisfy all of your must-have requirements/i)
@@ -341,10 +341,10 @@ maybeDescribe("App local e2e discovery", () => {
     const multi = sectionByHeading(/multi-city journey planner/i);
 
     await fillMultiCityDates(user, multi);
-    await user.click(within(multi).getByRole("button", { name: /^plan journey$/i }));
+    await user.click(within(multi).getByRole("button", { name: /^find my options$/i }));
     const firstRoute = await within(multi).findAllByText(/hyd -> del -> goi/i);
 
-    await user.click(within(multi).getByRole("button", { name: /^plan journey$/i }));
+    await user.click(within(multi).getByRole("button", { name: /^find my options$/i }));
     const secondRoute = await within(multi).findAllByText(/hyd -> del -> goi/i);
 
     expect(firstRoute.length).toBeGreaterThan(0);
@@ -358,7 +358,7 @@ maybeDescribe("App local e2e discovery", () => {
     const trip = sectionByHeading(/trip planning/i);
 
     await fillTripPlannerBasics(user, trip);
-    await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
+    await user.click(within(trip).getByRole("button", { name: /find my options/i }));
 
     expect(await within(trip).findByRole("heading", { name: /trip decision brief/i })).toBeVisible();
     expect(within(trip).getByText(/eligible under active must-have constraints/i)).toBeVisible();
@@ -370,7 +370,7 @@ maybeDescribe("App local e2e discovery", () => {
     const trip = sectionByHeading(/trip planning/i);
 
     await fillTripPlannerBasics(user, trip);
-    await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
+    await user.click(within(trip).getByRole("button", { name: /find my options/i }));
 
     expect(await within(trip).findByText(/why this option/i)).toBeVisible();
     expect(within(trip).getByText(/trade-offs/i)).toBeVisible();
@@ -386,7 +386,7 @@ maybeDescribe("App local e2e discovery", () => {
       within(trip).getByRole("spinbutton", { name: /maximum hotel nightly price/i }),
       "5500"
     );
-    await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
+    await user.click(within(trip).getByRole("button", { name: /find my options/i }));
 
     expect(
       (await within(trip).findAllByText(/ineligible under active must-have constraints/i)).length
@@ -399,7 +399,7 @@ maybeDescribe("App local e2e discovery", () => {
     const trip = sectionByHeading(/trip planning/i);
 
     await fillTripPlannerBasics(user, trip);
-    await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
+    await user.click(within(trip).getByRole("button", { name: /find my options/i }));
     expect(await within(trip).findByText(/demo travel data/i)).toBeVisible();
 
     await user.click(within(trip).getAllByRole("button", { name: /select for compare/i })[0]);
@@ -417,7 +417,7 @@ maybeDescribe("App local e2e discovery", () => {
     const trip = sectionByHeading(/trip planning/i);
 
     await fillTripPlannerBasics(user, trip);
-    await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
+    await user.click(within(trip).getByRole("button", { name: /find my options/i }));
     expect(await within(trip).findByText(/demo travel data/i)).toBeVisible();
 
     await user.click(within(trip).getAllByRole("button", { name: /select for compare/i })[0]);
@@ -447,7 +447,7 @@ maybeDescribe("App local e2e discovery", () => {
     const trip = sectionByHeading(/trip planning/i);
 
     await fillTripPlannerBasics(user, trip);
-    await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
+    await user.click(within(trip).getByRole("button", { name: /find my options/i }));
 
     expect(
       await within(trip).findByText(/baseline comparison is not available yet/i)
@@ -463,7 +463,7 @@ maybeDescribe("App local e2e discovery", () => {
     const trip = sectionByHeading(/trip planning/i);
 
     await fillTripPlannerBasics(user, trip);
-    await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
+    await user.click(within(trip).getByRole("button", { name: /find my options/i }));
     expect(await within(trip).findByText(/demo travel data/i)).toBeVisible();
 
     await user.click(within(trip).getAllByRole("button", { name: /select for compare/i })[0]);
@@ -484,13 +484,13 @@ maybeDescribe("App local e2e discovery", () => {
     const trip = sectionByHeading(/trip planning/i);
 
     await fillTripPlannerBasics(user, trip);
-    await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
+    await user.click(within(trip).getByRole("button", { name: /find my options/i }));
     expect(await within(trip).findByText(/demo travel data/i)).toBeVisible();
     await saveCurrentScenario(user, trip);
 
     const multi = sectionByHeading(/multi-city journey planner/i);
     await fillMultiCityDates(user, multi);
-    await user.click(within(multi).getByRole("button", { name: /^plan journey$/i }));
+    await user.click(within(multi).getByRole("button", { name: /^find my options$/i }));
     expect(await within(multi).findByText(/demo travel data/i)).toBeVisible();
     await saveCurrentScenario(user, multi);
 

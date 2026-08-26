@@ -28,6 +28,7 @@
 25. BUILD-25 Release Evidence Closure and Baseline Decision-Brief Validation Hardening (conclusive full-suite execution evidence, live E2E closure including F04/F06/F08, and fail-fast unreachable-backend semantics revalidation).
 26. BUILD-26 Product Reality Reset and Value Transformation (product hierarchy uplift, stronger conversion-oriented CTAs, and decision-flow coherence).
 27. BUILD-27 World-Class App Shell and Home Experience (premium first-impression shell, clear navigation hierarchy, and stronger home-to-planner continuation path).
+28. BUILD-28 Trip Intent and Planning Experience (intent-first planner flow, clearer MUST/PREFER/AVOID semantics, and confidence-focused planning interactions).
 
 ## BUILD-06 Scope Lock
 - Add canonical trip request/response contracts.
@@ -176,6 +177,14 @@
 - Add focused automated coverage for shell navigation, CTA accessibility, and responsive menu interaction contracts.
 - Re-run full backend/integration/frontend/live-E2E matrix and unreachable-backend failure semantics before closure.
 - Keep INR-0 constraints: no paid assets/services and no new runtime AI dependencies.
+
+## BUILD-28 Scope Lock
+- Preserve BUILD-27 shell improvements and existing deterministic planning/preference/recovery behavior.
+- Reframe planner UX around user intent (where/when/who/what matters) without changing endpoint contracts or scoring logic.
+- Keep MUST/PREFER/AVOID semantics exact; only improve language, grouping, and visual clarity.
+- Add concise pre-plan intent summaries for single-trip and multi-city planners using entered data only.
+- Replace planner primary submit labels with outcome-oriented CTA (`Find my options`) and keep loading/error messaging truthful.
+- Re-run full backend/integration/frontend/live-E2E matrix and unreachable-backend failure semantics before closure.
 
 ## Dependencies Between Builds
 - BUILD-06 depends on BUILD-04 and BUILD-05 domain services and provider boundaries.

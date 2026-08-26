@@ -10,9 +10,10 @@ describe("TripPreferencePanel", () => {
     const onChange = vi.fn();
     render(<TripPreferencePanel profile={DEFAULT_PREFERENCES} onChange={onChange} />);
 
-    expect(screen.getByText(/must have/i)).toBeVisible();
-    expect(screen.getByText(/prefer/i)).toBeVisible();
-    expect(screen.getByText(/avoid/i)).toBeVisible();
+    expect(screen.getByText(/^must$/i)).toBeVisible();
+    expect(screen.getByText(/^prefer$/i)).toBeVisible();
+    expect(screen.getByText(/^avoid$/i)).toBeVisible();
+    expect(screen.getByText(/hard requirement/i)).toBeVisible();
 
     await userEvent.type(screen.getByLabelText(/maximum budget/i), "50000");
     await userEvent.click(screen.getByLabelText(/fewer stops/i));

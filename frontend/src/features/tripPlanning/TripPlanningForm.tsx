@@ -26,6 +26,7 @@ import {
   DEFAULT_PREFERENCES,
   hasActivePreferences,
 } from "../tripPreferences/preferenceProfile";
+import { summarizePreferences } from "../tripPreferences/preferenceSummary";
 import { SaveScenarioDialog } from "../decisionWorkspace/SaveScenarioDialog";
 import { ConstraintRecoveryPanel } from "../tripRecovery/ConstraintRecoveryPanel";
 import { DecisionBriefPanel } from "../decisionBrief/DecisionBriefPanel";
@@ -148,6 +149,7 @@ export function TripPlanningForm({
   );
 
   const isLoading = status === "LOADING";
+  const preferenceSummary = useMemo(() => summarizePreferences(preferences), [preferences]);
 
   const messageMap = useMemo(() => {
     return validationMessages.reduce<Record<string, string>>((acc, message) => {
@@ -157,6 +159,30 @@ export function TripPlanningForm({
       return acc;
     }, {});
   }, [validationMessages]);
+
+  const tripSummary = useMemo(() => {
+    const lines: string[] = [];
+    const origin = form.origin.trim();
+    const destination = form.destination.trim();
+    const departureDate = form.departureDate.trim();
+    const returnDate = form.returnDate.trim();
+
+    if (origin && destination) {
+      lines.push(`${origin} -> ${destination}`);
+    }
+    if (departureDate && returnDate) {
+      lines.push(`${departureDate} -> ${returnDate}`);
+    }
+    if (form.travelers.trim()) {
+      lines.push(`${form.travelers.trim()} traveler(s)`);
+    }
+    if (form.rooms.trim()) {
+      lines.push(`${form.rooms.trim()} room(s)`);
+    }
+    lines.push("Trip type: round trip");
+
+    return lines;
+  }, [form.departureDate, form.destination, form.origin, form.returnDate, form.rooms, form.travelers]);
 
   useEffect(() => {
     if (!restoreScenarioRequestId) {
@@ -676,88 +702,105 @@ export function TripPlanningForm({
     <section className="surface-card" aria-labelledby="trip-planning-title">
       <h2 id="trip-planning-title">Trip Planning</h2>
       <p className="section-intro">
-        Enter your trip once and compare coherent flight + stay options with clear
-        estimated total cost.
+        Describe your trip intent in plain language, then find deterministic options you can compare and save.
       </p>
 
-      <form className="preview-form" onSubmit={onSubmit} noValidate>
-        <div className="field-group">
-          <label htmlFor="trip-origin">Trip origin</label>
-          <input
-            id="trip-origin"
-            type="text"
-            value={form.origin}
-            onChange={(event) => setForm((current) => ({ ...current, origin: event.target.value }))}
-            placeholder="e.g., HYD"
-            aria-invalid={Boolean(messageMap.origin)}
-            required
-          />
-        </div>
+      <form className="preview-form trip-intent-form" onSubmit={onSubmit} noValidate>
+        <fieldset className="field-group full intent-block">
+          <legend>I want to travel</legend>
+          <p className="status-note">Tell us where, when, and for how many people. Roametry keeps your inputs while you refine.</p>
+          <div className="intent-grid">
+            <div className="field-group">
+              <label htmlFor="trip-origin">Trip origin</label>
+              <input
+                id="trip-origin"
+                type="text"
+                value={form.origin}
+                onChange={(event) => setForm((current) => ({ ...current, origin: event.target.value }))}
+                placeholder="e.g., HYD"
+                aria-invalid={Boolean(messageMap.origin)}
+                required
+              />
+              <p className="field-help">Airport or city code.</p>
+            </div>
 
-        <div className="field-group">
-          <label htmlFor="trip-destination">Trip destination</label>
-          <input
-            id="trip-destination"
-            type="text"
-            value={form.destination}
-            onChange={(event) => setForm((current) => ({ ...current, destination: event.target.value }))}
-            placeholder="e.g., GOI or Goa"
-            aria-invalid={Boolean(messageMap.destination)}
-            required
-          />
-        </div>
+            <div className="field-group">
+              <label htmlFor="trip-destination">Trip destination</label>
+              <input
+                id="trip-destination"
+                type="text"
+                value={form.destination}
+                onChange={(event) => setForm((current) => ({ ...current, destination: event.target.value }))}
+                placeholder="e.g., GOI or Goa"
+                aria-invalid={Boolean(messageMap.destination)}
+                required
+              />
+              <p className="field-help">Use the city or airport you want to reach.</p>
+            </div>
 
-        <div className="field-group">
-          <label htmlFor="trip-departure-date">Trip departure date</label>
-          <input
-            id="trip-departure-date"
-            type="date"
-            value={form.departureDate}
-            onChange={(event) => setForm((current) => ({ ...current, departureDate: event.target.value }))}
-            required
-          />
-        </div>
+            <div className="field-group">
+              <label htmlFor="trip-departure-date">Trip departure date</label>
+              <input
+                id="trip-departure-date"
+                type="date"
+                value={form.departureDate}
+                onChange={(event) => setForm((current) => ({ ...current, departureDate: event.target.value }))}
+                required
+              />
+            </div>
 
-        <div className="field-group">
-          <label htmlFor="trip-return-date">Trip return date</label>
-          <input
-            id="trip-return-date"
-            type="date"
-            value={form.returnDate}
-            onChange={(event) => setForm((current) => ({ ...current, returnDate: event.target.value }))}
-            aria-invalid={Boolean(messageMap.return_date)}
-            required
-          />
-          {messageMap.return_date ? <p className="field-error">{messageMap.return_date}</p> : null}
-        </div>
+            <div className="field-group">
+              <label htmlFor="trip-return-date">Trip return date</label>
+              <input
+                id="trip-return-date"
+                type="date"
+                value={form.returnDate}
+                onChange={(event) => setForm((current) => ({ ...current, returnDate: event.target.value }))}
+                aria-invalid={Boolean(messageMap.return_date)}
+                required
+              />
+              {messageMap.return_date ? <p className="field-error">{messageMap.return_date}</p> : null}
+            </div>
 
-        <div className="field-group">
-          <label htmlFor="trip-travelers">Trip travelers</label>
-          <input
-            id="trip-travelers"
-            type="number"
-            min={1}
-            max={9}
-            value={form.travelers}
-            onChange={(event) => setForm((current) => ({ ...current, travelers: event.target.value }))}
-            aria-invalid={Boolean(messageMap.travelers)}
-            required
-          />
-        </div>
+            <div className="field-group">
+              <label htmlFor="trip-travelers">Trip travelers</label>
+              <input
+                id="trip-travelers"
+                type="number"
+                min={1}
+                max={9}
+                value={form.travelers}
+                onChange={(event) => setForm((current) => ({ ...current, travelers: event.target.value }))}
+                aria-invalid={Boolean(messageMap.travelers)}
+                required
+              />
+            </div>
 
-        <div className="field-group">
-          <label htmlFor="trip-rooms">Trip rooms</label>
-          <input
-            id="trip-rooms"
-            type="number"
-            min={1}
-            max={4}
-            value={form.rooms}
-            onChange={(event) => setForm((current) => ({ ...current, rooms: event.target.value }))}
-            aria-invalid={Boolean(messageMap.rooms)}
-            required
-          />
-        </div>
+            <div className="field-group">
+              <label htmlFor="trip-rooms">Trip rooms</label>
+              <input
+                id="trip-rooms"
+                type="number"
+                min={1}
+                max={4}
+                value={form.rooms}
+                onChange={(event) => setForm((current) => ({ ...current, rooms: event.target.value }))}
+                aria-invalid={Boolean(messageMap.rooms)}
+                required
+              />
+            </div>
+
+            <div className="field-group">
+              <label htmlFor="trip-type">Trip type</label>
+              <select id="trip-type" value="ROUND_TRIP" disabled aria-describedby="trip-type-note">
+                <option value="ROUND_TRIP">Round trip</option>
+              </select>
+              <p id="trip-type-note" className="field-help">
+                Single-trip planner currently supports round-trip planning.
+              </p>
+            </div>
+          </div>
+        </fieldset>
 
         <TripPreferencePanel
           profile={preferences}
@@ -765,14 +808,22 @@ export function TripPlanningForm({
           idPrefix="trip-pref"
         />
 
+        <IntentSummaryCard
+          title="Your trip"
+          coreLines={tripSummary}
+          mustLines={preferenceSummary.must}
+          preferLines={preferenceSummary.prefer}
+          avoidLines={preferenceSummary.avoid}
+        />
+
         <button type="submit" className="primary-button" disabled={isLoading}>
-          {isLoading ? "Building your trip options..." : "Plan my trip"}
+          {isLoading ? "Finding your options..." : "Find my options"}
         </button>
       </form>
 
       {status === "LOADING" ? (
         <p className="status-note" role="status">
-          Building your trip options. Preparing your decision summary...
+          Roametry is validating your trip details and composing deterministic flight + stay options.
         </p>
       ) : null}
 
@@ -892,6 +943,7 @@ export function TripPlanningForm({
       {status === "VALIDATION_ERROR" ? (
         <section className="status-error" role="alert">
           <h3>Please review your trip details</h3>
+          <p>Your inputs are preserved. Fix the highlighted fields and try again.</p>
           <ul>
             {validationMessages.map((item) => (
               <li key={`${item.field}-${item.code}`}>{item.message}</li>
@@ -904,6 +956,7 @@ export function TripPlanningForm({
         <section className="status-error" role="alert">
           <h3>Trip planning is unavailable</h3>
           <p>{apiMessage || "Please retry in a moment."}</p>
+          <p className="status-note">Your trip inputs are still available on this form.</p>
         </section>
       ) : null}
 
@@ -1243,6 +1296,39 @@ function ComparisonWorkspace({
           );
         })}
       </div>
+    </section>
+  );
+}
+
+function IntentSummaryCard({
+  title,
+  coreLines,
+  mustLines,
+  preferLines,
+  avoidLines,
+}: {
+  title: string;
+  coreLines: string[];
+  mustLines: string[];
+  preferLines: string[];
+  avoidLines: string[];
+}) {
+  const hasSignal =
+    coreLines.length > 0 || mustLines.length > 0 || preferLines.length > 0 || avoidLines.length > 0;
+
+  if (!hasSignal) {
+    return null;
+  }
+
+  return (
+    <section className="intent-summary" aria-live="polite" aria-label={`${title} summary`}>
+      <h3>{title}</h3>
+      {coreLines.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+      {mustLines.length > 0 ? <p>Must: {mustLines.join(", ")}</p> : null}
+      {preferLines.length > 0 ? <p>Prefer: {preferLines.join(", ")}</p> : null}
+      {avoidLines.length > 0 ? <p>Avoid: {avoidLines.join(", ")}</p> : null}
     </section>
   );
 }

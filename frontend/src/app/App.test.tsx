@@ -994,6 +994,8 @@ async function fillAndSubmitTripForm(
   }>
 ) {
   const user = userEvent.setup();
+  const section = getSectionByHeading(/trip planning/i);
+  const scoped = within(section);
   const values = {
     origin: overrides?.origin ?? "HYD",
     destination: overrides?.destination ?? "GOI",
@@ -1003,26 +1005,26 @@ async function fillAndSubmitTripForm(
     rooms: overrides?.rooms ?? "1",
   };
 
-  const origin = screen.getByLabelText(/^trip origin$/i);
+  const origin = scoped.getByLabelText(/^trip origin$/i);
   await user.clear(origin);
   await user.type(origin, values.origin);
 
-  const destination = screen.getByLabelText(/^trip destination$/i);
+  const destination = scoped.getByLabelText(/^trip destination$/i);
   await user.clear(destination);
   await user.type(destination, values.destination);
 
-  await user.type(screen.getByLabelText(/^trip departure date$/i), values.departure);
-  await user.type(screen.getByLabelText(/^trip return date$/i), values.returnDate);
+  await user.type(scoped.getByLabelText(/^trip departure date$/i), values.departure);
+  await user.type(scoped.getByLabelText(/^trip return date$/i), values.returnDate);
 
-  const travelers = screen.getByLabelText(/^trip travelers$/i);
+  const travelers = scoped.getByLabelText(/^trip travelers$/i);
   await user.clear(travelers);
   await user.type(travelers, values.travelers);
 
-  const rooms = screen.getByLabelText(/^trip rooms$/i);
+  const rooms = scoped.getByLabelText(/^trip rooms$/i);
   await user.clear(rooms);
   await user.type(rooms, values.rooms);
 
-  await user.click(screen.getByRole("button", { name: /plan my trip/i }));
+  await user.click(scoped.getByRole("button", { name: /find my options/i }));
 }
 
 async function fillAndSubmitMultiCityForm() {
@@ -1053,7 +1055,7 @@ async function fillAndSubmitMultiCityForm() {
   await user.clear(checkOuts[1]);
   await user.type(checkOuts[1], "2026-12-16");
 
-  await user.click(scoped.getByRole("button", { name: /^plan journey$/i }));
+  await user.click(scoped.getByRole("button", { name: /^find my options$/i }));
 }
 
 function getSectionByHeading(name: RegExp): HTMLElement {

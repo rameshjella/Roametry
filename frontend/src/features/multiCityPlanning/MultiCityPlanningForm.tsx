@@ -30,6 +30,7 @@ import {
   DEFAULT_PREFERENCES,
   hasActivePreferences,
 } from "../tripPreferences/preferenceProfile";
+import { summarizePreferences } from "../tripPreferences/preferenceSummary";
 import { ConstraintRecoveryPanel } from "../tripRecovery/ConstraintRecoveryPanel";
 import { DecisionBriefPanel } from "../decisionBrief/DecisionBriefPanel";
 import {
@@ -109,6 +110,7 @@ export function MultiCityPlanningForm({
   const [preferenceResult, setPreferenceResult] =
     useState<ConstraintAwareMultiCityPlanningResponse | null>(null);
   const [recoveryResult, setRecoveryResult] = useState<ConstraintRecoveryResponse | null>(null);
+  const preferenceSummary = useMemo(() => summarizePreferences(preferences), [preferences]);
 
   const [workspaceMessage, setWorkspaceMessage] = useState("");
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
@@ -186,6 +188,33 @@ export function MultiCityPlanningForm({
     }),
     [budgetLimit, legs, priority, rooms, stays, travelers]
   );
+
+  const journeySummary = useMemo(() => {
+    const lines: string[] = [];
+    const firstLeg = legs[0];
+    const lastLeg = legs[legs.length - 1];
+    if (firstLeg?.origin.trim() && lastLeg?.destination.trim()) {
+      lines.push(`${firstLeg.origin.trim()} -> ${lastLeg.destination.trim()}`);
+    }
+
+    const departureDates = legs.map((item) => item.departureDate.trim()).filter(Boolean);
+    const stayCheckoutDates = stays.map((item) => item.checkOutDate.trim()).filter(Boolean);
+    const start = departureDates[0] ?? "";
+    const end = stayCheckoutDates[stayCheckoutDates.length - 1] ?? "";
+    if (start && end) {
+      lines.push(`${start} -> ${end}`);
+    }
+
+    if (travelers.trim()) {
+      lines.push(`${travelers.trim()} traveler(s)`);
+    }
+    if (rooms.trim()) {
+      lines.push(`${rooms.trim()} room(s)`);
+    }
+    lines.push("Trip type: one way");
+
+    return lines;
+  }, [legs, rooms, stays, travelers]);
 
   const currentFingerprint = useMemo(() => {
     return JSON.stringify({
@@ -549,13 +578,15 @@ export function MultiCityPlanningForm({
     <section className="surface-card" aria-labelledby="multi-city-planning-title">
       <h2 id="multi-city-planning-title">Multi-City Journey Planner</h2>
       <p className="section-intro">
-        Design one coherent journey across multiple cities, then compare deterministic
-        flight + stay combinations end to end.
+        Build one coherent route across multiple cities, then find deterministic end-to-end options.
       </p>
 
-      <form className="preview-form" onSubmit={onSubmit} noValidate>
+      <form className="preview-form trip-intent-form" onSubmit={onSubmit} noValidate>
         <div className="field-group full">
           <h3 className="journey-heading">Journey legs</h3>
+          <p className="status-note">
+            Keep legs in travel order. Each next leg should begin where the previous leg ends.
+          </p>
           <div className="journey-legs-list">
             {legs.map((leg, index) => (
               <article key={`leg-${index}`} className="journey-leg-card">
@@ -643,6 +674,9 @@ export function MultiCityPlanningForm({
 
         <div className="field-group full">
           <h3 className="journey-heading">Destination stays</h3>
+          <p className="status-note">
+            Check-in and check-out should follow your leg dates so the journey stays chronological.
+          </p>
           <div className="journey-stays-list">
             {stays.map((stay, index) => (
               <article key={`stay-${index}`} className="journey-leg-card">
@@ -766,14 +800,22 @@ export function MultiCityPlanningForm({
           idPrefix="multi-pref"
         />
 
+        <IntentSummaryCard
+          title="Your journey"
+          coreLines={journeySummary}
+          mustLines={preferenceSummary.must}
+          preferLines={preferenceSummary.prefer}
+          avoidLines={preferenceSummary.avoid}
+        />
+
         <button type="submit" className="primary-button" disabled={status === "LOADING"}>
-          {status === "LOADING" ? "Planning your journey..." : "Plan Journey"}
+          {status === "LOADING" ? "Finding your options..." : "Find my options"}
         </button>
       </form>
 
       {status === "LOADING" ? (
         <p className="status-note" role="status">
-          Planning your multi-city journey. Preparing your decision summary...
+          Roametry is validating leg order and dates, then composing deterministic journey options.
         </p>
       ) : null}
 
@@ -886,6 +928,7 @@ export function MultiCityPlanningForm({
       {status === "VALIDATION_ERROR" ? (
         <section className="status-error" role="alert">
           <h3>Please fix your journey details</h3>
+          <p>Your journey inputs are preserved. Update the invalid fields and try again.</p>
           <ul>
             {validationMessages.map((item) => (
               <li key={`${item.field}-${item.code}`}>{item.message}</li>
@@ -898,6 +941,7 @@ export function MultiCityPlanningForm({
         <section className="status-error" role="alert">
           <h3>Multi-city planning is unavailable</h3>
           <p>{apiMessage || "Please retry in a moment."}</p>
+          <p className="status-note">Your journey inputs remain on this form.</p>
         </section>
       ) : null}
 
@@ -1040,6 +1084,39 @@ function MultiCityResults({
           <p className="status-note">Provenance: {option.source.trip_source_mode}</p>
         </article>
       ))}
+    </section>
+  );
+}
+
+function IntentSummaryCard({
+  title,
+  coreLines,
+  mustLines,
+  preferLines,
+  avoidLines,
+}: {
+  title: string;
+  coreLines: string[];
+  mustLines: string[];
+  preferLines: string[];
+  avoidLines: string[];
+}) {
+  const hasSignal =
+    coreLines.length > 0 || mustLines.length > 0 || preferLines.length > 0 || avoidLines.length > 0;
+
+  if (!hasSignal) {
+    return null;
+  }
+
+  return (
+    <section className="intent-summary" aria-live="polite" aria-label={`${title} summary`}>
+      <h3>{title}</h3>
+      {coreLines.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+      {mustLines.length > 0 ? <p>Must: {mustLines.join(", ")}</p> : null}
+      {preferLines.length > 0 ? <p>Prefer: {preferLines.join(", ")}</p> : null}
+      {avoidLines.length > 0 ? <p>Avoid: {avoidLines.join(", ")}</p> : null}
     </section>
   );
 }

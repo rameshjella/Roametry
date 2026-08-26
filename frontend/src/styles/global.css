@@ -333,6 +333,52 @@ h2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.trip-intent-form {
+  gap: var(--space-5);
+}
+
+.intent-block {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  background: #fcfdff;
+}
+
+.intent-block legend {
+  font-weight: 700;
+  padding: 0 var(--space-2);
+}
+
+.intent-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.field-help {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #55608b;
+}
+
+.preference-intro {
+  margin: 0 0 var(--space-3);
+}
+
+.intent-summary {
+  border: 1px solid #cfd9ff;
+  border-radius: var(--radius-md);
+  background: #f7f9ff;
+  padding: var(--space-4);
+  display: grid;
+  gap: 0.35rem;
+}
+
+.intent-summary h3,
+.intent-summary p {
+  margin: 0;
+}
+
 .field-group {
   display: grid;
   gap: var(--space-2);
@@ -1029,6 +1075,10 @@ button:focus-visible {
   }
 
   .preview-form {
+    grid-template-columns: 1fr;
+  }
+
+  .intent-grid {
     grid-template-columns: 1fr;
   }
 

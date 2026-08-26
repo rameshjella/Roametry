@@ -265,3 +265,11 @@ Scoring scale: 1 (weak) to 5 (strong).
 - Responsive shell behavior uses dependency-free CSS plus focused interaction-contract tests (`menu` toggle, accessible nav labels, collapse-on-selection).
 - No paid assets, no fake imagery claims, no runtime AI dependency, and no API/schema changes are introduced.
 
+## BUILD-28 Trip Intent and Planning Experience Decisions
+- BUILD-28 is a planner-experience build: preserve existing backend/domain/persistence contracts while improving frontend intent flow.
+- Primary planner action is standardized to `Find my options` to communicate outcome rather than technical submission language.
+- MUST/PREFER/AVOID semantics remain unchanged; wording is clarified in plain language without changing deterministic scoring/constraint behavior.
+- Single-trip and multi-city planners include concise pre-plan summaries (`Your trip`/`Your journey`) generated only from user-entered and active preference data.
+- Loading and error states remain truthful and deterministic: no fabricated provider progress and explicit input-preservation guidance on failures.
+- Multi-city route clarity is improved through ordering/date helper guidance, while leg/stay request structure and planning semantics remain unchanged.
+
