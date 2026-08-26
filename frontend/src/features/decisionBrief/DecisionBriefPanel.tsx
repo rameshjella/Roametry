@@ -7,6 +7,13 @@ export function DecisionBriefPanel({
   brief: DecisionBrief;
   title?: string;
 }) {
+  const nextStep =
+    brief.primary_signal === "UNAVAILABLE"
+      ? "Plan this journey first to generate a decision summary."
+      : brief.eligible
+        ? "Select options for compare, then save the decision you want to revisit."
+        : "Review must-have limits or apply a recovery suggestion to regain eligible options.";
+
   return (
     <section className="result-card decision-brief" aria-labelledby="decision-brief-title">
       <h3 id="decision-brief-title">{title ?? "Trip decision brief"}</h3>
@@ -19,6 +26,7 @@ export function DecisionBriefPanel({
           : "Not eligible under active must-have constraints."}
       </p>
       {brief.score_label ? <p>Preference fit score: {brief.score_label}</p> : null}
+
       <p className="status-note">Why this option</p>
       <ul>
         {brief.reasons.slice(0, 4).map((reason) => (
@@ -75,6 +83,8 @@ export function DecisionBriefPanel({
           </ul>
         </>
       ) : null}
+
+      <p className="status-note" role="status">Next step: {nextStep}</p>
     </section>
   );
 }

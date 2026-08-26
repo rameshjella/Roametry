@@ -477,11 +477,13 @@ maybeDescribe("App local e2e discovery", () => {
 
     await fillTripPlannerBasics(user, trip);
     await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
+    expect(await within(trip).findByText(/demo travel data/i)).toBeVisible();
     await saveCurrentScenario(user, trip);
 
     const multi = sectionByHeading(/multi-city journey planner/i);
     await fillMultiCityDates(user, multi);
     await user.click(within(multi).getByRole("button", { name: /^plan journey$/i }));
+    expect(await within(multi).findByText(/demo travel data/i)).toBeVisible();
     await saveCurrentScenario(user, multi);
 
     const workspace = sectionByHeading(/decision workspace/i);

@@ -316,7 +316,7 @@ export function DecisionWorkspace({
             Save a plan, experiment with different budgets and priorities, and come
             back when you are ready to decide.
           </p>
-          <button type="button" className="secondary-button" onClick={onPlanFirst}>
+          <button type="button" className="primary-button" onClick={onPlanFirst}>
             Plan your first trip
           </button>
         </section>

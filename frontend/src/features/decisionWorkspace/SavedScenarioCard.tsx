@@ -77,7 +77,7 @@ export function SavedScenarioCard({
       </p>
 
       <div className="trip-option-actions">
-        <button type="button" className="secondary-button" onClick={() => onRestore(scenario.id)}>
+        <button type="button" className="primary-button" onClick={() => onRestore(scenario.id)}>
           Restore
         </button>
         <button

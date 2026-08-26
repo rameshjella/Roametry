@@ -30,7 +30,8 @@
 | BUILD-22 | Visual Confidence and Responsive Validation Hardening | Strengthen release-grade visual/responsive confidence using zero-dependency validation and targeted CSS hardening while preserving frozen product/domain behavior | DONE | 2026-08-26 | `frontend/src/styles/global.css`, `frontend/src/features/decisionWorkspace/DecisionWorkspace.responsive.contract.test.tsx`, `docs/PHASE_LEDGER.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/DECISIONS.md`, `docs/PRODUCT.md`, `docs/UX_PRINCIPLES.md`, `docs/AI_ENGINEERING_CONTEXT.md`, `README.md` | `python -u -m pytest -q`, `python -u -m pytest -q tests/integration`, `npm --prefix frontend run test -- --run` (E2E gate disabled), `./scripts/run-local-e2e.ps1 -StartBackend`, `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` | AC-22-01..AC-22-60 PASS_WITH_LIMITATION | Pixel/screenshot diff baseline remains intentionally deferred under no-budget maintenance constraints | BUILD-23 candidate selection |
 | BUILD-23 | Decision Brief Integration & Confidence Building | Add deterministic decision brief layer to enhance decision clarity and speed using existing planning, preference, and comparison data without AI/LLM behavior or duplicate scoring engines | DONE | 2026-08-26 | `frontend/src/features/decisionBrief/*`, `frontend/src/features/tripPlanning/TripPlanningForm.tsx`, `frontend/src/features/multiCityPlanning/MultiCityPlanningForm.tsx`, `frontend/src/features/decisionWorkspace/ScenarioComparison.tsx`, `frontend/src/features/decisionWorkspace/DecisionWorkspace.test.tsx`, `frontend/src/app/App.e2e.local.test.tsx`, `frontend/src/styles/global.css`, docs updates | `python -u -m pytest`, `python -u -m pytest tests/integration`, `npm --prefix frontend run test -- --run`, `./scripts/run-local-e2e.ps1 -StartBackend`, `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` | AC-23-01..AC-23-70 PASS_WITH_LIMITATION | Decision Brief baseline comparison in planner result cards currently defaults to "no baseline" unless user is in saved-scenario comparison context; responsive/accessibility confidence is strong at interaction-contract level, but formal pixel-diff/WCAG certification tooling is still not present | BUILD-24 |
 | BUILD-24 | Baseline Context Deepening + Decision Brief Continuity + Scenario Coverage Hardening | Deepen deterministic baseline continuity and baseline-source transparency across planner/workspace/restore flows while preserving canonical planning, scoring, persistence, and API contracts | DONE | 2026-08-26 | `frontend/src/features/decisionBrief/*`, `frontend/src/features/tripPlanning/TripPlanningForm.tsx`, `frontend/src/features/multiCityPlanning/MultiCityPlanningForm.tsx`, `frontend/src/app/App.e2e.local.test.tsx`, docs updates | `python -u -m pytest -q`, `python -u -m pytest -q tests/integration`, `npm --prefix frontend run test -- --run`, `./scripts/run-local-e2e.ps1 -StartBackend`, `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` | AC-24-01..AC-24-68 PASS_WITH_LIMITATION | Full live 22-scenario re-run could not be conclusively completed in this environment session after introducing F04/F06/F08; targeted E2E evidence validated new baseline flows and one assertion defect was fixed | BUILD-25 |
-| BUILD-25 | Release Evidence Closure + Baseline Decision-Brief Validation Hardening | Close BUILD-24 evidence limitations by capturing conclusive full-suite live execution and fail-fast failure-semantics results without changing product/domain behavior | DONE | 2026-08-26 | `docs/PHASE_LEDGER.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/DECISIONS.md` | `python -u -m pytest`, `python -u -m pytest tests/integration`, `npm --prefix frontend run test -- --run`, `./scripts/run-local-e2e.ps1 -StartBackend`, `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` | AC-25-01..AC-25-80 PASS | No blocking product limitations remain from BUILD-24 evidence capture; visual pixel-certification remains intentionally out of scope | BUILD-26 candidate selection |
+| BUILD-25 | Release Evidence Closure + Baseline Decision-Brief Validation Hardening | Close BUILD-24 evidence limitations by capturing conclusive full-suite live execution and fail-fast failure-semantics results without changing product/domain behavior | DONE | 2026-08-26 | `docs/PHASE_LEDGER.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/DECISIONS.md` | `python -u -m pytest`, `python -u -m pytest tests/integration`, `npm --prefix frontend run test -- --run`, `./scripts/run-local-e2e.ps1 -StartBackend`, `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` | AC-25-01..AC-25-80 PASS | No blocking product limitations remain from BUILD-24 evidence capture; visual pixel-certification remains intentionally out of scope | BUILD-26 |
+| BUILD-26 | Product Reality Reset & Value Transformation | Reframe Roametry from validated feature-set to coherent travel decision product through high-impact IA, hierarchy, action-flow, and decision continuity UX improvements with full regression-safe validation | DONE | 2026-08-26 | `frontend/src/app/App.tsx`, `frontend/src/styles/global.css`, `frontend/src/styles/tokens.css`, `frontend/src/features/decisionBrief/DecisionBriefPanel.tsx`, `frontend/src/features/decisionWorkspace/SavedScenarioCard.tsx`, `frontend/src/features/decisionWorkspace/DecisionWorkspace.tsx`, `frontend/src/app/App.e2e.local.test.tsx`, `README.md`, `docs/PHASE_LEDGER.md` | `python -u -m pytest`, `python -u -m pytest tests/integration`, `npm --prefix frontend run test -- --run`, `./scripts/run-local-e2e.ps1 -StartBackend`, `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` | AC-26-01..AC-26-40 PASS_WITH_LIMITATION | Visual validation remains interaction-contract and live-flow based; no screenshot/pixel regression harness in scope | BUILD-27 recommendation |
 
 ## BUILD-17 E2E Scenario Inventory
 - `E2E-A01` - Application loads core planner surfaces.
@@ -920,6 +921,38 @@
 ## BUILD-25 Final Status
 - Status: `PASS`.
 - Final decision: `READY_FOR_BUILD_26`.
+
+## BUILD-26 Product Audit (Reality Reset)
+- First-impression gap: page opened as dense engineering surface collection with unclear primary action.
+- Product-clarity gap: proposition and traveler outcome were present but not explicit enough in the first viewport.
+- Journey gap: planner -> decision brief -> workspace continuity existed technically, but progression cues were weak.
+- Action-hierarchy gap: key actions like restore/plan-first lacked clear visual priority in decision moments.
+- Scanability gap: decision brief content was deterministic but visually flat, reducing practical decision speed.
+- Runtime observation: live local E2E remained functionally strong; one timing-sensitive assertion in `E2E-F07` was hardened to avoid false negatives while preserving behavior.
+
+## BUILD-26 Product Improvements Implemented
+- Rebuilt app entry hierarchy in `frontend/src/app/App.tsx` with clearer value proposition, strong hero CTAs, and explicit workflow strip (`Plan`, `Refine`, `Decide`, `Revisit`).
+- Grouped primary planning surfaces into a coherent desktop-responsive grid and clarified section-level usage intent.
+- Strengthened visual language and spacing in `frontend/src/styles/global.css` (hero treatment, CTA styles, workflow cards, layout balance).
+- Increased content width in `frontend/src/styles/tokens.css` to reduce cramped prototype feel and improve information density.
+- Improved decision continuity messaging in `frontend/src/features/decisionBrief/DecisionBriefPanel.tsx` with deterministic "Next step" guidance.
+- Promoted decision actions in workspace cards and empty-state onboarding (`Restore` and `Plan your first trip`) for clearer primary/secondary hierarchy.
+
+## BUILD-26 Validation Evidence
+- Backend tests: `103 passed` (`python -u -m pytest`).
+- Integration tests: `44 passed` (`python -u -m pytest tests/integration`).
+- Frontend tests: `72 passed, 22 skipped` (`npm --prefix frontend run test -- --run`), `EXITCODE:0`.
+- Live local E2E: `22/22 passed` (`./scripts/run-local-e2e.ps1 -StartBackend`), including `E2E-F07` after timing hardening.
+- Backend-unreachable semantics: explicit failure preserved (`EXITCODE:1`) with clear message using `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553`.
+- Regression scope: BUILD-03..BUILD-25 capabilities remain covered by full backend/frontend/integration/live-E2E matrix.
+
+## BUILD-26 Final Status
+- Status: `PASS_WITH_LIMITATION`.
+- Limitation: no screenshot/pixel-diff tooling in current scope; visual confidence is based on implemented UI changes plus interaction/live-flow evidence.
+- Final decision: `READY_FOR_BUILD_27`.
+
+## BUILD-27 Recommendation
+- Focus on "usable trip" completion value: transform selected option into a compact actionable itinerary workspace (timeline, checklist, export/share-ready summary) without changing deterministic planning contracts.
 
 ## BUILD-17 Acceptance and Traceability Matrix
 | Criterion | Layer | Primary Test Mapping | Expected Outcome | Status |

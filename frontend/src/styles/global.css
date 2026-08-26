@@ -5,7 +5,7 @@
 body {
   margin: 0;
   font-family: Inter, "Segoe UI", Arial, sans-serif;
-  background: linear-gradient(180deg, #f6f8fe 0%, #ffffff 45%);
+  background: linear-gradient(180deg, #f4f7ff 0%, #ffffff 38%);
   color: var(--color-text);
   line-height: 1.45;
 }
@@ -30,6 +30,10 @@ body {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
+}
+
+.hero-card {
+  background: linear-gradient(180deg, #ffffff 0%, #f8faff 100%);
 }
 
 .hero-card,
@@ -89,11 +93,82 @@ h2 {
   font-weight: 600;
 }
 
+.hero-cta-row {
+  margin-top: var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.primary-link-button,
+.secondary-link-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.6rem;
+  border-radius: var(--radius-md);
+  padding: 0.65rem 1rem;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.primary-link-button {
+  background: var(--color-brand);
+  color: var(--color-brand-contrast);
+}
+
+.secondary-link-button {
+  background: #fff;
+  border: 1px solid var(--color-border);
+  color: #243061;
+}
+
+.primary-link-button:hover,
+.secondary-link-button:hover {
+  filter: brightness(0.98);
+}
+
 .journey-map {
   margin-top: var(--space-4);
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+.workflow-strip {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.workflow-strip article {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: #fbfcff;
+  padding: var(--space-4);
+  min-width: 0;
+}
+
+.workflow-strip h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.workflow-strip p {
+  margin: 0.4rem 0 0;
+  color: var(--color-subtle);
+}
+
+.app-primary-grid {
+  display: grid;
+  gap: var(--space-5, 1.25rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+.explore-grid {
+  display: grid;
+  gap: var(--space-4);
 }
 
 .journey-step {
@@ -302,6 +377,11 @@ button:focus-visible {
   color: #263062;
   max-width: 100%;
   overflow-wrap: anywhere;
+}
+
+.trip-action-row .primary-button,
+.trip-option-actions .primary-button {
+  grid-column: auto;
 }
 
 .result-card h3,
@@ -705,6 +785,14 @@ button:focus-visible {
 }
 
 @media (max-width: 1024px) {
+  .workflow-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .app-primary-grid {
+    grid-template-columns: 1fr;
+  }
+
   .comparison-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -739,6 +827,19 @@ button:focus-visible {
   }
 
   .preview-form {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-cta-row {
+    grid-template-columns: 1fr;
+  }
+
+  .primary-link-button,
+  .secondary-link-button {
+    width: 100%;
+  }
+
+  .workflow-strip {
     grid-template-columns: 1fr;
   }
 

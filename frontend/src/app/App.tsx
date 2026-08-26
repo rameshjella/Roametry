@@ -105,15 +105,18 @@ export function App() {
       <section className="hero-card" aria-labelledby="roametry-title">
         <p className="brand">Roametry</p>
         <h1 id="roametry-title">
-          Plan, compare, and choose your next trip with confidence.
+          From travel idea to confident decision in one place.
         </h1>
         <p className="subtext">
-          Roametry helps you move from travel intent to a confident decision with
-          deterministic options, clear trade-offs, and save-and-restore continuity.
+          Tell Roametry where you want to go, when you want to travel, and what matters most.
+          Roametry composes realistic options, explains trade-offs, and helps you keep a decision
+          you can revisit.
         </p>
-        <p className="hero-guidance">
-          Follow the journey: plan once, refine preferences, compare options, and save your decision.
-        </p>
+        <div className="hero-cta-row" aria-label="Primary journey shortcuts">
+          <a className="primary-link-button" href="#journey-single">Start trip planning</a>
+          <a className="secondary-link-button" href="#journey-workspace">Open decision workspace</a>
+          <a className="secondary-link-button" href="#journey-multi">Plan a multi-city journey</a>
+        </div>
         <nav className="journey-map" aria-label="Roametry planning journey">
           <a className="journey-step" href="#journey-single">1. Start with one destination</a>
           <a className="journey-step" href="#journey-multi">2. Expand to multiple cities</a>
@@ -122,38 +125,59 @@ export function App() {
         </nav>
       </section>
 
-      <section id="journey-single" className="app-journey-section" aria-label="Single destination planning flow">
-        <p className="app-journey-kicker">Plan</p>
-        <p className="app-journey-intro">
-          Start with one destination to get a complete flight + stay view, then refine with preferences.
-        </p>
-        <TripPlanningForm
-          restoreScenarioRequestId={tripRestoreRequestId}
-          onRestoreScenarioRequestHandled={() => setTripRestoreRequestId(null)}
-          workspaceSyncToken={workspaceSyncToken}
-          onWorkspaceChanged={onWorkspaceChanged}
-          onDecisionStateChange={onTripDecisionStateChange}
-        />
+      <section className="surface-card workflow-strip" aria-label="How Roametry helps you decide">
+        <article>
+          <h2>Plan</h2>
+          <p>Enter one trip request once. Roametry builds coherent flight + stay options.</p>
+        </article>
+        <article>
+          <h2>Refine</h2>
+          <p>Use Must, Prefer, and Avoid controls to shape ranking without hidden AI behavior.</p>
+        </article>
+        <article>
+          <h2>Decide</h2>
+          <p>Use Decision Brief and baseline comparison to understand trade-offs clearly.</p>
+        </article>
+        <article>
+          <h2>Revisit</h2>
+          <p>Save, restore, compare, and keep continuity in the Decision Workspace.</p>
+        </article>
       </section>
 
-      <section id="journey-multi" className="app-journey-section" aria-label="Multi-city planning flow">
-        <p className="app-journey-kicker">Expand</p>
-        <p className="app-journey-intro">
-          Build ordered legs and stays when your trip spans multiple cities.
-        </p>
-        <MultiCityPlanningForm
-          restoreScenarioRequestId={multiCityRestoreRequestId}
-          onRestoreScenarioRequestHandled={() => setMultiCityRestoreRequestId(null)}
-          workspaceSyncToken={workspaceSyncToken}
-          onWorkspaceChanged={onWorkspaceChanged}
-          onDecisionStateChange={onMultiCityDecisionStateChange}
-        />
+      <section className="app-primary-grid" aria-label="Primary planning surfaces">
+        <section id="journey-single" className="app-journey-section" aria-label="Single destination planning flow">
+          <p className="app-journey-kicker">Plan</p>
+          <p className="app-journey-intro">
+            Start here for most trips. Build one complete option set, refine preferences, then compare.
+          </p>
+          <TripPlanningForm
+            restoreScenarioRequestId={tripRestoreRequestId}
+            onRestoreScenarioRequestHandled={() => setTripRestoreRequestId(null)}
+            workspaceSyncToken={workspaceSyncToken}
+            onWorkspaceChanged={onWorkspaceChanged}
+            onDecisionStateChange={onTripDecisionStateChange}
+          />
+        </section>
+
+        <section id="journey-multi" className="app-journey-section" aria-label="Multi-city planning flow">
+          <p className="app-journey-kicker">Expand</p>
+          <p className="app-journey-intro">
+            Use this when the trip has multiple stops. Keep leg order, stay dates, and journey totals aligned.
+          </p>
+          <MultiCityPlanningForm
+            restoreScenarioRequestId={multiCityRestoreRequestId}
+            onRestoreScenarioRequestHandled={() => setMultiCityRestoreRequestId(null)}
+            workspaceSyncToken={workspaceSyncToken}
+            onWorkspaceChanged={onWorkspaceChanged}
+            onDecisionStateChange={onMultiCityDecisionStateChange}
+          />
+        </section>
       </section>
 
       <section id="journey-workspace" className="app-journey-section" aria-label="Decision and comparison flow">
         <p className="app-journey-kicker">Decide</p>
         <p className="app-journey-intro">
-          Compare saved decisions, keep a baseline, and restore the option you want to finalize.
+          Move from options to commitment: compare saved decisions, keep a baseline, and restore what you want to finalize.
         </p>
         <DecisionWorkspace
           scenarios={scenarios}
@@ -212,11 +236,13 @@ export function App() {
       <section id="journey-discovery" className="app-journey-section" aria-label="Domain discovery flow">
         <p className="app-journey-kicker">Explore</p>
         <p className="app-journey-intro">
-          Use individual discovery tools when you want quick validation for flights, stays, or request readiness.
+          Use individual tools for quick domain checks when you are not running the full planner workflow.
         </p>
-        <HotelDiscoveryForm />
-        <FlightDiscoveryForm />
-        <PlanningPreviewForm />
+        <div className="explore-grid">
+          <HotelDiscoveryForm />
+          <FlightDiscoveryForm />
+          <PlanningPreviewForm />
+        </div>
       </section>
     </main>
   );

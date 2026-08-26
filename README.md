@@ -3,7 +3,7 @@
 Roametry is an intelligent travel-planning application focused on explainable, personalized, and adaptable trip planning.
 
 ## Current Status
-BUILD-25 is complete.
+BUILD-26 is complete.
 
 Roametry now includes deterministic single-destination and multi-city planning,
 what-if scenario analysis, local-first decision continuity, preference-aware
@@ -11,6 +11,15 @@ planning, bounded constraint recovery with structured diagnostics, and a
 traceable local quality-gate E2E suite:
 
 React UI -> API client -> FastAPI API -> MultiCityPlanningService + TripPlanningService + TripScenarioService + TripConstraintRecoveryService orchestration boundaries -> FlightSearchService + HotelSearchService -> provider boundaries -> deterministic trip composition -> deep comparison and what-if analysis -> local Decision Workspace save/restore/recalculate.
+
+## What BUILD-26 Implements
+- Product reality reset focused on usefulness and first-impression clarity, not additional validation-only scope.
+- Stronger entry experience in `frontend/src/app/App.tsx`: explicit product promise, primary CTAs, and a clear `Plan -> Refine -> Decide -> Revisit` journey strip.
+- Coherent information architecture: primary planning surfaces grouped with clearer use-context, workspace/decision flow reframed for commitment, and domain tools positioned as secondary exploration.
+- Visual hierarchy uplift across shared styles (`frontend/src/styles/global.css`, `frontend/src/styles/tokens.css`) with improved spacing, action prominence, and desktop information density.
+- Decision continuity clarity upgraded via deterministic "Next step" guidance in the Decision Brief and stronger primary action hierarchy in Decision Workspace cards/empty state.
+- Full matrix revalidated: backend tests passing, integration tests passing, frontend tests passing, live local E2E `22/22` passing, and backend-unreachable failure semantics preserved (`exit code 1`, explicit message).
+- No API contract changes, no persistence/schema changes, no deterministic-domain logic rewrites, and no dependency additions.
 
 ## What BUILD-25 Implements
 - Release-evidence closure for BUILD-24 baseline-continuity work with conclusive post-fix execution capture.
