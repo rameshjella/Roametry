@@ -5,6 +5,7 @@ import {
   type BuildMultiCityItineraryInput,
   type BuildSingleTripItineraryInput,
   type ItineraryDay,
+  type ItineraryDayEvent,
   type SavedItineraryDefinition,
 } from "./types";
 
@@ -106,31 +107,82 @@ function buildSingleTripDays(dates: string[], option: TripOption): ItineraryDay[
     const dayNumber = index + 1;
     const isArrivalDay = index === 0;
     const isDepartureDay = index === dates.length - 1;
-    const items: string[] = [];
+    const events: ItineraryDayEvent[] = [];
 
     if (isArrivalDay) {
-      items.push(
-        `Arrival flight: ${option.flight.origin.code} to ${option.flight.destination.code} (${option.flight.airline.name} ${option.flight.flight_number})`
+      events.push(
+        event(
+          dayNumber,
+          "arrival-flight",
+          "CONFIRMED",
+          "Selected transportation",
+          `${option.flight.origin.code} to ${option.flight.destination.code} (${option.flight.airline.name} ${option.flight.flight_number}), ${option.flight.duration_text}, ${option.flight.stops} stop(s)`
+        )
       );
-      items.push(`Known travel duration: ${option.flight.duration_text}`);
-      items.push(
-        `Accommodation check-in window starts ${option.stay_summary.check_in_date} at ${option.hotel.property_name}`
+      events.push(
+        event(
+          dayNumber,
+          "check-in",
+          "CONFIRMED",
+          "Accommodation",
+          `Check-in starts ${option.stay_summary.check_in_date} at ${option.hotel.property_name}`
+        )
+      );
+      events.push(
+        event(
+          dayNumber,
+          "trip-context",
+          "USER_PROVIDED",
+          "Trip context",
+          `Stay city ${option.stay_summary.city}, ${option.stay_summary.nights} night(s)`
+        )
       );
     } else if (isDepartureDay) {
-      items.push(`Accommodation stay ends on ${option.stay_summary.check_out_date}`);
-      items.push(
-        "Return travel details are shown only when available in canonical planning data."
+      events.push(
+        event(
+          dayNumber,
+          "check-out",
+          "CONFIRMED",
+          "Accommodation",
+          `Stay checkout date ${option.stay_summary.check_out_date} at ${option.hotel.property_name}`
+        )
+      );
+      events.push(
+        event(
+          dayNumber,
+          "return-travel",
+          "UNAVAILABLE",
+          "Return transportation",
+          "Return-leg details are unavailable in the current canonical payload."
+        )
       );
     } else {
-      items.push(`Trip day in ${option.stay_summary.city}.`);
-      items.push("No additional scheduled transport changes captured for this day.");
+      events.push(
+        event(
+          dayNumber,
+          "stay-day",
+          "CONFIRMED",
+          "Accommodation",
+          `Planned stay at ${option.hotel.property_name} in ${option.stay_summary.city}`
+        )
+      );
+      events.push(
+        event(
+          dayNumber,
+          "placeholder",
+          "PLACEHOLDER",
+          "Planning placeholder",
+          "Add day plans or activities once you decide specific bookings."
+        )
+      );
     }
 
     return {
       day_number: dayNumber,
       date,
       title: isArrivalDay ? "Arrival" : isDepartureDay ? "Departure" : "Trip day",
-      items,
+      location: option.stay_summary.city,
+      events,
     };
   });
 }
@@ -142,39 +194,119 @@ function buildMultiCityDays(dates: string[], option: MultiCityTripOption): Itine
 
   return dates.map((date, index) => {
     const dayNumber = index + 1;
-    const items: string[] = [];
-
-    option.legs
+    const events: ItineraryDayEvent[] = [];
+    const transitionLegs = option.legs
       .filter((leg) => leg.departure_date === date)
-      .forEach((leg) => {
-        items.push(
-          `Leg ${leg.sequence}: ${leg.origin_airport_code} to ${leg.destination_airport_code} (${leg.flight.airline.name} ${leg.flight.flight_number})`
-        );
-      });
-
-    option.stays
+      .sort((left, right) => left.sequence - right.sequence);
+    const checkIns = option.stays
       .filter((stay) => stay.check_in_date === date)
-      .forEach((stay) => {
-        items.push(`Check-in: ${stay.hotel.property_name}, ${stay.destination_city}`);
-      });
-
-    option.stays
+      .sort((left, right) => left.sequence - right.sequence);
+    const checkOuts = option.stays
       .filter((stay) => stay.check_out_date === date)
-      .forEach((stay) => {
-        items.push(`Check-out: ${stay.hotel.property_name}, ${stay.destination_city}`);
-      });
+      .sort((left, right) => left.sequence - right.sequence);
 
-    if (items.length === 0) {
-      items.push("No scheduled travel or stay transitions captured for this day.");
+    transitionLegs.forEach((leg) => {
+      events.push(
+        event(
+          dayNumber,
+          `leg-${leg.sequence}`,
+          "CONFIRMED",
+          "City transition",
+          `Leg ${leg.sequence}: ${leg.origin_airport_code} to ${leg.destination_airport_code} (${leg.flight.airline.name} ${leg.flight.flight_number}), ${leg.flight.duration_text}, ${leg.flight.stops} stop(s)`
+        )
+      );
+    });
+
+    checkIns.forEach((stay) => {
+      events.push(
+        event(
+          dayNumber,
+          `stay-in-${stay.sequence}`,
+          "CONFIRMED",
+          "Accommodation check-in",
+          `${stay.hotel.property_name}, ${stay.destination_city}`
+        )
+      );
+    });
+
+    checkOuts.forEach((stay) => {
+      events.push(
+        event(
+          dayNumber,
+          `stay-out-${stay.sequence}`,
+          "CONFIRMED",
+          "Accommodation check-out",
+          `${stay.hotel.property_name}, ${stay.destination_city}`
+        )
+      );
+    });
+
+    if (events.length === 0) {
+      events.push(
+        event(
+          dayNumber,
+          "placeholder",
+          "PLACEHOLDER",
+          "Planning placeholder",
+          "No confirmed city transition or stay transition for this day yet."
+        )
+      );
     }
+
+    events.push(
+      event(
+        dayNumber,
+        "trip-context",
+        "USER_PROVIDED",
+        "Trip context",
+        `Multi-city journey day ${dayNumber} based on selected route ${option.route}`
+      )
+    );
 
     return {
       day_number: dayNumber,
       date,
-      title: dayNumber === 1 ? "Journey begins" : "Trip day",
-      items,
+      title:
+        transitionLegs.length > 0
+          ? "Travel day"
+          : dayNumber === 1
+            ? "Journey begins"
+            : "Trip day",
+      location: resolveMultiCityLocation(date, option),
+      events,
     };
   });
+}
+
+function resolveMultiCityLocation(date: string, option: MultiCityTripOption): string {
+  const activeStay = option.stays.find(
+    (stay) => date >= stay.check_in_date && date < stay.check_out_date
+  );
+  if (activeStay) {
+    return activeStay.destination_city;
+  }
+
+  const transition = option.legs.find((leg) => leg.departure_date === date);
+  if (transition) {
+    return `${transition.origin_airport_code} to ${transition.destination_airport_code}`;
+  }
+
+  return "Location not yet confirmed";
+}
+
+function event(
+  dayNumber: number,
+  suffix: string,
+  kind: ItineraryDayEvent["kind"],
+  title: string,
+  detail: string
+): ItineraryDayEvent {
+  return {
+    id: `d${dayNumber}-${suffix}`,
+    kind,
+    title,
+    detail,
+  };
 }
 
 function summarizeBrief(brief: DecisionBrief): string {

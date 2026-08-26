@@ -1034,6 +1034,58 @@ button:focus-visible {
   gap: var(--space-3);
 }
 
+.itinerary-day-card {
+  gap: var(--space-2);
+}
+
+.itinerary-day-current {
+  border-color: #90a7ff;
+  box-shadow: 0 0 0 1px #dbe4ff;
+}
+
+.itinerary-day-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.itinerary-day-events {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.itinerary-day-events li {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.itinerary-day-events .source-badge {
+  justify-self: start;
+}
+
+.itinerary-event-confirmed {
+  border-color: #b5dfc8;
+  background: #eefbf3;
+}
+
+.itinerary-event-user_provided {
+  border-color: #bad6ff;
+  background: #eef5ff;
+}
+
+.itinerary-event-placeholder {
+  border-color: #d8dbe7;
+  background: #f8f9fd;
+}
+
+.itinerary-event-unavailable {
+  border-color: #f1c6cc;
+  background: #fff5f6;
+}
+
 @media (max-width: 1024px) {
   .app-header {
     grid-template-columns: 1fr auto;
@@ -1208,6 +1260,11 @@ button:focus-visible {
   }
 
   .itinerary-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .itinerary-day-header {
     flex-direction: column;
     align-items: flex-start;
   }

@@ -70,7 +70,9 @@ export class LocalItineraryRepository {
       if (!Array.isArray(parsed)) {
         return [];
       }
-      return parsed.filter(isSavedItineraryDefinition);
+      return parsed
+        .map((item) => sanitizeItinerary(item))
+        .filter((item): item is SavedItineraryDefinition => item !== null);
     } catch {
       throw new ItineraryRepositoryError(
         "Saved itineraries are unavailable due to local storage data issues."
@@ -137,8 +139,108 @@ function isItineraryDay(value: unknown): boolean {
     typeof candidate.day_number === "number" &&
     typeof candidate.date === "string" &&
     typeof candidate.title === "string" &&
+    typeof candidate.location === "string" &&
+    Array.isArray(candidate.events) &&
+    candidate.events.every(isItineraryEvent)
+  );
+}
+
+function isItineraryEvent(value: unknown): boolean {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.id === "string" &&
+    (candidate.kind === "CONFIRMED" ||
+      candidate.kind === "USER_PROVIDED" ||
+      candidate.kind === "PLACEHOLDER" ||
+      candidate.kind === "UNAVAILABLE") &&
+    typeof candidate.title === "string" &&
+    typeof candidate.detail === "string"
+  );
+}
+
+function sanitizeItinerary(value: unknown): SavedItineraryDefinition | null {
+  if (!value || typeof value !== "object") {
+    return null;
+  }
+
+  const candidate = value as Record<string, unknown>;
+  if (!Array.isArray(candidate.days)) {
+    return null;
+  }
+
+  const normalizedDays = candidate.days
+    .map((day, index) => sanitizeDay(day, index + 1))
+    .filter((day): day is SavedItineraryDefinition["days"][number] => day !== null);
+
+  const normalized: Record<string, unknown> = {
+    ...candidate,
+    days: normalizedDays,
+  };
+
+  return isSavedItineraryDefinition(normalized) ? (normalized as SavedItineraryDefinition) : null;
+}
+
+function sanitizeDay(value: unknown, fallbackDayNumber: number): SavedItineraryDefinition["days"][number] | null {
+  if (!value || typeof value !== "object") {
+    return null;
+  }
+
+  const candidate = value as Record<string, unknown>;
+
+  if (isItineraryDay(candidate)) {
+    return candidate;
+  }
+
+  if (
+    typeof candidate.day_number === "number" &&
+    typeof candidate.date === "string" &&
+    typeof candidate.title === "string" &&
     Array.isArray(candidate.items) &&
     candidate.items.every((item) => typeof item === "string")
-  );
+  ) {
+    const events = candidate.items.map((item, index) => ({
+      id: `d${candidate.day_number}-legacy-${index + 1}`,
+      kind:
+        item.includes("No ") || item.includes("only when available")
+          ? ("PLACEHOLDER" as const)
+          : ("CONFIRMED" as const),
+      title: "Legacy timeline item",
+      detail: item,
+    }));
+
+    return {
+      day_number: candidate.day_number,
+      date: candidate.date,
+      title: candidate.title,
+      location: "Location not yet confirmed",
+      events,
+    };
+  }
+
+  if (
+    typeof candidate.date === "string" &&
+    typeof candidate.title === "string" &&
+    Array.isArray(candidate.events) &&
+    candidate.events.every(isItineraryEvent)
+  ) {
+    return {
+      day_number:
+        typeof candidate.day_number === "number"
+          ? candidate.day_number
+          : fallbackDayNumber,
+      date: candidate.date,
+      title: candidate.title,
+      location:
+        typeof candidate.location === "string"
+          ? candidate.location
+          : "Location not yet confirmed",
+      events: candidate.events,
+    };
+  }
+
+  return null;
 }
 

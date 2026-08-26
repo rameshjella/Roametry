@@ -30,7 +30,7 @@ function createMemoryStorage(): Storage {
 function sampleItinerary(id: string, scenarioId: string): SavedItineraryDefinition {
   return {
     id,
-    schema_version: 1,
+    schema_version: 2,
     scenario_id: scenarioId,
     journey_kind: "SINGLE_TRIP",
     trip_name: "Goa Family Plan",
@@ -52,7 +52,15 @@ function sampleItinerary(id: string, scenarioId: string): SavedItineraryDefiniti
         day_number: 1,
         date: "2026-12-10",
         title: "Arrival",
-        items: ["Arrival flight available in canonical payload."],
+        location: "Goa",
+        events: [
+          {
+            id: "d1-arrival-flight",
+            kind: "CONFIRMED",
+            title: "Selected transportation",
+            detail: "Arrival flight available in canonical payload.",
+          },
+        ],
       },
     ],
     created_at: "2026-08-25T10:00:00Z",
@@ -99,6 +107,38 @@ describe("LocalItineraryRepository", () => {
     const repo = new LocalItineraryRepository(storage);
 
     expect(repo.list()).toHaveLength(0);
+  });
+
+  it("migrates legacy day items into structured timeline events", () => {
+    const storage = createMemoryStorage();
+    storage.setItem(
+      "roametry.saved_itineraries.v1",
+      JSON.stringify([
+        {
+          ...sampleItinerary("it-legacy", "scenario-legacy"),
+          schema_version: 1,
+          days: [
+            {
+              day_number: 1,
+              date: "2026-12-10",
+              title: "Arrival",
+              items: [
+                "Arrival flight: HYD to GOI",
+                "No scheduled travel or stay transitions captured for this day.",
+              ],
+            },
+          ],
+        },
+      ])
+    );
+
+    const repo = new LocalItineraryRepository(storage);
+    const migrated = repo.list();
+
+    expect(migrated).toHaveLength(1);
+    expect(migrated[0].days[0].events).toHaveLength(2);
+    expect(migrated[0].days[0].events[0].kind).toBe("CONFIRMED");
+    expect(migrated[0].days[0].events[1].kind).toBe("PLACEHOLDER");
   });
 });
 

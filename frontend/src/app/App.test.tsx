@@ -610,7 +610,7 @@ describe("App hotel discovery", () => {
 
     expect(await screen.findByText(/multi-city itinerary created/i)).toBeVisible();
     expect(screen.getByRole("heading", { name: /chronological itinerary/i })).toBeVisible();
-    expect(screen.getByText(/journey begins/i)).toBeVisible();
+    expect(screen.getByText(/travel day/i)).toBeVisible();
   });
 
   it("submits valid hotel search and renders stay details", async () => {

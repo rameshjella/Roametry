@@ -6,15 +6,29 @@ import type {
   TripPlanningResponse,
 } from "../../types/trips";
 
-export const ITINERARY_SCHEMA_VERSION = 1;
+export const ITINERARY_SCHEMA_VERSION = 2;
 
 export type ItineraryStatus = "PLANNING" | "CHOSEN" | "BUILDING" | "READY";
+
+export type ItineraryEventKind =
+  | "CONFIRMED"
+  | "USER_PROVIDED"
+  | "PLACEHOLDER"
+  | "UNAVAILABLE";
+
+export type ItineraryDayEvent = {
+  id: string;
+  kind: ItineraryEventKind;
+  title: string;
+  detail: string;
+};
 
 export type ItineraryDay = {
   day_number: number;
   date: string;
   title: string;
-  items: string[];
+  location: string;
+  events: ItineraryDayEvent[];
 };
 
 export type SavedItineraryDefinition = {
@@ -68,5 +82,18 @@ export function itineraryStatusLabel(status: ItineraryStatus): string {
     return "Building";
   }
   return "Ready";
+}
+
+export function itineraryEventKindLabel(kind: ItineraryEventKind): string {
+  if (kind === "CONFIRMED") {
+    return "Confirmed";
+  }
+  if (kind === "USER_PROVIDED") {
+    return "User provided";
+  }
+  if (kind === "PLACEHOLDER") {
+    return "Planning placeholder";
+  }
+  return "Unavailable information";
 }
 

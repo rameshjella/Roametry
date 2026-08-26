@@ -207,6 +207,26 @@ const multiCityResponse: MultiCityPlanningResponse = {
           departure_date: "2026-12-10",
           flight: singleTripResponse.trip_options[0].flight,
         },
+        {
+          sequence: 2,
+          origin_airport_code: "DEL",
+          destination_airport_code: "GOI",
+          departure_date: "2026-12-12",
+          flight: {
+            ...singleTripResponse.trip_options[0].flight,
+            option_id: "F-2",
+            origin: {
+              ...singleTripResponse.trip_options[0].flight.origin,
+              code: "DEL",
+              city: "Delhi",
+            },
+            destination: {
+              ...singleTripResponse.trip_options[0].flight.destination,
+              code: "GOI",
+              city: "Goa",
+            },
+          },
+        },
       ],
       stays: [
         {
@@ -223,6 +243,15 @@ const multiCityResponse: MultiCityPlanningResponse = {
               city: "Delhi",
             },
           },
+        },
+        {
+          sequence: 2,
+          destination_city: "Goa",
+          check_in_date: "2026-12-12",
+          check_out_date: "2026-12-14",
+          travelers: 2,
+          rooms: 1,
+          hotel: singleTripResponse.trip_options[0].hotel,
         },
       ],
       pricing_summary: singleTripResponse.trip_options[0].pricing_summary,
@@ -267,10 +296,13 @@ describe("itineraryBuilder", () => {
     expect(itinerary.trip_name).toBe("Goa - Balanced");
     expect(itinerary.selected_plan_id).toBe("TRIP-1");
     expect(itinerary.days.length).toBe(4);
-    expect(itinerary.days[0].items.join(" ")).toMatch(/arrival flight/i);
+    expect(itinerary.days[0].location).toBe("Goa");
+    expect(itinerary.days[0].events[0].kind).toBe("CONFIRMED");
+    expect(itinerary.days[0].events.map((item) => item.detail).join(" ")).toMatch(/hyd to goi/i);
+    expect(itinerary.days[1].events.some((item) => item.kind === "PLACEHOLDER")).toBe(true);
   });
 
-  it("builds a multi-city itinerary with date-ordered known leg and stay transitions", () => {
+  it("builds a multi-city itinerary with deterministic day ordering and visible city transitions", () => {
     const itinerary = buildMultiCityItinerary({
       scenarioId: "scenario-2",
       scenarioName: "HYD to GOI - Multi-City",
@@ -284,8 +316,13 @@ describe("itineraryBuilder", () => {
 
     expect(itinerary.journey_kind).toBe("MULTI_CITY");
     expect(itinerary.days[0].date).toBe("2026-12-10");
-    expect(itinerary.days[0].items.join(" ")).toMatch(/leg 1/i);
-    expect(itinerary.days.some((item) => item.date === "2026-12-12")).toBe(true);
+    expect(itinerary.days[0].events[0].title).toMatch(/city transition/i);
+    expect(itinerary.days[0].events[0].detail).toMatch(/leg 1/i);
+    expect(itinerary.days[0].location).toMatch(/delhi|hyd to del/i);
+    const transitionDay = itinerary.days.find((item) => item.date === "2026-12-12");
+    expect(transitionDay).toBeTruthy();
+    expect(transitionDay?.events.some((item) => item.title.toLowerCase().includes("check-out"))).toBe(true);
+    expect(transitionDay?.events.some((item) => item.title.toLowerCase().includes("check-in"))).toBe(true);
   });
 });
 

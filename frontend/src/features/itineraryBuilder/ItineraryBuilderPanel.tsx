@@ -1,4 +1,7 @@
+import { useMemo, useState } from "react";
+
 import {
+  itineraryEventKindLabel,
   itineraryStatusLabel,
   type ItineraryStatus,
   type SavedItineraryDefinition,
@@ -13,6 +16,24 @@ export function ItineraryBuilderPanel({
   onStatusChange: (status: ItineraryStatus) => void;
   onDelete: () => void;
 }) {
+  const today = useMemo(() => formatDate(new Date()), []);
+  const [expandedDays, setExpandedDays] = useState<Record<number, boolean>>({});
+
+  const isExpanded = (dayNumber: number, date: string, state?: Record<number, boolean>) => {
+    const snapshot = state ?? expandedDays;
+    if (dayNumber in snapshot) {
+      return Boolean(snapshot[dayNumber]);
+    }
+    return dayNumber === 1 || date === today;
+  };
+
+  const toggleDay = (dayNumber: number, date: string) => {
+    setExpandedDays((current) => ({
+      ...current,
+      [dayNumber]: !isExpanded(dayNumber, date, current),
+    }));
+  };
+
   return (
     <section className="result-card itinerary-builder" aria-labelledby={`itinerary-${itinerary.id}`}>
       <div className="itinerary-header">
@@ -70,25 +91,66 @@ export function ItineraryBuilderPanel({
 
       <section aria-label="Itinerary timeline" className="itinerary-days">
         <h4>Chronological itinerary</h4>
+        <p className="status-note">
+          Event labels: Confirmed, User provided, Planning placeholder, Unavailable information.
+        </p>
         {itinerary.days.length === 0 ? (
           <p className="status-note">No date range is available to build daily structure yet.</p>
         ) : (
           itinerary.days.map((day) => (
-            <article key={`${itinerary.id}-day-${day.day_number}`} className="journey-leg-card">
-              <h5>
-                Day {day.day_number} - {day.date}
-              </h5>
-              <p className="status-note">{day.title}</p>
-              <ul>
-                {day.items.map((item) => (
-                  <li key={`${itinerary.id}-${day.day_number}-${item}`}>{item}</li>
-                ))}
-              </ul>
+            <article
+              key={`${itinerary.id}-day-${day.day_number}`}
+              className={`journey-leg-card itinerary-day-card ${day.date === today ? "itinerary-day-current" : ""}`}
+            >
+              <div className="itinerary-day-header">
+                <div>
+                  <h5>
+                    Day {day.day_number} - {day.date}
+                  </h5>
+                  <p className="status-note">{day.title}</p>
+                  <p className="status-note">Location: {day.location}</p>
+                </div>
+                <div className="trip-option-actions">
+                  {day.date === today ? <p className="source-badge">Current day</p> : null}
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    aria-expanded={isExpanded(day.day_number, day.date)}
+                    onClick={() => toggleDay(day.day_number, day.date)}
+                  >
+                    {isExpanded(day.day_number, day.date) ? "Collapse day" : "Expand day"}
+                  </button>
+                </div>
+              </div>
+              {isExpanded(day.day_number, day.date) ? (
+                <ul className="itinerary-day-events">
+                  {day.events.map((item) => (
+                    <li key={`${itinerary.id}-${day.day_number}-${item.id}`}>
+                      <p className={`source-badge itinerary-event-${item.kind.toLowerCase()}`}>
+                        {itineraryEventKindLabel(item.kind)}
+                      </p>
+                      <p>
+                        <strong>{item.title}:</strong> {item.detail}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </article>
           ))
         )}
+        <p className="status-note">
+          Next action: fill placeholders with your own plans and keep itinerary status updated as bookings are confirmed.
+        </p>
       </section>
     </section>
   );
+}
+
+function formatDate(value: Date): string {
+  const year = value.getFullYear();
+  const month = `${value.getMonth() + 1}`.padStart(2, "0");
+  const day = `${value.getDate()}`.padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
