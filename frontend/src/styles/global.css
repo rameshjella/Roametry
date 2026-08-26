@@ -1014,6 +1014,79 @@ button:focus-visible {
   gap: var(--space-3);
 }
 
+.trip-brief-artifact {
+  border: 1px solid #cad6ff;
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, #f8faff 0%, #ffffff 70%);
+  padding: var(--space-4);
+  display: grid;
+  gap: var(--space-3);
+}
+
+.trip-brief-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.trip-brief-header h4,
+.trip-brief-header p,
+.trip-brief-section h5,
+.trip-brief-section p,
+.trip-brief-section ol,
+.trip-brief-section ul,
+.trip-brief-overview-grid dt,
+.trip-brief-overview-grid dd {
+  margin: 0;
+}
+
+.trip-brief-section {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.trip-brief-section ul {
+  padding-left: 1.1rem;
+}
+
+.trip-brief-days-list {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: 1.2rem;
+}
+
+.trip-brief-days-list > li {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.trip-brief-overview-grid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.trip-brief-overview-grid div {
+  border: 1px solid #d8e0ff;
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  padding: 0.55rem 0.65rem;
+  display: grid;
+  gap: 0.18rem;
+}
+
+.trip-brief-overview-grid dt {
+  color: #4a568b;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.trip-brief-overview-grid dd {
+  font-weight: 600;
+  color: #26326d;
+}
+
 .itinerary-header {
   display: flex;
   justify-content: space-between;
@@ -1264,6 +1337,15 @@ button:focus-visible {
     align-items: flex-start;
   }
 
+  .trip-brief-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .trip-brief-overview-grid {
+    grid-template-columns: 1fr;
+  }
+
   .itinerary-day-header {
     flex-direction: column;
     align-items: flex-start;
@@ -1319,3 +1401,58 @@ button:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+@media print {
+  body {
+    background: #fff;
+    color: #111;
+  }
+
+  .app-header,
+  .hero-card,
+  .workflow-strip,
+  .app-primary-nav,
+  .mobile-nav-toggle,
+  .app-header-cta,
+  .trip-action-row,
+  .comparison-workspace,
+  .decision-workspace,
+  .no-print {
+    display: none !important;
+  }
+
+  .app-shell,
+  .app-primary-grid,
+  .app-journey-section,
+  .result-card,
+  .trip-brief-artifact {
+    max-width: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: #fff;
+  }
+
+  .itinerary-builder {
+    gap: 0.6rem;
+  }
+
+  .trip-brief-overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .trip-brief-overview-grid div,
+  .journey-leg-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    border: 1px solid #ccc;
+  }
+
+  .itinerary-day-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+

@@ -119,6 +119,7 @@ function isSavedItineraryDefinition(value: unknown): value is SavedItineraryDefi
     typeof candidate.decision_summary === "string" &&
     typeof candidate.transportation_summary === "string" &&
     typeof candidate.accommodation_summary === "string" &&
+    (candidate.trip_brief === undefined || isTripBriefArtifact(candidate.trip_brief)) &&
     (candidate.status === "PLANNING" ||
       candidate.status === "CHOSEN" ||
       candidate.status === "BUILDING" ||
@@ -127,6 +128,98 @@ function isSavedItineraryDefinition(value: unknown): value is SavedItineraryDefi
     candidate.days.every(isItineraryDay) &&
     typeof candidate.created_at === "string" &&
     typeof candidate.updated_at === "string"
+  );
+}
+
+function isTripBriefArtifact(value: unknown): boolean {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.title === "string" &&
+    (candidate.journey_kind === "SINGLE_TRIP" || candidate.journey_kind === "MULTI_CITY") &&
+    typeof candidate.route === "string" &&
+    typeof candidate.start_date === "string" &&
+    typeof candidate.end_date === "string" &&
+    typeof candidate.travelers === "number" &&
+    typeof candidate.rooms === "number" &&
+    (candidate.trip_type === "ROUND_TRIP" || candidate.trip_type === "ONE_WAY") &&
+    typeof candidate.selected_transportation === "string" &&
+    typeof candidate.accommodation === "string" &&
+    typeof candidate.decision_summary === "string" &&
+    isTripBriefPreferenceSummary(candidate.preference_summary) &&
+    isTripBriefBaseline(candidate.baseline) &&
+    Array.isArray(candidate.tradeoffs) &&
+    candidate.tradeoffs.every((item) => typeof item === "string") &&
+    Array.isArray(candidate.caveats) &&
+    candidate.caveats.every((item) => typeof item === "string") &&
+    Array.isArray(candidate.provenance_notes) &&
+    candidate.provenance_notes.every((item) => typeof item === "string") &&
+    Array.isArray(candidate.days) &&
+    candidate.days.every(isTripBriefDay)
+  );
+}
+
+function isTripBriefPreferenceSummary(value: unknown): boolean {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.headline === "string" &&
+    Array.isArray(candidate.details) &&
+    candidate.details.every((item) => typeof item === "string") &&
+    Array.isArray(candidate.matched) &&
+    candidate.matched.every((item) => typeof item === "string") &&
+    Array.isArray(candidate.unmet) &&
+    candidate.unmet.every((item) => typeof item === "string") &&
+    Array.isArray(candidate.penalties) &&
+    candidate.penalties.every((item) => typeof item === "string")
+  );
+}
+
+function isTripBriefBaseline(value: unknown): boolean {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+  const candidate = value as Record<string, unknown>;
+  return (
+    (candidate.source_label === null || typeof candidate.source_label === "string") &&
+    typeof candidate.summary === "string" &&
+    Array.isArray(candidate.details) &&
+    candidate.details.every((item) => typeof item === "string")
+  );
+}
+
+function isTripBriefDay(value: unknown): boolean {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.day_number === "number" &&
+    typeof candidate.date === "string" &&
+    typeof candidate.title === "string" &&
+    typeof candidate.location === "string" &&
+    Array.isArray(candidate.events) &&
+    candidate.events.every(isTripBriefDayEvent)
+  );
+}
+
+function isTripBriefDayEvent(value: unknown): boolean {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+  const candidate = value as Record<string, unknown>;
+  return (
+    (candidate.kind === "CONFIRMED" ||
+      candidate.kind === "USER_PROVIDED" ||
+      candidate.kind === "PLACEHOLDER" ||
+      candidate.kind === "UNAVAILABLE") &&
+    typeof candidate.title === "string" &&
+    typeof candidate.detail === "string"
   );
 }
 
@@ -179,6 +272,14 @@ function sanitizeItinerary(value: unknown): SavedItineraryDefinition | null {
     ...candidate,
     days: normalizedDays,
   };
+
+  if (candidate.trip_brief !== undefined) {
+    if (isTripBriefArtifact(candidate.trip_brief)) {
+      normalized.trip_brief = candidate.trip_brief;
+    } else {
+      normalized.trip_brief = undefined;
+    }
+  }
 
   return isSavedItineraryDefinition(normalized) ? (normalized as SavedItineraryDefinition) : null;
 }

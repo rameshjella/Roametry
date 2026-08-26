@@ -304,6 +304,10 @@ describe("itineraryBuilder", () => {
     expect(itinerary.days[0].events[0].kind).toBe("CONFIRMED");
     expect(itinerary.days[0].events.map((item) => item.detail).join(" ")).toMatch(/hyd to goi/i);
     expect(itinerary.days[1].events.some((item) => item.kind === "PLACEHOLDER")).toBe(true);
+    expect(itinerary.trip_brief?.title).toBe("Goa - Balanced");
+    expect(itinerary.trip_brief?.route).toBe("HYD -> GOI");
+    expect(itinerary.trip_brief?.decision_summary).toMatch(/best balanced fit/i);
+    expect(itinerary.trip_brief?.provenance_notes.join(" ")).toMatch(/planning data only/i);
   });
 
   it("builds a multi-city itinerary with deterministic day ordering and visible city transitions", () => {
@@ -327,6 +331,9 @@ describe("itineraryBuilder", () => {
     expect(transitionDay).toBeTruthy();
     expect(transitionDay?.events.some((item) => item.title.toLowerCase().includes("check-out"))).toBe(true);
     expect(transitionDay?.events.some((item) => item.title.toLowerCase().includes("check-in"))).toBe(true);
+    expect(itinerary.trip_brief?.route).toBe("HYD -> DEL -> GOI");
+    expect(itinerary.trip_brief?.tradeoffs).toEqual([]);
+    expect(itinerary.trip_brief?.provenance_notes.join(" ")).toMatch(/source mode: demo/i);
   });
 });
 

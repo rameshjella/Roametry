@@ -583,6 +583,8 @@ describe("App hotel discovery", () => {
     await userEvent.click(screen.getByRole("button", { name: /build my trip/i }));
 
     expect(await screen.findByText(/trip itinerary created/i)).toBeVisible();
+    expect(screen.getByRole("heading", { name: /trip brief/i })).toBeVisible();
+    expect(screen.getByRole("button", { name: /print or save trip brief/i })).toBeVisible();
     expect(screen.getByRole("heading", { name: /chronological itinerary/i })).toBeVisible();
     expect(screen.getByText(/status: chosen/i)).toBeVisible();
 
@@ -610,8 +612,9 @@ describe("App hotel discovery", () => {
     await userEvent.click(screen.getByRole("button", { name: /build my trip/i }));
 
     expect(await screen.findByText(/multi-city itinerary created/i)).toBeVisible();
+    expect(screen.getByRole("heading", { name: /trip brief/i })).toBeVisible();
     expect(screen.getByRole("heading", { name: /chronological itinerary/i })).toBeVisible();
-    expect(screen.getByText(/travel day/i)).toBeVisible();
+    expect(screen.getAllByText(/travel day/i).length).toBeGreaterThan(0);
   });
 
   it("submits valid hotel search and renders stay details", async () => {

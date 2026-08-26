@@ -31,6 +31,50 @@ export type ItineraryDay = {
   events: ItineraryDayEvent[];
 };
 
+export type TripBriefDayEvent = {
+  kind: ItineraryEventKind;
+  title: string;
+  detail: string;
+};
+
+export type TripBriefDay = {
+  day_number: number;
+  date: string;
+  title: string;
+  location: string;
+  events: TripBriefDayEvent[];
+};
+
+export type TripBriefArtifact = {
+  title: string;
+  journey_kind: "SINGLE_TRIP" | "MULTI_CITY";
+  route: string;
+  start_date: string;
+  end_date: string;
+  travelers: number;
+  rooms: number;
+  trip_type: "ROUND_TRIP" | "ONE_WAY";
+  selected_transportation: string;
+  accommodation: string;
+  decision_summary: string;
+  preference_summary: {
+    headline: string;
+    details: string[];
+    matched: string[];
+    unmet: string[];
+    penalties: string[];
+  };
+  baseline: {
+    source_label: string | null;
+    summary: string;
+    details: string[];
+  };
+  tradeoffs: string[];
+  caveats: string[];
+  provenance_notes: string[];
+  days: TripBriefDay[];
+};
+
 export type SavedItineraryDefinition = {
   id: string;
   schema_version: number;
@@ -49,6 +93,7 @@ export type SavedItineraryDefinition = {
   decision_summary: string;
   transportation_summary: string;
   accommodation_summary: string;
+  trip_brief?: TripBriefArtifact;
   status: ItineraryStatus;
   days: ItineraryDay[];
   created_at: string;

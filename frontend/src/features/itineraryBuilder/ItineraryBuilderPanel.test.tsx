@@ -32,6 +32,49 @@ function itineraryFixture(): SavedItineraryDefinition {
     decision_summary: "Best balance with lower stop exposure.",
     transportation_summary: "2 leg(s) | 1 stop(s) total",
     accommodation_summary: "2 stay(s)",
+    trip_brief: {
+      title: "HYD to GOI - Multi-City",
+      journey_kind: "MULTI_CITY",
+      route: "HYD -> DEL -> GOI",
+      start_date: today(),
+      end_date: "2026-12-14",
+      travelers: 2,
+      rooms: 1,
+      trip_type: "ONE_WAY",
+      selected_transportation: "2 leg(s) | 1 stop(s) total",
+      accommodation: "2 stay(s)",
+      decision_summary: "Best balance with lower stop exposure.",
+      preference_summary: {
+        headline: "Based on what you told us, this is the strongest fit.",
+        details: ["Matched preferences: Fewer stops."],
+        matched: ["Fewer stops"],
+        unmet: [],
+        penalties: [],
+      },
+      baseline: {
+        source_label: null,
+        summary: "Baseline comparison is not available yet.",
+        details: [],
+      },
+      tradeoffs: [],
+      caveats: ["Demo mode is active."],
+      provenance_notes: ["Source mode: DEMO.", "This brief captures planning data only."],
+      days: [
+        {
+          day_number: 1,
+          date: today(),
+          title: "Travel day",
+          location: "HYD to DEL",
+          events: [
+            {
+              kind: "CONFIRMED",
+              title: "City transition",
+              detail: "Leg 1: HYD to DEL",
+            },
+          ],
+        },
+      ],
+    },
     status: "CHOSEN",
     days: [
       {
@@ -85,7 +128,10 @@ describe("ItineraryBuilderPanel", () => {
     );
 
     expect(screen.getByRole("heading", { name: /chronological itinerary/i })).toBeVisible();
-    expect(screen.getByText(/location: hyd to del/i)).toBeVisible();
+    expect(screen.getByRole("heading", { name: /trip brief/i })).toBeVisible();
+    expect(screen.getByRole("heading", { name: /day-by-day itinerary/i })).toBeVisible();
+    expect(screen.getByRole("heading", { name: /data and provenance notes/i })).toBeVisible();
+    expect(screen.getAllByText(/location: hyd to del/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/current day/i)).toBeVisible();
     expect(screen.getAllByText(/confirmed/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/user provided/i).length).toBeGreaterThan(0);
@@ -101,7 +147,8 @@ describe("ItineraryBuilderPanel", () => {
     );
 
     const user = userEvent.setup();
-    const firstDay = screen.getByText(/day 1 -/i).closest("article");
+    const timeline = screen.getByRole("region", { name: /itinerary timeline/i });
+    const firstDay = within(timeline).getByRole("heading", { name: /day 1 -/i }).closest("article");
     if (!firstDay) {
       throw new Error("Expected day card.");
     }
@@ -111,6 +158,23 @@ describe("ItineraryBuilderPanel", () => {
 
     await user.click(within(firstDay).getByRole("button", { name: /expand day/i }));
     expect(within(firstDay).getByText(/leg 1: hyd to del/i)).toBeVisible();
+  });
+
+  it("invokes browser print for shareable trip brief export", async () => {
+    const printSpy = vi.spyOn(window, "print").mockImplementation(() => undefined);
+
+    render(
+      <ItineraryBuilderPanel
+        itinerary={itineraryFixture()}
+        onStatusChange={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /print or save trip brief/i }));
+
+    expect(printSpy).toHaveBeenCalledTimes(1);
   });
 });
 

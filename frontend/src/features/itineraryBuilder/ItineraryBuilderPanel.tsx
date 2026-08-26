@@ -18,6 +18,7 @@ export function ItineraryBuilderPanel({
 }) {
   const today = useMemo(() => formatDate(new Date()), []);
   const [expandedDays, setExpandedDays] = useState<Record<number, boolean>>({});
+  const tripBrief = itinerary.trip_brief;
 
   const isExpanded = (dayNumber: number, date: string, state?: Record<number, boolean>) => {
     const snapshot = state ?? expandedDays;
@@ -32,6 +33,13 @@ export function ItineraryBuilderPanel({
       ...current,
       [dayNumber]: !isExpanded(dayNumber, date, current),
     }));
+  };
+
+  const onPrintBrief = () => {
+    if (typeof window === "undefined") {
+      return;
+    }
+    window.print();
   };
 
   return (
@@ -87,7 +95,155 @@ export function ItineraryBuilderPanel({
         <button type="button" className="secondary-button" onClick={onDelete}>
           Delete itinerary
         </button>
+        <button type="button" className="secondary-button no-print" onClick={onPrintBrief}>
+          Print or save trip brief
+        </button>
       </div>
+
+      {tripBrief ? (
+        <article className="trip-brief-artifact" aria-labelledby={`trip-brief-${itinerary.id}`}>
+          <div className="trip-brief-header">
+            <div>
+              <p className="status-note result-recommendation-label">Shareable artifact</p>
+              <h4 id={`trip-brief-${itinerary.id}`}>Trip brief</h4>
+            </div>
+            <p className="status-note">Built from selected plan data already in Roametry.</p>
+          </div>
+
+          <section aria-label="Trip overview" className="trip-brief-section">
+            <h5>Overview</h5>
+            <dl className="trip-brief-overview-grid">
+              <div>
+                <dt>Trip title</dt>
+                <dd>{tripBrief.title}</dd>
+              </div>
+              <div>
+                <dt>Route</dt>
+                <dd>{tripBrief.route}</dd>
+              </div>
+              <div>
+                <dt>Dates</dt>
+                <dd>
+                  {tripBrief.start_date} to {tripBrief.end_date}
+                </dd>
+              </div>
+              <div>
+                <dt>Travelers</dt>
+                <dd>
+                  {tripBrief.travelers} traveler(s), {tripBrief.rooms} room(s)
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          <section aria-label="Confirmed selections" className="trip-brief-section">
+            <h5>Selected transportation</h5>
+            <p>{tripBrief.selected_transportation}</p>
+            <h5>Accommodation</h5>
+            <p>{tripBrief.accommodation}</p>
+          </section>
+
+          <section aria-label="Decision context" className="trip-brief-section">
+            <h5>Decision summary</h5>
+            <p>{tripBrief.decision_summary}</p>
+            <h5>Preference summary</h5>
+            <p>{tripBrief.preference_summary.headline}</p>
+            {tripBrief.preference_summary.details.length > 0 ? (
+              <ul>
+                {tripBrief.preference_summary.details.map((line) => (
+                  <li key={`${itinerary.id}-pref-${line}`}>{line}</li>
+                ))}
+              </ul>
+            ) : null}
+            {tripBrief.preference_summary.matched.length > 0 ? (
+              <p>
+                Matched: {tripBrief.preference_summary.matched.join(", ")}.
+              </p>
+            ) : null}
+            {tripBrief.preference_summary.unmet.length > 0 ? (
+              <p>
+                Unmet: {tripBrief.preference_summary.unmet.join(", ")}.
+              </p>
+            ) : null}
+            {tripBrief.preference_summary.penalties.length > 0 ? (
+              <p>
+                Penalties: {tripBrief.preference_summary.penalties.join(", ")}.
+              </p>
+            ) : null}
+          </section>
+
+          <section aria-label="Baseline and trade-offs" className="trip-brief-section">
+            <h5>Baseline and trade-offs</h5>
+            {tripBrief.baseline.source_label ? (
+              <p className="status-note">Baseline source: {tripBrief.baseline.source_label}</p>
+            ) : null}
+            <p>{tripBrief.baseline.summary}</p>
+            {tripBrief.baseline.details.length > 0 ? (
+              <ul>
+                {tripBrief.baseline.details.map((line) => (
+                  <li key={`${itinerary.id}-baseline-${line}`}>{line}</li>
+                ))}
+              </ul>
+            ) : null}
+            {tripBrief.tradeoffs.length > 0 ? (
+              <ul>
+                {tripBrief.tradeoffs.map((line) => (
+                  <li key={`${itinerary.id}-tradeoff-${line}`}>{line}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="status-note">No additional measurable trade-offs are available yet.</p>
+            )}
+          </section>
+
+          <section aria-label="Important caveats" className="trip-brief-section">
+            <h5>Day-by-day itinerary</h5>
+            {tripBrief.days.length > 0 ? (
+              <ol className="trip-brief-days-list">
+                {tripBrief.days.map((day) => (
+                  <li key={`${itinerary.id}-brief-day-${day.day_number}`}>
+                    <p>
+                      Day {day.day_number} - {day.date} - {day.title}
+                    </p>
+                    <p className="status-note">Location: {day.location}</p>
+                    <ul>
+                      {day.events.map((event, index) => (
+                        <li key={`${itinerary.id}-brief-day-event-${day.day_number}-${index}`}>
+                          {event.title}: {event.detail}
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="status-note">No day-by-day entries are available for this trip yet.</p>
+            )}
+          </section>
+
+          <section aria-label="Important caveats" className="trip-brief-section">
+            <h5>Important caveats</h5>
+            {tripBrief.caveats.length > 0 ? (
+              <ul>
+                {tripBrief.caveats.map((line) => (
+                  <li key={`${itinerary.id}-caveat-${line}`}>{line}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="status-note">No additional caveats were returned for this selected plan.</p>
+            )}
+          </section>
+
+          <section aria-label="Data and provenance notes" className="trip-brief-section">
+            <h5>Data and provenance notes</h5>
+            <ul>
+              {tripBrief.provenance_notes.map((line) => (
+                <li key={`${itinerary.id}-provenance-${line}`}>{line}</li>
+              ))}
+            </ul>
+          </section>
+        </article>
+      ) : null}
 
       <section aria-label="Itinerary timeline" className="itinerary-days">
         <h4>Chronological itinerary</h4>

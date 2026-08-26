@@ -7,6 +7,7 @@ import {
   type ItineraryDay,
   type ItineraryDayEvent,
   type SavedItineraryDefinition,
+  type TripBriefArtifact,
 } from "./types";
 
 export function buildSingleTripItinerary(
@@ -19,6 +20,38 @@ export function buildSingleTripItinerary(
 
   const dates = buildDateRange(request.departure_date, request.return_date);
   const days = buildSingleTripDays(dates, option);
+  const decisionSummary = summarizeBrief(input.brief);
+  const transportationSummary = `${option.flight.airline.name} ${option.flight.flight_number} | ${option.flight.duration_text} | ${option.flight.stops} stop(s)`;
+  const accommodationSummary = `${option.hotel.property_name} | ${option.stay_summary.city} | ${option.stay_summary.check_in_date} to ${option.stay_summary.check_out_date}`;
+  const tripBrief = buildTripBriefArtifact({
+    title: input.scenarioName,
+    journey_kind: "SINGLE_TRIP",
+    route: `${option.flight.origin.code} -> ${option.flight.destination.code}`,
+    start_date: request.departure_date,
+    end_date: request.return_date,
+    travelers: request.travelers,
+    rooms: request.rooms,
+    trip_type: request.trip_type,
+    selected_transportation: transportationSummary,
+    accommodation: accommodationSummary,
+    decision_summary: decisionSummary,
+    preference_summary: {
+      headline: input.brief.personalization.headline,
+      details: input.brief.personalization.details,
+      matched: input.brief.matched_preferences,
+      unmet: input.brief.unmet_preferences,
+      penalties: input.brief.penalized_preferences,
+    },
+    baseline: {
+      source_label: input.brief.baseline.source_label,
+      summary: input.brief.baseline.summary,
+      details: input.brief.baseline.details,
+    },
+    tradeoffs: input.brief.tradeoffs.map((item) => item.statement),
+    caveats: mergeUniqueLines(input.brief.warnings, input.response.warnings),
+    provenance_notes: buildSingleTripProvenanceNotes(input),
+    days,
+  });
 
   return {
     id: buildItineraryId(),
@@ -35,9 +68,10 @@ export function buildSingleTripItinerary(
     trip_type: request.trip_type,
     selected_plan_id: option.trip_option_id,
     decision_signal: input.brief.primary_label,
-    decision_summary: summarizeBrief(input.brief),
-    transportation_summary: `${option.flight.airline.name} ${option.flight.flight_number} | ${option.flight.duration_text} | ${option.flight.stops} stop(s)`,
-    accommodation_summary: `${option.hotel.property_name} | ${option.stay_summary.city} | ${option.stay_summary.check_in_date} to ${option.stay_summary.check_out_date}`,
+    decision_summary: decisionSummary,
+    transportation_summary: transportationSummary,
+    accommodation_summary: accommodationSummary,
+    trip_brief: tripBrief,
     status: "CHOSEN",
     days,
     created_at: new Date().toISOString(),
@@ -61,6 +95,38 @@ export function buildMultiCityItinerary(
 
   const dates = buildDateRange(startDate, endDate);
   const days = buildMultiCityDays(dates, option);
+  const decisionSummary = summarizeBrief(input.brief);
+  const transportationSummary = `${option.legs.length} leg(s) | ${option.legs.reduce((total, leg) => total + leg.flight.stops, 0)} stop(s) total`;
+  const accommodationSummary = `${option.stays.length} stay(s) across ${new Set(option.stays.map((item) => item.destination_city)).size} destination(s)`;
+  const tripBrief = buildTripBriefArtifact({
+    title: input.scenarioName,
+    journey_kind: "MULTI_CITY",
+    route: option.route,
+    start_date: startDate,
+    end_date: endDate,
+    travelers: request.travelers,
+    rooms: request.rooms,
+    trip_type: request.trip_type,
+    selected_transportation: transportationSummary,
+    accommodation: accommodationSummary,
+    decision_summary: decisionSummary,
+    preference_summary: {
+      headline: input.brief.personalization.headline,
+      details: input.brief.personalization.details,
+      matched: input.brief.matched_preferences,
+      unmet: input.brief.unmet_preferences,
+      penalties: input.brief.penalized_preferences,
+    },
+    baseline: {
+      source_label: input.brief.baseline.source_label,
+      summary: input.brief.baseline.summary,
+      details: input.brief.baseline.details,
+    },
+    tradeoffs: input.brief.tradeoffs.map((item) => item.statement),
+    caveats: mergeUniqueLines(input.brief.warnings, input.response.warnings),
+    provenance_notes: buildMultiCityProvenanceNotes(input),
+    days,
+  });
 
   return {
     id: buildItineraryId(),
@@ -77,9 +143,10 @@ export function buildMultiCityItinerary(
     trip_type: request.trip_type,
     selected_plan_id: option.multi_city_option_id,
     decision_signal: input.brief.primary_label,
-    decision_summary: summarizeBrief(input.brief),
-    transportation_summary: `${option.legs.length} leg(s) | ${option.legs.reduce((total, leg) => total + leg.flight.stops, 0)} stop(s) total`,
-    accommodation_summary: `${option.stays.length} stay(s) across ${new Set(option.stays.map((item) => item.destination_city)).size} destination(s)`,
+    decision_summary: decisionSummary,
+    transportation_summary: transportationSummary,
+    accommodation_summary: accommodationSummary,
+    trip_brief: tripBrief,
     status: "CHOSEN",
     days,
     created_at: new Date().toISOString(),
@@ -320,6 +387,62 @@ function summarizeBrief(brief: DecisionBrief): string {
       ? `Avoid penalties: ${brief.penalized_preferences.slice(0, 2).join(", ")}.`
       : "";
   return `${brief.primary_label}. ${firstReason} ${matched} ${avoidEffect}`.trim();
+}
+
+function buildTripBriefArtifact(input: TripBriefArtifact): TripBriefArtifact {
+  return {
+    ...input,
+    days: input.days.map((day) => ({
+      day_number: day.day_number,
+      date: day.date,
+      title: day.title,
+      location: day.location,
+      events: day.events.map((item) => ({
+        kind: item.kind,
+        title: item.title,
+        detail: item.detail,
+      })),
+    })),
+  };
+}
+
+function buildSingleTripProvenanceNotes(input: BuildSingleTripItineraryInput): string[] {
+  const source = input.response.source;
+  const notes = [
+    `Source mode: ${source.source_mode}.`,
+    `Generated at: ${input.response.metadata.generated_at}.`,
+  ];
+  if (source.flight_source) {
+    notes.push(
+      `Flight provider: ${source.flight_source.provider_name} (${source.flight_source.provider_id}, ${source.flight_source.source_mode}).`
+    );
+  }
+  if (source.hotel_source) {
+    notes.push(
+      `Hotel provider: ${source.hotel_source.provider_name} (${source.hotel_source.provider_id}, ${source.hotel_source.source_mode}).`
+    );
+  }
+  notes.push(
+    "This brief captures planning data only. Booking confirmations, ticketing, payments, and live availability are not included."
+  );
+  return notes;
+}
+
+function buildMultiCityProvenanceNotes(input: BuildMultiCityItineraryInput): string[] {
+  const source = input.response.source;
+  const notes = [
+    `Source mode: ${source.source_mode}.`,
+    `Generated at: ${input.response.metadata.generated_at}.`,
+    `Flight source modes: ${source.flight_source_modes.join(", ") || "Unknown"}.`,
+    `Hotel source modes: ${source.hotel_source_modes.join(", ") || "Unknown"}.`,
+    "This brief captures planning data only. Booking confirmations, ticketing, payments, and live availability are not included.",
+  ];
+  return notes;
+}
+
+function mergeUniqueLines(...groups: string[][]): string[] {
+  const merged = groups.flat().map((item) => item.trim()).filter(Boolean);
+  return [...new Set(merged)];
 }
 
 function buildDateRange(startDate: string, endDate: string): string[] {
