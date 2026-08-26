@@ -25,6 +25,7 @@
 22. BUILD-22 Visual Confidence and Responsive Validation Hardening (zero-dependency visual/responsive validation uplift plus bounded CSS hardening without domain changes).
 23. BUILD-23 Deterministic Trip Decision Brief (primary signal, reasons, trade-offs, baseline-aware decision context, and compare-safe decision guidance without new scoring engines).
 24. BUILD-24 Baseline Context Deepening and Decision Brief Continuity (truthful baseline provenance, restore continuity, and deterministic scenario coverage hardening without contract/schema changes).
+25. BUILD-25 Release Evidence Closure and Baseline Decision-Brief Validation Hardening (conclusive full-suite execution evidence, live E2E closure including F04/F06/F08, and fail-fast unreachable-backend semantics revalidation).
 
 ## BUILD-06 Scope Lock
 - Add canonical trip request/response contracts.
@@ -157,6 +158,14 @@
 - Keep restore semantics canonical: recalculate through planner APIs; do not trust persisted computed summaries.
 - Add only legitimate deterministic E2E baseline-continuity scenarios and keep prior E2E inventory intact.
 - Avoid new dependencies, AI runtime, paid services, or architecture expansion.
+
+## BUILD-25 Scope Lock
+- Preserve BUILD-24 implementation and architecture/contracts/schema as authoritative; BUILD-25 is evidence closure, not feature expansion.
+- Revalidate full matrix with explicit captured outcomes: backend, integration, frontend, live local E2E, and unreachable-backend failure semantics.
+- Confirm `E2E-F04`, `E2E-F06`, and `E2E-F08` pass in the same live inventory run and keep all existing `E2E-A..F` scenarios intact.
+- Do not weaken assertions; classify instability root cause (product/test/harness/environment) before any fix.
+- Keep deterministic Decision Brief baseline behavior unchanged; add only minimal hardening if execution evidence exposes a real defect.
+- Keep ₹0, no new dependencies, no AI runtime additions, and no architecture expansion.
 
 ## Dependencies Between Builds
 - BUILD-06 depends on BUILD-04 and BUILD-05 domain services and provider boundaries.

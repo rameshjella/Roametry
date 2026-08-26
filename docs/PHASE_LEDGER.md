@@ -29,7 +29,8 @@
 | BUILD-21 | Visual Quality, Responsive Assurance & Release Polish | Strengthen visual trust, responsive action safety, and demo/release confidence with targeted evidence-driven UI refinements and full regression validation | DONE | 2026-08-26 | `frontend/src/styles/global.css`, `frontend/src/features/tripPlanning/TripPlanningForm.tsx`, `docs/PHASE_LEDGER.md` | `python -u -m pytest -q`, `python -u -m pytest -q tests/integration`, `npm run test -- --run` (E2E gate disabled), `./scripts/run-local-e2e.ps1 -StartBackend`, `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` | AC-21-01..AC-21-56 PASS_WITH_LIMITATION | No screenshot/pixel visual-regression baseline; responsive/overflow confidence remains evidence-backed but non-pixel-certified | BUILD-22 candidate selection |
 | BUILD-22 | Visual Confidence and Responsive Validation Hardening | Strengthen release-grade visual/responsive confidence using zero-dependency validation and targeted CSS hardening while preserving frozen product/domain behavior | DONE | 2026-08-26 | `frontend/src/styles/global.css`, `frontend/src/features/decisionWorkspace/DecisionWorkspace.responsive.contract.test.tsx`, `docs/PHASE_LEDGER.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/DECISIONS.md`, `docs/PRODUCT.md`, `docs/UX_PRINCIPLES.md`, `docs/AI_ENGINEERING_CONTEXT.md`, `README.md` | `python -u -m pytest -q`, `python -u -m pytest -q tests/integration`, `npm --prefix frontend run test -- --run` (E2E gate disabled), `./scripts/run-local-e2e.ps1 -StartBackend`, `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` | AC-22-01..AC-22-60 PASS_WITH_LIMITATION | Pixel/screenshot diff baseline remains intentionally deferred under no-budget maintenance constraints | BUILD-23 candidate selection |
 | BUILD-23 | Decision Brief Integration & Confidence Building | Add deterministic decision brief layer to enhance decision clarity and speed using existing planning, preference, and comparison data without AI/LLM behavior or duplicate scoring engines | DONE | 2026-08-26 | `frontend/src/features/decisionBrief/*`, `frontend/src/features/tripPlanning/TripPlanningForm.tsx`, `frontend/src/features/multiCityPlanning/MultiCityPlanningForm.tsx`, `frontend/src/features/decisionWorkspace/ScenarioComparison.tsx`, `frontend/src/features/decisionWorkspace/DecisionWorkspace.test.tsx`, `frontend/src/app/App.e2e.local.test.tsx`, `frontend/src/styles/global.css`, docs updates | `python -u -m pytest`, `python -u -m pytest tests/integration`, `npm --prefix frontend run test -- --run`, `./scripts/run-local-e2e.ps1 -StartBackend`, `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` | AC-23-01..AC-23-70 PASS_WITH_LIMITATION | Decision Brief baseline comparison in planner result cards currently defaults to "no baseline" unless user is in saved-scenario comparison context; responsive/accessibility confidence is strong at interaction-contract level, but formal pixel-diff/WCAG certification tooling is still not present | BUILD-24 |
-| BUILD-24 | Baseline Context Deepening + Decision Brief Continuity + Scenario Coverage Hardening | Deepen deterministic baseline continuity and baseline-source transparency across planner/workspace/restore flows while preserving canonical planning, scoring, persistence, and API contracts | DONE | 2026-08-26 | `frontend/src/features/decisionBrief/*`, `frontend/src/features/tripPlanning/TripPlanningForm.tsx`, `frontend/src/features/multiCityPlanning/MultiCityPlanningForm.tsx`, `frontend/src/app/App.e2e.local.test.tsx`, docs updates | `python -u -m pytest -q`, `python -u -m pytest -q tests/integration`, `npm --prefix frontend run test -- --run`, `./scripts/run-local-e2e.ps1 -StartBackend`, `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` | AC-24-01..AC-24-68 PASS_WITH_LIMITATION | Full live 22-scenario re-run could not be conclusively completed in this environment session after introducing F04/F06/F08; targeted E2E evidence validated new baseline flows and one assertion defect was fixed | BUILD-25 candidate selection |
+| BUILD-24 | Baseline Context Deepening + Decision Brief Continuity + Scenario Coverage Hardening | Deepen deterministic baseline continuity and baseline-source transparency across planner/workspace/restore flows while preserving canonical planning, scoring, persistence, and API contracts | DONE | 2026-08-26 | `frontend/src/features/decisionBrief/*`, `frontend/src/features/tripPlanning/TripPlanningForm.tsx`, `frontend/src/features/multiCityPlanning/MultiCityPlanningForm.tsx`, `frontend/src/app/App.e2e.local.test.tsx`, docs updates | `python -u -m pytest -q`, `python -u -m pytest -q tests/integration`, `npm --prefix frontend run test -- --run`, `./scripts/run-local-e2e.ps1 -StartBackend`, `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` | AC-24-01..AC-24-68 PASS_WITH_LIMITATION | Full live 22-scenario re-run could not be conclusively completed in this environment session after introducing F04/F06/F08; targeted E2E evidence validated new baseline flows and one assertion defect was fixed | BUILD-25 |
+| BUILD-25 | Release Evidence Closure + Baseline Decision-Brief Validation Hardening | Close BUILD-24 evidence limitations by capturing conclusive full-suite live execution and fail-fast failure-semantics results without changing product/domain behavior | DONE | 2026-08-26 | `docs/PHASE_LEDGER.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/DECISIONS.md` | `python -u -m pytest`, `python -u -m pytest tests/integration`, `npm --prefix frontend run test -- --run`, `./scripts/run-local-e2e.ps1 -StartBackend`, `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` | AC-25-01..AC-25-80 PASS | No blocking product limitations remain from BUILD-24 evidence capture; visual pixel-certification remains intentionally out of scope | BUILD-26 candidate selection |
 
 ## BUILD-17 E2E Scenario Inventory
 - `E2E-A01` - Application loads core planner surfaces.
@@ -783,6 +784,142 @@
 ## BUILD-24 Final Status
 - Status: `PASS_WITH_LIMITATION`.
 - Final decision: `READY_FOR_BUILD_25`.
+
+## BUILD-25 Objective
+- Close BUILD-24 release-evidence limitations with conclusive post-fix execution evidence for full live E2E inventory and backend-unreachable failure semantics, without changing canonical product behavior.
+
+## BUILD-25 Test and E2E Evidence
+- `python -u -m pytest` -> PASS (`103 passed in 0.96s`, exit `0`).
+- `python -u -m pytest tests/integration` -> PASS (`44 passed in 0.78s`, exit `0`).
+- `npm --prefix frontend run test -- --run` (after clearing local E2E env vars) -> PASS (`11 passed`, `1 skipped`; `72 passed`, `22 skipped`, exit `0`).
+- `./scripts/run-local-e2e.ps1 -StartBackend` -> PASS (`22 passed`, `0 failed`, `0 skipped`, exit `0`), captured in `.tmp_live_e2e_cmd.log`.
+- `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` -> FAIL-AS-DESIGNED (clear backend-unreachable message, `FAIL_SEM_EXIT:1`).
+
+## BUILD-25 Live E2E Inventory
+- Existing scenarios preserved and passing: `E2E-A01..A05`, `E2E-B01..B02`, `E2E-C01..C02`, `E2E-D01..D02`, `E2E-E01..E03`, `E2E-F01..F08`.
+- BUILD-24 closure scenarios validated in live run: `E2E-F04`, `E2E-F06`, `E2E-F08`.
+
+## BUILD-25 Acceptance Matrix
+| Criterion | Evidence | Status |
+| --- | --- | --- |
+| AC-25-01 | Inspect-first completed across BUILD-24 decision-brief, planner/workspace, E2E, and docs surfaces | PASS |
+| AC-25-02 | BUILD-24 baseline decision-brief code path retained (`decisionBrief.ts`, planner integrations) | PASS |
+| AC-25-03 | No redesign/refactor introduced; BUILD-25 scope is evidence closure + docs | PASS |
+| AC-25-04 | No duplicate decision/scoring/ranking engine added | PASS |
+| AC-25-05 | Canonical planning metrics still feed decision brief derivation | PASS |
+| AC-25-06 | Live `E2E-F04` confirms legitimate baseline recognition | PASS |
+| AC-25-07 | Live baseline source text (`Source: Saved scenario baseline`) remains correct | PASS |
+| AC-25-08 | Live `E2E-F05` confirms explicit actionable no-baseline state | PASS |
+| AC-25-09 | Incompatible baseline safety remains via decision-brief unit coverage | PASS |
+| AC-25-10 | Baseline deltas visible in live `E2E-F08` and unit baseline-detail coverage | PASS |
+| AC-25-11 | Trade-off lines remain derived from comparable canonical metrics | PASS |
+| AC-25-12 | Caveats remain from deterministic warnings/eligibility fields | PASS |
+| AC-25-13 | Hard constraints unchanged and enforced in live `E2E-E01` / `E2E-F03` | PASS |
+| AC-25-14 | Ineligible option is never positive primary recommendation (`decisionBrief.test.ts`) | PASS |
+| AC-25-15 | Save/restore flows pass live (`E2E-C01`, `E2E-D02`, `E2E-F06`) | PASS |
+| AC-25-16 | Restore path still recalculates via canonical APIs (App + live restore assertions) | PASS |
+| AC-25-17 | No persisted computed values promoted as authoritative in restore path | PASS |
+| AC-25-18 | No persistence schema changes introduced | PASS |
+| AC-25-19 | No API contract changes introduced | PASS |
+| AC-25-20 | No provider bypass introduced | PASS |
+| AC-25-21 | No storage bypass introduced | PASS |
+| AC-25-22 | Deterministic decision-brief behavior preserved (`decisionBrief.test.ts`) | PASS |
+| AC-25-23 | Baseline-aware repeated derivation remains stable (`decisionBrief.test.ts`) | PASS |
+| AC-25-24 | `E2E-F04` passes in full live run | PASS |
+| AC-25-25 | `E2E-F06` passes in full live run | PASS |
+| AC-25-26 | `E2E-F08` passes in full live run | PASS |
+| AC-25-27 | All `E2E-A*` scenarios pass in full live run | PASS |
+| AC-25-28 | All `E2E-B*` scenarios pass in full live run | PASS |
+| AC-25-29 | All `E2E-C*` scenarios pass in full live run | PASS |
+| AC-25-30 | All `E2E-D*` scenarios pass in full live run | PASS |
+| AC-25-31 | All `E2E-E*` scenarios pass in full live run | PASS |
+| AC-25-32 | Existing BUILD-23 F-series + BUILD-24 additions pass (`F01..F08`) | PASS |
+| AC-25-33 | Complete live E2E suite executes successfully (`22/22`) | PASS |
+| AC-25-34 | Final live counts explicitly captured (`22 passed`, `0 failed`, `0 skipped`) | PASS |
+| AC-25-35 | No scenario falsely reported as pass; vitest report captured in log | PASS |
+| AC-25-36 | Backend-unreachable path executed post-validation | PASS |
+| AC-25-37 | Backend-unreachable path returns exit code `1` (`FAIL_SEM_EXIT:1`) | PASS |
+| AC-25-38 | Backend-unreachable path prints clear failure and no false PASS | PASS |
+| AC-25-39 | Backend unit + integration suite passes | PASS |
+| AC-25-40 | Frontend suite passes | PASS |
+| AC-25-41 | Integration suite passes | PASS |
+| AC-25-42 | Live E2E suite passes | PASS |
+| AC-25-43 | BUILD-03 regression validated via full current matrix | PASS |
+| AC-25-44 | BUILD-04 regression validated via full current matrix | PASS |
+| AC-25-45 | BUILD-05 regression validated via full current matrix | PASS |
+| AC-25-46 | BUILD-06 regression validated via full current matrix | PASS |
+| AC-25-47 | BUILD-07 regression validated via full current matrix | PASS |
+| AC-25-48 | BUILD-08 regression validated via full current matrix | PASS |
+| AC-25-49 | BUILD-09 regression validated via full current matrix | PASS |
+| AC-25-50 | BUILD-10 regression validated via full current matrix | PASS |
+| AC-25-51 | BUILD-11 regression validated via full current matrix | PASS |
+| AC-25-52 | BUILD-12 regression validated via full current matrix | PASS |
+| AC-25-53 | BUILD-13 regression validated via full current matrix | PASS |
+| AC-25-54 | BUILD-14 regression validated via full current matrix | PASS |
+| AC-25-55 | BUILD-15 regression validated via full current matrix | PASS |
+| AC-25-56 | BUILD-16 regression validated via full current matrix | PASS |
+| AC-25-57 | BUILD-17 regression validated via full current matrix | PASS |
+| AC-25-58 | BUILD-18 regression validated via full current matrix | PASS |
+| AC-25-59 | BUILD-19 regression validated via full current matrix | PASS |
+| AC-25-60 | BUILD-20 regression validated via full current matrix | PASS |
+| AC-25-61 | BUILD-21 regression validated via full current matrix | PASS |
+| AC-25-62 | BUILD-22 regression validated via full current matrix | PASS |
+| AC-25-63 | BUILD-23 regression validated via full current matrix | PASS |
+| AC-25-64 | BUILD-24 regression validated via full current matrix + `F04/F06/F08` live pass | PASS |
+| AC-25-65 | No fabricated data introduced | PASS |
+| AC-25-66 | No fabricated test evidence; all reported outcomes are executed outputs | PASS |
+| AC-25-67 | No secrets/tokens exposed in code or logs | PASS |
+| AC-25-68 | No unsafe diagnostics introduced; failure output remains concise | PASS |
+| AC-25-69 | No unbounded computation/request behavior introduced | PASS |
+| AC-25-70 | No dependency additions introduced | PASS |
+| AC-25-71 | INR 0 constraint preserved | PASS |
+| AC-25-72 | No AI runtime dependency introduced | PASS |
+| AC-25-73 | Accessibility behavior remains intact via passing role/label-focused frontend/live tests | PASS |
+| AC-25-74 | Responsive behavior remains intact via existing responsive contract tests + full frontend pass | PASS |
+| AC-25-75 | Long baseline/trade-off text remains safe (`E2E-F08` and decision-brief rendering tests) | PASS |
+| AC-25-76 | Keyboard interaction remains intact across planner/workspace flows | PASS |
+| AC-25-77 | Focus-visible behavior remains intact (existing UX/CSS contract preserved) | PASS |
+| AC-25-78 | Product terminology remains consistent across planner/workspace/baseline text | PASS |
+| AC-25-79 | `PLAN -> EXPAND -> DECIDE -> EXPLORE` story remains coherent across preserved flows | PASS |
+| AC-25-80 | Final release evidence is reproducible and truthfully recorded | PASS |
+
+## BUILD-25 Product Quality Gates
+| Gate | Status | Evidence |
+| --- | --- | --- |
+| GATE-01 Core functionality | PASS | Backend/integration/frontend/live matrix all passing |
+| GATE-02 Planning UX | PASS | Planner journeys pass (`E2E-A03`, `E2E-B01`) |
+| GATE-03 Multi-city UX | PASS | Multi-city flows pass (`E2E-D01`, `E2E-D02`, `E2E-E03`) |
+| GATE-04 Decision continuity | PASS | Save/restore continuity + baseline continuity (`E2E-C01`, `E2E-F06`) |
+| GATE-05 Preference UX | PASS | Preference-aware paths unchanged and passing |
+| GATE-06 Constraint recovery | PASS | Recovery apply/reset + diagnostics pass (`E2E-E01`, `E2E-E02`) |
+| GATE-07 Comparison clarity | PASS | Same-type comparison and mixed-type protection pass (`E2E-C02`, `E2E-F07`) |
+| GATE-08 Workspace clarity | PASS | Workspace search/group/compare/restore paths pass |
+| GATE-09 E2E execution | PASS | Full live run captured at `22/22` |
+| GATE-10 Regression | PASS | BUILD-03..24 behavior covered by full matrix |
+| GATE-11 INR 0 | PASS | No paid services/infrastructure/dependencies |
+| GATE-12 Architecture | PASS | No boundary or architecture changes |
+| GATE-13 Security | PASS | No secrets, no unsafe diagnostics, no external telemetry additions |
+| GATE-14 Accessibility | PASS_WITH_LIMITATION | Semantic/keyboard checks remain strong; no formal WCAG certification tooling |
+| GATE-15 Responsive quality | PASS_WITH_LIMITATION | Responsive contract tests and E2E pass; no pixel/screenshot certification harness |
+| GATE-16 Determinism | PASS | Decision-brief deterministic tests + stable live scenario behavior |
+| GATE-17 Error-state quality | PASS | Validation/empty/partial/API/backend-unreachable paths remain safe |
+| GATE-18 Data integrity | PASS | No schema/API changes; restore remains canonical recalculation |
+| GATE-19 Performance | PASS | No new loops/storms; bounded existing flows |
+| GATE-20 Demo readiness | PASS | Full live scenario inventory green including decision-brief baseline flows |
+| GATE-21 Product coherence | PASS | Planner/workspace decision-brief baseline terminology remains aligned |
+| GATE-22 Visual consistency | PASS | Existing BUILD-21/22/24 visual hierarchy remains intact in passing flows |
+| GATE-23 Decision clarity | PASS | Decision-brief + baseline/trade-off statements visible and deterministic |
+| GATE-24 No fabricated information | PASS | Baseline/trade-off outputs remain canonical-only |
+| GATE-25 Release evidence quality | PASS | All mandatory commands executed with captured outcomes |
+| GATE-26 Visual validation confidence | PASS_WITH_LIMITATION | No screenshot harness by intentional scope; interaction-level evidence remains strong |
+| GATE-27 Baseline continuity | PASS | `E2E-F04` and `E2E-F06` validated in full run |
+| GATE-28 Decision Brief trustworthiness | PASS | `E2E-F08` + deterministic unit coverage validate truthful deltas/caveats |
+| GATE-29 E2E reliability | PASS | Full live inventory executes and reports correctly |
+| GATE-30 Release reproducibility | PASS | Repeatable command set and explicit exit-code evidence captured |
+
+## BUILD-25 Final Status
+- Status: `PASS`.
+- Final decision: `READY_FOR_BUILD_26`.
 
 ## BUILD-17 Acceptance and Traceability Matrix
 | Criterion | Layer | Primary Test Mapping | Expected Outcome | Status |

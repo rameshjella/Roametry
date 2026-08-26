@@ -250,3 +250,10 @@ Scoring scale: 1 (weak) to 5 (strong).
 - Baseline trade-off lines are emitted only when canonical comparable metrics exist; missing metrics degrade gracefully with safe messaging.
 - Mixed journey-type safety is unchanged; incompatible baseline journey types remain explicitly blocked in brief status.
 
+## BUILD-25 Release Evidence Closure Decisions
+- BUILD-25 is an evidence-closure build: prioritize conclusive execution proof over new product capability.
+- Live local E2E remains canonical and must execute through `scripts/run-local-e2e.ps1` with full inventory evidence (`E2E-A*` through `E2E-F08`).
+- `E2E-F08` uses deterministic multi-match assertion semantics (`getAllByText(...).length > 0`) to avoid ambiguous single-node selection without weakening behavior checks.
+- Backend-unreachable semantics remain strict and unchanged: explicit error, non-zero exit, no false PASS.
+- No API contract changes, persistence schema changes, dependency additions, AI runtime additions, or architecture boundary changes are introduced in BUILD-25.
+
