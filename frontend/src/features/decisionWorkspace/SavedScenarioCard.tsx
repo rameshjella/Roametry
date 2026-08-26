@@ -61,6 +61,7 @@ export function SavedScenarioCard({
         {scenarioRouteSummary(scenario)}
       </p>
       {scenarioDateRangeLabel(scenario) ? <p>{scenarioDateRangeLabel(scenario)}</p> : null}
+      <p className="status-note">Decision context</p>
       <p>
         {scenarioTravelers(scenario)} travelers • {scenarioRooms(scenario)} rooms
       </p>

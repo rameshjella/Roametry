@@ -36,6 +36,26 @@ body {
   padding: var(--space-6);
 }
 
+.app-journey-section {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.app-journey-kicker {
+  margin: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #4051b9;
+  font-weight: 700;
+}
+
+.app-journey-intro {
+  margin: 0;
+  color: var(--color-subtle);
+  line-height: 1.45;
+}
+
 .brand {
   margin: 0;
   font-size: 0.8rem;
@@ -60,6 +80,43 @@ h2 {
   margin-top: var(--space-3);
   color: var(--color-subtle);
   line-height: 1.5;
+}
+
+.hero-guidance {
+  margin: var(--space-4) 0 0;
+  color: #2f3d84;
+  font-weight: 600;
+}
+
+.journey-map {
+  margin-top: var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.journey-step {
+  display: inline-block;
+  border: 1px solid #c8d2ff;
+  border-radius: 999px;
+  padding: 0.4rem 0.75rem;
+  text-decoration: none;
+  color: #2f3d84;
+  background: #f4f7ff;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.journey-step:hover {
+  background: #e9efff;
+}
+
+.surface-card > h2 {
+  font-size: clamp(1.3rem, 2.4vw, 1.65rem);
+}
+
+.surface-card > .section-intro {
+  max-width: 70ch;
 }
 
 .preview-form {
@@ -156,6 +213,10 @@ button:focus-visible {
 .status-error {
   margin-top: var(--space-6);
   padding: var(--space-6);
+}
+
+.result-card {
+  background: #fdfdff;
 }
 
 .flight-results {
@@ -304,6 +365,10 @@ button:focus-visible {
   flex-wrap: wrap;
 }
 
+.trip-action-row .secondary-button {
+  min-height: 2.3rem;
+}
+
 .comparison-workspace {
   margin-top: var(--space-6);
   display: grid;
@@ -405,6 +470,10 @@ button:focus-visible {
   display: flex;
   gap: var(--space-4);
   flex-wrap: wrap;
+}
+
+.workspace-meta-row .status-note {
+  margin-top: 0;
 }
 
 .workspace-controls-grid {
@@ -583,9 +652,25 @@ button:focus-visible {
   margin: 0;
 }
 
+.recovery-card .source-badge {
+  justify-self: start;
+}
+
 @media (max-width: 720px) {
+  .hero-card,
+  .surface-card,
+  .result-card,
+  .status-error {
+    padding: var(--space-4);
+  }
+
   .preview-form {
     grid-template-columns: 1fr;
+  }
+
+  .journey-step {
+    width: 100%;
+    text-align: center;
   }
 
   .field-group.full,

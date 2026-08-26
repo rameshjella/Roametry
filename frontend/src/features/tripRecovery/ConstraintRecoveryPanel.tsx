@@ -21,11 +21,12 @@ export function ConstraintRecoveryPanel({
   return (
     <section className="result-card" aria-labelledby="constraint-recovery-title">
       <h3 id="constraint-recovery-title">
-        Your current requirements found no matching trips
+        No options match your current must-have requirements
       </h3>
       <p>
         No options satisfy all of your must-have requirements. You can keep your
-        requirements unchanged or explore controlled trade-offs.
+        original requirements or review controlled relaxations below. Nothing is
+        applied until you choose "Apply to planning".
       </p>
 
       {recovery.recovery_status === "NO_RECOVERY_FOUND" ? (

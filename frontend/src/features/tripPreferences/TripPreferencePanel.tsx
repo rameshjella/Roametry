@@ -52,6 +52,7 @@ export function TripPreferencePanel({
       <div className="preferences-grid">
         <section aria-label="Must have preferences" className="preferences-block">
           <h4>Must have</h4>
+          <p className="status-note">Hard limits. Options outside these limits are excluded.</p>
           <label htmlFor={withPrefix("budget")}>Maximum budget (INR)</label>
           <input
             id={withPrefix("budget")}
@@ -117,6 +118,7 @@ export function TripPreferencePanel({
 
         <section aria-label="Priority and preferred preferences" className="preferences-block">
           <h4>Prefer</h4>
+          <p className="status-note">Soft signals that improve ranking without excluding options.</p>
           <label htmlFor={withPrefix("priority")}>Priority</label>
           <select
             id={withPrefix("priority")}
@@ -163,6 +165,7 @@ export function TripPreferencePanel({
 
         <section aria-label="Avoid preferences" className="preferences-block">
           <h4>Avoid</h4>
+          <p className="status-note">Penalty signals that lower ranking when possible.</p>
           <PreferenceCheckbox
             id={withPrefix("avoid-stops")}
             label="Flight stops"

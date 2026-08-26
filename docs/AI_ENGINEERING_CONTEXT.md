@@ -101,6 +101,12 @@ Compact engineering memory for future AI coding agents working on Roametry.
 - Backend-unreachable local E2E runs must fail with concise user-safe messaging and non-zero exit semantics.
 - Do not fabricate deterministic live scenarios for unsupported pinpoint recovery scope; keep truthful layered coverage.
 
+## BUILD-20 Lock
+- Preserve BUILD-19 deterministic domain semantics and all existing API/storage boundaries.
+- BUILD-20 changes should be UX/product-experience focused (hierarchy, guidance, visual consistency, responsive clarity), not backend capability expansion.
+- Keep existing local E2E IDs and coverage intent unchanged; update assertions only when UX structure changes legitimately.
+- Preference and recovery messaging must stay truthful and explicit (no fabricated AI behavior, no automatic recovery apply semantics).
+
 ## Global Working Rules
 1. Inspect before implementing.
 2. Preserve working functionality.

@@ -68,5 +68,13 @@ Deliver a premium travel-planning experience centered on clarity, confidence, an
 - Test selectors should remain accessibility-first (roles/labels/headings) and avoid brittle DOM-path coupling.
 - Local demo path must remain coherent across planning, comparison, workspace continuity, preferences, and recovery.
 
+## BUILD-20 UX Guardrails
+- The app entry should orient users in seconds with a clear journey narrative and obvious start points.
+- Each major surface should expose one clear next action before secondary controls.
+- Visual hierarchy should separate primary decision signals from supporting detail to reduce cognitive load.
+- Must/Prefer/Avoid intent must remain explicit and understandable without technical explanation.
+- Recovery states should communicate options and user control, not failure panic.
+- Workspace and comparison should remain scan-first: route, cost, fit, baseline, and trade-offs should be easy to locate.
+
 ## Guardrail
 Final product UI must not look like an uncustomized framework default.

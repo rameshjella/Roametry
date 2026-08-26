@@ -297,6 +297,9 @@ export function DecisionWorkspace({
       <p className="section-intro">
         Keep, compare, and refine saved single-trip and multi-city decisions in one place.
       </p>
+      <p className="status-note">
+        Next step: select up to 3 saved decisions, keep one baseline, then compare trade-offs.
+      </p>
 
       {activeScenarioId ? (
         <p className="status-note" role="status">

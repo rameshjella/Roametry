@@ -20,6 +20,7 @@
 17. BUILD-17 Product Quality Gate and Traceable End-to-End Validation (named local E2E scenarios, acceptance traceability, and regression-safe demo readiness).
 18. BUILD-18 Product Quality and Demo Hardening (close remaining practical quality validation gaps, strengthen demo reliability evidence, and preserve architecture/contracts).
 19. BUILD-19 Product Hardening and Demo Reliability (evidence-driven reliability hardening, failure semantics clarity, and release-confidence validation for BUILD-20 readiness).
+20. BUILD-20 Product Experience and UX Elevation (coherent journey-first UX polish, visual hierarchy consistency, and demo storytelling improvements without domain expansion).
 
 ## BUILD-06 Scope Lock
 - Add canonical trip request/response contracts.
@@ -122,6 +123,13 @@
 - Harden local E2E failure semantics so backend-unreachable failures remain explicit, concise, and non-zero without noisy script traces.
 - Re-run full backend, integration, frontend, live local E2E, and unreachable-backend checks as release evidence.
 - Publish AC-19 and GATE-01..GATE-17 evidence in the existing phase ledger, including honest non-blocking limitations.
+
+## BUILD-20 Scope Lock
+- Preserve BUILD-19 architecture/contracts/deterministic domain behavior; BUILD-20 is UX elevation, not capability expansion.
+- Improve product coherence across entry, planning, preferences, recovery, workspace, and comparison through lightweight reusable UI patterns.
+- Clarify journey context and next actions (`discover -> plan -> refine -> compare -> decide`) without adding new backend domains.
+- Keep all existing E2E scenario IDs and deterministic assertions operational; update tests only where UX structure legitimately changed.
+- Re-run full backend/integration/frontend/live E2E matrix and document AC-20 and GATE-01..GATE-25 evidence in existing docs.
 
 ## Dependencies Between Builds
 - BUILD-06 depends on BUILD-04 and BUILD-05 domain services and provider boundaries.

@@ -394,6 +394,8 @@ describe("App hotel discovery", () => {
     expect(screen.getByLabelText(/^rooms$/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /flight discovery/i })).toBeVisible();
     expect(screen.getByRole("heading", { name: /planning preview/i })).toBeVisible();
+    expect(screen.getByRole("navigation", { name: /roametry planning journey/i })).toBeVisible();
+    expect(screen.getByRole("link", { name: /start with one destination/i })).toBeVisible();
   });
 
   it("submits trip planning request and renders combined pricing", async () => {
@@ -692,11 +694,15 @@ describe("App hotel discovery", () => {
     render(<App />);
 
     await fillAndSubmitTripForm();
-    await userEvent.click((await screen.findAllByRole("button", { name: /^save scenario$/i }))[0]);
+    await userEvent.click(
+      within(getSectionByHeading(/trip planning/i)).getByRole("button", { name: /^save scenario$/i })
+    );
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^save scenario$/i }));
 
     await fillAndSubmitMultiCityForm();
-    await userEvent.click((await screen.findAllByRole("button", { name: /^save scenario$/i }))[0]);
+    await userEvent.click(
+      within(getSectionByHeading(/multi-city journey planner/i)).getByRole("button", { name: /^save scenario$/i })
+    );
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^save scenario$/i }));
 
     expect(await screen.findByRole("heading", { name: /goi - balanced/i })).toBeVisible();
@@ -737,11 +743,15 @@ describe("App hotel discovery", () => {
     render(<App />);
 
     await fillAndSubmitTripForm();
-    await userEvent.click((await screen.findAllByRole("button", { name: /^save scenario$/i }))[0]);
+    await userEvent.click(
+      within(getSectionByHeading(/trip planning/i)).getByRole("button", { name: /^save scenario$/i })
+    );
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^save scenario$/i }));
 
     await fillAndSubmitMultiCityForm();
-    await userEvent.click((await screen.findAllByRole("button", { name: /^save scenario$/i }))[0]);
+    await userEvent.click(
+      within(getSectionByHeading(/multi-city journey planner/i)).getByRole("button", { name: /^save scenario$/i })
+    );
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^save scenario$/i }));
 
     const singleCard = screen.getByRole("heading", { name: /goi - balanced/i }).closest("article");
@@ -955,3 +965,13 @@ async function fillAndSubmitMultiCityForm() {
 
   await user.click(scoped.getByRole("button", { name: /^plan journey$/i }));
 }
+
+function getSectionByHeading(name: RegExp): HTMLElement {
+  const heading = screen.getByRole("heading", { name });
+  const section = heading.closest("section");
+  if (!section) {
+    throw new Error(`Section not found for heading pattern: ${name.toString()}`);
+  }
+  return section;
+}
+

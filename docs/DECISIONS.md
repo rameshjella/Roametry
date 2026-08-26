@@ -215,3 +215,10 @@ Scoring scale: 1 (weak) to 5 (strong).
 - Expected backend-unreachable failures should emit concise user-facing output rather than noisy script stack-trace details.
 - Unsupported recovery pinpoint fallback remains a truthful layered evidence path (unit/integration/UI) unless a legitimate deterministic live trigger emerges naturally.
 
+## BUILD-20 Product Experience and UX Elevation Decisions
+- BUILD-20 is intentionally frontend-first UX elevation over existing capabilities; no new travel-domain behavior is introduced.
+- App-level experience should present a coherent journey narrative (plan, expand, decide, explore) while preserving existing planner/workspace semantics.
+- Preference intent language must remain explicit (`Must`, `Prefer`, `Avoid`) and deterministic; no AI-generated implication or fabricated ranking signal.
+- Recovery messaging should be calm and action-oriented, clearly reinforcing explicit apply/reset behavior and non-destructive defaults.
+- Existing E2E IDs and deterministic behavior assertions remain intact; unit tests may be updated to avoid brittle DOM-order assumptions after UX layout refinements.
+
