@@ -7,6 +7,8 @@ import {
   scenarioTravelers,
   type SavedScenarioDefinition,
 } from "./types";
+import { hasActivePreferences } from "../tripPreferences/preferenceProfile";
+import { summarizePreferences } from "../tripPreferences/preferenceSummary";
 
 type Props = {
   scenario: SavedScenarioDefinition;
@@ -58,6 +60,12 @@ export function SavedScenarioCard({
   const compareContext = selected
     ? "In current compare set"
     : "Not in compare set";
+  const preferencesActive =
+    scenario.preferences !== undefined && hasActivePreferences(scenario.preferences);
+  const preferenceSummary =
+    scenario.preferences !== undefined
+      ? summarizePreferences(scenario.preferences)
+      : null;
 
   return (
     <article
@@ -82,6 +90,12 @@ export function SavedScenarioCard({
       <p><strong>Estimated total:</strong> {totalText}</p>
       <p><strong>Why this version:</strong> {formatPriority(scenario.scenario.priority)} priority • Fit {scenario.snapshot.fit_label ?? "N/A"}</p>
       <p><strong>Budget context:</strong> {scenario.scenario.budget_limit !== null ? `INR ${Math.round(scenario.scenario.budget_limit).toLocaleString()}` : "No budget limit"}</p>
+      {preferencesActive && preferenceSummary ? (
+        <p>
+          <strong>Based on what you told us:</strong>{" "}
+          {preferenceSummary.prefer.slice(0, 2).join(", ") || "personalized preferences are active"}
+        </p>
+      ) : null}
       <p className="status-note"><strong>Compared with:</strong> {compareContext}</p>
 
       <div className="trip-option-actions">

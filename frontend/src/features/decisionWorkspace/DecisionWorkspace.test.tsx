@@ -267,6 +267,41 @@ describe("DecisionWorkspace", () => {
     expect(screen.getByText(/2 legs \| 1 stays/i)).toBeVisible();
   });
 
+  it("shows preference continuity messaging when saved scenario includes active preferences", () => {
+    render(
+      <DecisionWorkspace
+        scenarios={[
+          {
+            ...scenarios[0],
+            preferences: {
+              priority: "BALANCED",
+              hard_constraints: {
+                maximum_budget_inr: null,
+                maximum_flight_stops: 0,
+                maximum_hotel_nightly_price: null,
+                minimum_hotel_rating: null,
+                maximum_flight_duration_minutes: null,
+                maximum_rooms: null,
+              },
+              soft_preferences: [
+                { preference_id: "FEWER_STOPS", importance: "HIGH" },
+              ],
+              avoid_preferences: [],
+            },
+          },
+        ]}
+        activeScenarioId={null}
+        modified={false}
+        onPlanFirst={vi.fn()}
+        onRestore={vi.fn()}
+        onRename={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText(/based on what you told us/i)).toBeVisible();
+  });
+
   it("applies multiple filters and shows no-match state", async () => {
     render(
       <DecisionWorkspace

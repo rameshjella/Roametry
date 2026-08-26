@@ -311,7 +311,15 @@ function event(
 
 function summarizeBrief(brief: DecisionBrief): string {
   const firstReason = brief.reasons[0]?.statement ?? "No additional decision rationale available.";
-  return `${brief.primary_label}. ${firstReason}`;
+  const matched =
+    brief.matched_preferences.length > 0
+      ? `Matched: ${brief.matched_preferences.slice(0, 2).join(", ")}.`
+      : "No explicit matched preference signals were captured.";
+  const avoidEffect =
+    brief.penalized_preferences.length > 0
+      ? `Avoid penalties: ${brief.penalized_preferences.slice(0, 2).join(", ")}.`
+      : "";
+  return `${brief.primary_label}. ${firstReason} ${matched} ${avoidEffect}`.trim();
 }
 
 function buildDateRange(startDate: string, endDate: string): string[] {

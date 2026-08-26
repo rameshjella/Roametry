@@ -413,6 +413,7 @@ describe("App hotel discovery", () => {
     expect(screen.getByText(/inr 27,650/i)).toBeVisible();
     expect(screen.getByText(/estimated trip total includes flight total/i)).toBeVisible();
     expect(screen.getByText(/strong flight value/i)).toBeVisible();
+    expect(screen.getAllByText(/based on what you told us/i).length).toBeGreaterThan(0);
   });
 
   it("renders partial trip result state", async () => {

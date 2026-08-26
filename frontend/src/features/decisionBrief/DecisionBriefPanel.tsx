@@ -19,6 +19,15 @@ export function DecisionBriefPanel({
       <h3 id="decision-brief-title">{title ?? "Trip decision brief"}</h3>
       <p className="status-note decision-brief-kicker">What Roametry recommends</p>
       <p className="source-badge" role="status">{brief.primary_label}</p>
+      <p className="status-note decision-brief-kicker">Based on what you told us</p>
+      <p>{brief.personalization.headline}</p>
+      {brief.personalization.details.length > 0 ? (
+        <ul>
+          {brief.personalization.details.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      ) : null}
       <p>
         {brief.eligible
           ? "Eligible under active must-have constraints."
@@ -32,6 +41,28 @@ export function DecisionBriefPanel({
           <li key={`${reason.kind}-${reason.statement}`}>{reason.statement}</li>
         ))}
       </ul>
+
+      {brief.hard_constraint_summary.violated > 0 ? (
+        <>
+          <p className="status-note">Must constraints excluding this option</p>
+          <ul>
+            {brief.hard_constraint_summary.violations.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+
+      {brief.penalized_preferences.length > 0 ? (
+        <>
+          <p className="status-note">Avoid preferences that reduced fit</p>
+          <ul>
+            {brief.penalized_preferences.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </>
+      ) : null}
 
       {brief.tradeoffs.length > 0 ? (
         <>

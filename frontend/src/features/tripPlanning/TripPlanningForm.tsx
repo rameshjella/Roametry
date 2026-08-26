@@ -1011,6 +1011,7 @@ export function TripPlanningForm({
             onOpenCompare={() => setCompareOpen(true)}
             selectionMessage={selectionMessage}
             evaluationMap={evaluationMap}
+            hasPersonalization={hasActivePreferences(preferences)}
             baselineContext={
               currentBaselineContext
             }
@@ -1062,6 +1063,12 @@ export function TripPlanningForm({
         <section className="result-card" role="status" aria-live="polite">
           <h3>No compatible trip options found</h3>
           <p>No options currently satisfy your request and active requirements.</p>
+          {preferenceResult?.summary.elimination_reasons?.[0] ? (
+            <p>Most restrictive requirement: {preferenceResult.summary.elimination_reasons[0]}</p>
+          ) : null}
+          {preferenceResult?.summary.relaxation_hints?.[0] ? (
+            <p>What changes if relaxed: {preferenceResult.summary.relaxation_hints[0]}</p>
+          ) : null}
           <p>What to change: relax must-have limits, shift dates, or broaden destination intent.</p>
           <p className="status-note">Source mode: {response.source.source_mode}</p>
           <p className="status-note">Decision summary is not available yet.</p>
@@ -1131,6 +1138,7 @@ function TripOptionsView({
   onOpenCompare,
   selectionMessage,
   evaluationMap,
+  hasPersonalization,
   baselineContext,
 }: {
   response: TripPlanningResponse;
@@ -1141,6 +1149,7 @@ function TripOptionsView({
   onOpenCompare: () => void;
   selectionMessage: string;
   evaluationMap: Map<string, ConstraintAwareDecisionFit>;
+  hasPersonalization: boolean;
   baselineContext: DecisionBriefBaselineContext | null;
 }) {
   const selectedId = focusedOptionId ?? selectedOptionIds[selectedOptionIds.length - 1] ?? null;
@@ -1152,6 +1161,11 @@ function TripOptionsView({
       <p className="status-note">
         {response.metadata.option_count} options ready for comparison. Ordered by
         estimated trip total.
+      </p>
+      <p className="status-note">
+        {hasPersonalization
+          ? "Based on what you told us, ranking reflects your active preferences and must-have limits."
+          : "Set preferences to personalize ranking and explanation."}
       </p>
       <p className="status-note">Selected for compare: {selectedOptionIds.length} / {MAX_COMPARE_SELECTION}</p>
       <p className="source-badge" role="status">

@@ -23,11 +23,20 @@ export function ConstraintRecoveryPanel({
       <h3 id="constraint-recovery-title">
         No options match your current must-have requirements
       </h3>
+      <p className="status-note">Based on what you told us, one or more must-have limits currently block all options.</p>
       <p>
         No options satisfy all of your must-have requirements. You can keep your
         original requirements or review controlled relaxations below. Nothing is
         applied until you choose "Apply to planning".
       </p>
+
+      {recovery.suggestions[0] ? (
+        <p>
+          Most restrictive right now: {recovery.suggestions[0].original_value}. If relaxed to {recovery.suggestions[0].proposed_value},
+          {" "}
+          {recovery.suggestions[0].eligible_option_count} option(s) become eligible.
+        </p>
+      ) : null}
 
       {recovery.recovery_status === "NO_RECOVERY_FOUND" ? (
         <p className="status-note" role="status">

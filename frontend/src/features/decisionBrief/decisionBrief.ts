@@ -73,6 +73,10 @@ export type DecisionBrief = {
   };
   alternatives: DecisionAlternativeSignal[];
   warnings: string[];
+  personalization: {
+    headline: string;
+    details: string[];
+  };
 };
 
 type Candidate = {
@@ -187,6 +191,10 @@ function buildBrief(
       },
       alternatives: [],
       warnings: [],
+      personalization: {
+        headline: "Based on what you told us, we do not have comparable options yet.",
+        details: ["Plan this journey to generate ranked options from your preferences and constraints."],
+      },
     };
   }
 
@@ -335,6 +343,7 @@ function buildBrief(
   }
 
   const baseline = buildBaselineComparison(journeyKind, focused, candidates, baselineContext);
+  const personalization = buildPersonalizationNarrative(focused, signal);
 
   return {
     journey_kind: journeyKind,
@@ -362,6 +371,60 @@ function buildBrief(
     },
     alternatives,
     warnings,
+    personalization,
+  };
+}
+
+function buildPersonalizationNarrative(
+  focused: Candidate,
+  signal: { id: DecisionSignalId; label: string }
+): { headline: string; details: string[] } {
+  const details: string[] = [];
+
+  if (focused.matched_preferences.length > 0) {
+    details.push(`Matched preferences: ${focused.matched_preferences.slice(0, 3).join(", ")}.`);
+  }
+  if (focused.missed_preferences.length > 0) {
+    details.push(
+      `Not all preferred signals are met yet: ${focused.missed_preferences.slice(0, 3).join(", ")}.`
+    );
+  }
+  if (focused.avoid_penalties.length > 0) {
+    details.push(
+      `Avoid penalties lowered fit for: ${focused.avoid_penalties.slice(0, 3).join(", ")}.`
+    );
+  }
+  if (focused.ranking_reasons.length > 0) {
+    details.push(`Ranking logic: ${focused.ranking_reasons[0]}`);
+  }
+
+  if (!focused.eligible) {
+    const blockedBy =
+      focused.hard_violations.length > 0
+        ? focused.hard_violations.slice(0, 3).join(", ")
+        : "must-have requirements";
+    details.unshift(`Most restrictive requirement(s): ${blockedBy}.`);
+    return {
+      headline:
+        "Based on what you told us, this option is currently excluded by your must-have constraints.",
+      details,
+    };
+  }
+
+  const headline =
+    signal.id === "BEST_PREFERENCE_MATCH"
+      ? "Based on what you told us, this is the strongest preference match among eligible options."
+      : signal.id === "LOWEST_COST"
+        ? "Based on what you told us, this is the lowest-cost eligible option."
+        : signal.id === "FEWEST_STOPS"
+          ? "Based on what you told us, this is the best fit when fewer stops matter most."
+          : signal.id === "BEST_BALANCED_FIT"
+            ? "Based on what you told us, this best balances cost, fit, and duration signals."
+            : `Based on what you told us, this option is recommended as ${signal.label.toLowerCase()}.`;
+
+  return {
+    headline,
+    details,
   };
 }
 

@@ -295,6 +295,7 @@ describe("decisionBrief builder", () => {
 
     expect(brief.primary_signal).toBe("BEST_PREFERENCE_MATCH");
     expect(brief.selected_option_id).toBe("OPT-1");
+    expect(brief.personalization.headline).toMatch(/based on what you told us/i);
   });
 
   it("never promotes ineligible option as positive primary decision", () => {
@@ -310,6 +311,7 @@ describe("decisionBrief builder", () => {
     expect(brief.primary_signal).toBe("INELIGIBLE");
     expect(brief.eligible).toBe(false);
     expect(brief.warnings.join(" ")).toMatch(/ineligible/i);
+    expect(brief.personalization.details.join(" ")).toMatch(/most restrictive requirement/i);
   });
 
   it("builds deterministic trade-offs against canonical comparators", () => {
@@ -337,6 +339,19 @@ describe("decisionBrief builder", () => {
     const second = buildSingleTripDecisionBrief(singleResponse, evaluations, null);
 
     expect(first).toEqual(second);
+  });
+
+  it("keeps deterministic tie-break ranking context when scores are equal", () => {
+    const brief = buildSingleTripDecisionBrief(
+      singleResponse,
+      new Map([
+        ["OPT-1", fit({ score: 82, eligible: true, ranking_reasons: ["Tie-break by lower total cost."] })],
+        ["OPT-2", fit({ score: 82, eligible: true, ranking_reasons: ["Tie-break by lower total cost."] })],
+      ]),
+      "OPT-1"
+    );
+
+    expect(brief.personalization.details.join(" ")).toMatch(/ranking logic/i);
   });
 
   it("handles missing metrics safely for multi-city", () => {

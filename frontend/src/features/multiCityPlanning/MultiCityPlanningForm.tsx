@@ -1013,6 +1013,7 @@ export function MultiCityPlanningForm({
             onToggleSelection={onToggleSelection}
             selectionMessage={selectionMessage}
             evaluationMap={evaluationMap}
+            hasPersonalization={hasActivePreferences(preferences)}
             summaryMessage={preferenceResult?.summary.message ?? ""}
             baselineContext={currentBaselineContext}
           />
@@ -1046,6 +1047,12 @@ export function MultiCityPlanningForm({
         <section className="result-card" role="status" aria-live="polite">
           <h3>No complete journey options found</h3>
           <p>At least one leg or stay has no compatible options under the current request.</p>
+          {preferenceResult?.summary.elimination_reasons?.[0] ? (
+            <p>Most restrictive requirement: {preferenceResult.summary.elimination_reasons[0]}</p>
+          ) : null}
+          {preferenceResult?.summary.relaxation_hints?.[0] ? (
+            <p>What changes if relaxed: {preferenceResult.summary.relaxation_hints[0]}</p>
+          ) : null}
           <p>What to change: shift dates, update route sequence, or relax must-have limits.</p>
           <ul>
             {response.domain_outcomes.map((item) => (
@@ -1125,6 +1132,7 @@ function MultiCityResults({
   onToggleSelection,
   selectionMessage,
   evaluationMap,
+  hasPersonalization,
   summaryMessage,
   baselineContext,
 }: {
@@ -1135,6 +1143,7 @@ function MultiCityResults({
   onToggleSelection: (optionId: string) => void;
   selectionMessage: string;
   evaluationMap: Map<string, ConstraintAwareDecisionFit>;
+  hasPersonalization: boolean;
   summaryMessage: string;
   baselineContext: DecisionBriefBaselineContext | null;
 }) {
@@ -1148,6 +1157,11 @@ function MultiCityResults({
         {response.metadata.option_count} journey option(s). Bounded by top {response.metadata.max_flights_per_leg} flights per leg and top {response.metadata.max_hotels_per_stay} hotels per stay.
       </p>
       <p className="status-note">Selected for compare: {selectedOptionIds.length} / {MAX_COMPARE_SELECTION}</p>
+      <p className="status-note">
+        {hasPersonalization
+          ? "Based on what you told us, this ranking reflects your active preferences and must-have limits."
+          : "Set preferences to personalize ranking and explanation."}
+      </p>
       <p className="source-badge" role="status">
         Demo travel data: {response.source.source_mode}
       </p>

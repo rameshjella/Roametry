@@ -30,6 +30,10 @@ const brief: DecisionBrief = {
   },
   alternatives: [],
   warnings: [],
+  personalization: {
+    headline: "Based on what you told us, this is the best balance.",
+    details: ["Matched preferences: Fewer stops."],
+  },
 };
 
 const singleTripResponse: TripPlanningResponse = {
