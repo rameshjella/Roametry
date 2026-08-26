@@ -40,6 +40,8 @@ export type SavedScenarioSnapshot = {
   estimated_trip_total: number | null;
   flight_total: number | null;
   hotel_total: number | null;
+  duration_minutes?: number | null;
+  stops?: number | null;
   fit_label: "VALUE" | "BALANCED" | "COMFORT" | null;
   currency: string;
   route_summary: string | null;

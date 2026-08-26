@@ -145,6 +145,12 @@ export function isScenarioSnapshot(value: unknown): value is SavedScenarioSnapsh
       typeof candidate.estimated_trip_total === "number") &&
     (candidate.flight_total === null || typeof candidate.flight_total === "number") &&
     (candidate.hotel_total === null || typeof candidate.hotel_total === "number") &&
+    (candidate.duration_minutes === undefined ||
+      candidate.duration_minutes === null ||
+      typeof candidate.duration_minutes === "number") &&
+    (candidate.stops === undefined ||
+      candidate.stops === null ||
+      typeof candidate.stops === "number") &&
     (candidate.fit_label === null ||
       candidate.fit_label === "VALUE" ||
       candidate.fit_label === "BALANCED" ||

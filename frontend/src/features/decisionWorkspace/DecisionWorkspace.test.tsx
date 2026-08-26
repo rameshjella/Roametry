@@ -139,7 +139,7 @@ describe("DecisionWorkspace", () => {
     );
 
     const user = userEvent.setup();
-    const compareButtons = screen.getAllByRole("button", { name: /^compare$/i });
+    const compareButtons = screen.getAllByRole("button", { name: /^add to compare$/i });
     await user.click(compareButtons[0]);
     await user.click(compareButtons[1]);
 
@@ -239,7 +239,7 @@ describe("DecisionWorkspace", () => {
     );
 
     const user = userEvent.setup();
-    const compareButtons = screen.getAllByRole("button", { name: /^compare$/i });
+    const compareButtons = screen.getAllByRole("button", { name: /^add to compare$/i });
     await user.click(compareButtons[0]);
     await user.click(compareButtons[1]);
 
@@ -324,7 +324,7 @@ describe("DecisionWorkspace", () => {
     );
 
     const user = userEvent.setup();
-    const compareButtons = screen.getAllByRole("button", { name: /^compare$/i });
+    const compareButtons = screen.getAllByRole("button", { name: /^add to compare$/i });
     await user.click(compareButtons[0]);
     await user.click(compareButtons[1]);
     await user.click(compareButtons[2]);
@@ -348,12 +348,13 @@ describe("DecisionWorkspace", () => {
     );
 
     const user = userEvent.setup();
-    const compareButtons = screen.getAllByRole("button", { name: /^compare$/i });
+    const compareButtons = screen.getAllByRole("button", { name: /^add to compare$/i });
     await user.click(compareButtons[0]);
     await user.click(compareButtons[1]);
 
     expect(screen.getByLabelText(/baseline decision/i)).toBeVisible();
-    expect(screen.getAllByText(/baseline/i).length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { name: /decision matrix/i })).toBeVisible();
+    expect(screen.getByText(/baseline: not set/i)).toBeVisible();
     expect(
       screen.getAllByText(/same estimated total|more than your baseline|less than your baseline/i).length
     ).toBeGreaterThan(0);
@@ -375,7 +376,7 @@ describe("DecisionWorkspace", () => {
     );
 
     const user = userEvent.setup();
-    const compareButtons = screen.getAllByRole("button", { name: /^compare$/i });
+    const compareButtons = screen.getAllByRole("button", { name: /^add to compare$/i });
     await user.click(compareButtons[0]);
     await user.click(compareButtons[1]);
 
@@ -396,7 +397,7 @@ describe("DecisionWorkspace", () => {
       />
     );
 
-    const compareButtonsAfter = screen.getAllByRole("button", { name: /^compare$/i });
+    const compareButtonsAfter = screen.getAllByRole("button", { name: /^add to compare$/i });
     await user.click(compareButtonsAfter[0]);
     await user.click(compareButtonsAfter[1]);
     expect(screen.getByText(/baseline restored for this session/i)).toBeVisible();
@@ -419,7 +420,7 @@ describe("DecisionWorkspace", () => {
     );
 
     const user = userEvent.setup();
-    const compareButtons = screen.getAllByRole("button", { name: /^compare$/i });
+    const compareButtons = screen.getAllByRole("button", { name: /^add to compare$/i });
     await user.click(compareButtons[0]);
     await user.click(compareButtons[1]);
 
@@ -446,7 +447,7 @@ describe("DecisionWorkspace", () => {
     );
 
     const user = userEvent.setup();
-    const compareButtons = screen.getAllByRole("button", { name: /^compare$/i });
+    const compareButtons = screen.getAllByRole("button", { name: /^add to compare$/i });
     await user.click(compareButtons[0]);
     await user.click(compareButtons[1]);
 
@@ -472,7 +473,7 @@ describe("DecisionWorkspace", () => {
 
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole("button", { name: /restore/i }));
+    await user.click(screen.getByRole("button", { name: /restore and continue/i }));
     expect(onRestore).toHaveBeenCalledWith("1");
 
     await user.click(screen.getByRole("button", { name: /rename/i }));
@@ -486,5 +487,67 @@ describe("DecisionWorkspace", () => {
     await user.click(screen.getByRole("button", { name: /confirm delete/i }));
     expect(onDelete).toHaveBeenCalledWith("1");
   });
-});
 
+  it("reconciles stale compare selections when saved scenarios change", async () => {
+    const { rerender } = render(
+      <DecisionWorkspace
+        scenarios={scenarios.slice(0, 2)}
+        activeScenarioId={null}
+        modified={false}
+        onPlanFirst={vi.fn()}
+        onRestore={vi.fn()}
+        onRename={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    const user = userEvent.setup();
+    const compareButtons = screen.getAllByRole("button", { name: /^add to compare$/i });
+    await user.click(compareButtons[0]);
+    await user.click(compareButtons[1]);
+    expect(screen.getByText(/selected: 2 \/ 3/i)).toBeVisible();
+
+    rerender(
+      <DecisionWorkspace
+        scenarios={[scenarios[0]]}
+        activeScenarioId={null}
+        modified={false}
+        onPlanFirst={vi.fn()}
+        onRestore={vi.fn()}
+        onRename={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText(/selection updated because some saved decisions changed/i)).toBeVisible();
+    expect(screen.getByText(/selected: 1 \/ 3/i)).toBeVisible();
+  });
+
+  it("uses compare brief primary action to restore recommended scenario", async () => {
+    const onRestore = vi.fn();
+
+    render(
+      <DecisionWorkspace
+        scenarios={scenarios.slice(0, 2)}
+        activeScenarioId={null}
+        modified={false}
+        onPlanFirst={vi.fn()}
+        onRestore={onRestore}
+        onRename={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    const user = userEvent.setup();
+    const compareButtons = screen.getAllByRole("button", { name: /^add to compare$/i });
+    await user.click(compareButtons[0]);
+    await user.click(compareButtons[1]);
+
+    await user.click(
+      screen.getByRole("button", { name: /continue with recommended scenario/i })
+    );
+
+    expect(onRestore).toHaveBeenCalledTimes(1);
+    expect(onRestore).toHaveBeenCalledWith("2");
+  });
+});

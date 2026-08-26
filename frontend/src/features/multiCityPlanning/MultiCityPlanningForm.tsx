@@ -1166,6 +1166,8 @@ function buildMultiCitySnapshot(
       estimated_trip_total: null,
       flight_total: null,
       hotel_total: null,
+      duration_minutes: null,
+      stops: null,
       fit_label: null,
       currency: "INR",
       route_summary: routeSummary,
@@ -1179,6 +1181,11 @@ function buildMultiCitySnapshot(
     estimated_trip_total: best.pricing_summary.estimated_trip_total,
     flight_total: best.pricing_summary.flight_total,
     hotel_total: best.pricing_summary.hotel_total,
+    duration_minutes: best.legs.reduce(
+      (total, leg) => total + leg.flight.duration_minutes,
+      0
+    ),
+    stops: best.legs.reduce((total, leg) => total + leg.flight.stops, 0),
     fit_label: best.fit_summary.label,
     currency: best.pricing_summary.currency,
     route_summary: routeSummary,

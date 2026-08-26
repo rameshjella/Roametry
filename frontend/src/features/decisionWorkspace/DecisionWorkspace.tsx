@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { ScenarioComparison } from "./ScenarioComparison";
 import { SavedScenarioCard } from "./SavedScenarioCard";
@@ -56,6 +56,17 @@ export function DecisionWorkspace({
   const [tripTypeFilter, setTripTypeFilter] = useState<string>("ALL");
   const [budgetFilter, setBudgetFilter] = useState<string>("ALL");
   const [modifiedFilter, setModifiedFilter] = useState<string>("ALL");
+
+  useEffect(() => {
+    setSelectedIds((current) => {
+      const availableIds = new Set(scenarios.map((item) => item.id));
+      const next = current.filter((id) => availableIds.has(id));
+      if (next.length !== current.length) {
+        setMessage("Selection updated because some saved decisions changed.");
+      }
+      return next;
+    });
+  }, [scenarios]);
 
   const baselineSessionRepository = useMemo(
     () =>
@@ -251,6 +262,11 @@ export function DecisionWorkspace({
     }));
   }, [sortedScenarios, groupMode]);
 
+  const visibleSelectedCount = useMemo(
+    () => sortedScenarios.filter((item) => selectedIds.includes(item.id)).length,
+    [selectedIds, sortedScenarios]
+  );
+
   const hasScenarioData = viewableScenarios.length > 0;
   const hasMatches = sortedScenarios.length > 0;
   const hasFilters =
@@ -294,9 +310,7 @@ export function DecisionWorkspace({
   return (
     <section className="surface-card" aria-labelledby="decision-workspace-title">
       <h2 id="decision-workspace-title">Decision Workspace</h2>
-      <p className="section-intro">
-        Keep, compare, and refine saved single-trip and multi-city decisions in one place.
-      </p>
+      <p className="section-intro">Your travel decision center: organize saved trips, compare trade-offs, and continue the one you choose.</p>
       <p className="status-note">
         Next step: select up to 3 saved decisions, keep one baseline, then compare trade-offs.
       </p>
@@ -328,6 +342,9 @@ export function DecisionWorkspace({
             <p className="status-note">Saved: {viewableScenarios.length}</p>
             <p className="status-note">Matching: {sortedScenarios.length}</p>
             <p className="status-note">Selected: {selectedIds.length} / 3</p>
+            {visibleSelectedCount !== selectedIds.length ? (
+              <p className="status-note">Visible selected: {visibleSelectedCount}</p>
+            ) : null}
           </div>
 
           <div className="workspace-controls-grid">
@@ -464,6 +481,17 @@ export function DecisionWorkspace({
             <button
               type="button"
               className="secondary-button"
+              onClick={() => {
+                setSelectedIds([]);
+                setMessage("");
+              }}
+              disabled={selectedIds.length === 0}
+            >
+              Clear compare selection
+            </button>
+            <button
+              type="button"
+              className="secondary-button"
               onClick={onClearAllFilters}
               disabled={!hasFilters && !hasSearch}
             >
@@ -516,6 +544,11 @@ export function DecisionWorkspace({
           {selectedIds.length === 1 ? (
             <p className="status-note">Select one more scenario to compare differences.</p>
           ) : null}
+          {selectedIds.length >= 2 ? (
+            <p className="status-note" role="status">
+              Compare mode is active. Review the decision brief, matrix, baseline deltas, then restore the scenario you choose.
+            </p>
+          ) : null}
 
           {hasMixedSelection ? (
             <section className="result-card" role="status">
@@ -532,6 +565,7 @@ export function DecisionWorkspace({
             <ScenarioComparison
               scenarios={compatibleSelectedScenarios}
               baselineSession={baselineSessionRepository}
+              onRestore={onRestore}
             />
           ) : null}
         </>

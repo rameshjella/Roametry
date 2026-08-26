@@ -176,7 +176,7 @@ maybeDescribe("App local e2e discovery", () => {
     if (!savedTripCard) {
       throw new Error("Saved trip card not found for restore action.");
     }
-    await user.click(within(savedTripCard).getByRole("button", { name: /^restore$/i }));
+    await user.click(within(savedTripCard).getByRole("button", { name: /restore and continue/i }));
     expect(
       await within(trip).findByText(/restored single trip decision and recalculated options/i)
     ).toBeVisible();
@@ -225,8 +225,8 @@ maybeDescribe("App local e2e discovery", () => {
       throw new Error("Expected saved scenario cards for compare protection flow.");
     }
 
-    await user.click(within(singleCard).getByRole("button", { name: /^compare$/i }));
-    await user.click(within(multiCard).getByRole("button", { name: /^compare$/i }));
+    await user.click(within(singleCard).getByRole("button", { name: /compare/i }));
+    await user.click(within(multiCard).getByRole("button", { name: /compare/i }));
 
     expect(
       await within(workspace).findByRole("heading", {
@@ -237,8 +237,8 @@ maybeDescribe("App local e2e discovery", () => {
       within(workspace).getByText(/remove one selection so only one journey type remains/i)
     ).toBeVisible();
 
-    await user.click(within(multiCard).getByRole("button", { name: /^selected$/i }));
-    await user.click(within(secondSingleCard).getByRole("button", { name: /^compare$/i }));
+    await user.click(within(multiCard).getByRole("button", { name: /in compare/i }));
+    await user.click(within(secondSingleCard).getByRole("button", { name: /compare/i }));
 
     expect(
       await within(workspace).findByRole("heading", { name: /compare saved scenarios/i })
@@ -285,7 +285,7 @@ maybeDescribe("App local e2e discovery", () => {
     if (!card) {
       throw new Error("Saved multi-city card not found for restore action.");
     }
-    await user.click(within(card).getByRole("button", { name: /^restore$/i }));
+    await user.click(within(card).getByRole("button", { name: /restore and continue/i }));
     expect(await within(multi).findByText(/restored and recalculated/i)).toBeVisible();
   });
 
@@ -434,7 +434,7 @@ maybeDescribe("App local e2e discovery", () => {
       throw new Error("Saved trip card not found for baseline restore continuity.");
     }
 
-    await user.click(within(savedTripCard).getByRole("button", { name: /^restore$/i }));
+    await user.click(within(savedTripCard).getByRole("button", { name: /restore and continue/i }));
     expect(
       await within(trip).findByText(/restored single trip decision and recalculated options/i)
     ).toBeVisible();
@@ -510,8 +510,8 @@ maybeDescribe("App local e2e discovery", () => {
       throw new Error("Expected saved scenario cards for mixed-type protection.");
     }
 
-    await user.click(within(singleCard).getByRole("button", { name: /^compare$/i }));
-    await user.click(within(multiCard).getByRole("button", { name: /^compare$/i }));
+    await user.click(within(singleCard).getByRole("button", { name: /compare/i }));
+    await user.click(within(multiCard).getByRole("button", { name: /compare/i }));
 
     expect(
       await within(workspace).findByRole("heading", {

@@ -760,8 +760,8 @@ describe("App hotel discovery", () => {
       throw new Error("Expected saved scenario cards");
     }
 
-    await userEvent.click(within(singleCard).getByRole("button", { name: /^restore$/i }));
-    await userEvent.click(within(multiCard).getByRole("button", { name: /^restore$/i }));
+    await userEvent.click(within(singleCard).getByRole("button", { name: /restore and continue/i }));
+    await userEvent.click(within(multiCard).getByRole("button", { name: /restore and continue/i }));
 
     const requestUrls = fetchSpy.mock.calls.map((call) => String(call[0]));
     expect(requestUrls.some((url) => url.includes("/api/v1/trips/plan"))).toBe(true);
@@ -825,7 +825,7 @@ describe("App hotel discovery", () => {
       throw new Error("Expected saved scenario card");
     }
 
-    await userEvent.click(within(article).getByRole("button", { name: /^restore$/i }));
+    await userEvent.click(within(article).getByRole("button", { name: /restore and continue/i }));
 
     expect(await screen.findByText(/restored single trip decision and recalculated options/i)).toBeVisible();
     expect(await screen.findByText(/no longer available after recalculation/i)).toBeVisible();

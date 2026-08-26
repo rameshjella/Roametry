@@ -45,9 +45,25 @@ export function SavedScenarioCard({
     scenario.journey_kind === "MULTI_CITY"
       ? `${scenario.snapshot.leg_count ?? 0} legs | ${scenario.snapshot.stay_count ?? 0} stays`
       : `Flight + Hotel | ${nights} night${nights === 1 ? "" : "s"}`;
+  const selectedCountText =
+    scenario.selected_option_ids.length > 0
+      ? `${scenario.selected_option_ids.length} option${
+          scenario.selected_option_ids.length === 1 ? "" : "s"
+        } captured`
+      : "No explicit option selection captured";
+  const recommendationText =
+    scenario.snapshot.best_trip_option_id !== null
+      ? scenario.snapshot.best_trip_option_id
+      : "Not available";
+  const compareContext = selected
+    ? "In current compare set"
+    : "Not in compare set";
 
   return (
-    <article className="result-card trip-option-card" data-scenario-id={scenario.id}>
+    <article
+      className={`result-card trip-option-card ${selected ? "trip-option-card-selected" : ""}`}
+      data-scenario-id={scenario.id}
+    >
       <div className="trip-option-header">
         <h3>{scenario.name}</h3>
         <p className="status-note">Updated {formatDate(scenario.updated_at)}</p>
@@ -57,28 +73,20 @@ export function SavedScenarioCard({
         {journeyTypeLabel}
       </p>
 
-      <p>
-        {scenarioRouteSummary(scenario)}
-      </p>
-      {scenarioDateRangeLabel(scenario) ? <p>{scenarioDateRangeLabel(scenario)}</p> : null}
-      <p className="status-note">Decision context</p>
-      <p>
-        {scenarioTravelers(scenario)} travelers • {scenarioRooms(scenario)} rooms
-      </p>
-      <p>{journeySummary}</p>
-      <p>
-        Estimated total: {totalText}
-      </p>
-      <p>
-        Priority: {formatPriority(scenario.scenario.priority)} • Fit: {scenario.snapshot.fit_label ?? "N/A"}
-      </p>
-      <p>
-        Budget: {scenario.scenario.budget_limit !== null ? `INR ${Math.round(scenario.scenario.budget_limit).toLocaleString()}` : "No budget limit"}
-      </p>
+      <p><strong>Where:</strong> {scenarioRouteSummary(scenario)}</p>
+      {scenarioDateRangeLabel(scenario) ? <p><strong>When:</strong> {scenarioDateRangeLabel(scenario)}</p> : null}
+      <p><strong>Trip setup:</strong> {scenarioTravelers(scenario)} travelers • {scenarioRooms(scenario)} rooms</p>
+      <p><strong>Structure:</strong> {journeySummary}</p>
+      <p><strong>What you chose:</strong> {selectedCountText}</p>
+      <p><strong>Current recommendation:</strong> {recommendationText}</p>
+      <p><strong>Estimated total:</strong> {totalText}</p>
+      <p><strong>Why this version:</strong> {formatPriority(scenario.scenario.priority)} priority • Fit {scenario.snapshot.fit_label ?? "N/A"}</p>
+      <p><strong>Budget context:</strong> {scenario.scenario.budget_limit !== null ? `INR ${Math.round(scenario.scenario.budget_limit).toLocaleString()}` : "No budget limit"}</p>
+      <p className="status-note"><strong>Compared with:</strong> {compareContext}</p>
 
       <div className="trip-option-actions">
         <button type="button" className="primary-button" onClick={() => onRestore(scenario.id)}>
-          Restore
+          Restore and continue
         </button>
         <button
           type="button"
@@ -86,7 +94,7 @@ export function SavedScenarioCard({
           aria-pressed={selected}
           onClick={() => onToggleSelect(scenario.id)}
         >
-          {selected ? "Selected" : "Compare"}
+          {selected ? "In compare" : "Add to compare"}
         </button>
         <button
           type="button"
@@ -151,7 +159,7 @@ export function SavedScenarioCard({
 
       {confirmDelete ? (
         <div className="scenario-inline-form" role="group" aria-label="Delete confirmation">
-          <p>Delete this scenario?</p>
+          <p>Delete this saved decision? This action cannot be undone.</p>
           <div className="trip-option-actions">
             <button
               type="button"

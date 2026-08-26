@@ -22,21 +22,18 @@ import {
 export function ScenarioComparison({
   scenarios,
   baselineSession,
+  onRestore,
 }: {
   scenarios: SavedScenarioDefinition[];
   baselineSession: DecisionWorkspaceBaselineSessionRepository;
+  onRestore: (id: string) => void;
 }) {
-  const [baselineId, setBaselineId] = useState<string>("");
+  const [baselineId, setBaselineId] = useState<string | null>(null);
   const [preset, setPreset] = useState<DecisionPresetId>("BEST_BALANCE");
   const [baselineStatus, setBaselineStatus] = useState("");
 
   const comparisonKey = useMemo(
     () => buildBaselineComparisonKey(scenarios.map((item) => item.id)),
-    [scenarios]
-  );
-
-  const defaultBaseline = useMemo(
-    () => rankScenariosByPreset(scenarios, "LOWEST_COST")[0] ?? null,
     [scenarios]
   );
 
@@ -49,8 +46,8 @@ export function ScenarioComparison({
   }, [preset, presets]);
 
   useEffect(() => {
-    if (!defaultBaseline) {
-      setBaselineId("");
+    if (scenarios.length < 2) {
+      setBaselineId(null);
       setBaselineStatus("");
       return;
     }
@@ -69,21 +66,23 @@ export function ScenarioComparison({
       setBaselineStatus("Your previous baseline is no longer available.");
     }
 
-    if (!baselineId || !scenarios.some((item) => item.id === baselineId)) {
-      setBaselineId(defaultBaseline.id);
-      baselineSession.setBaselineId(comparisonKey, defaultBaseline.id);
+    if (baselineId && !scenarios.some((item) => item.id === baselineId)) {
+      setBaselineId(null);
     }
-  }, [baselineId, baselineSession, comparisonKey, defaultBaseline, scenarios]);
+  }, [baselineId, baselineSession, comparisonKey, scenarios]);
 
   if (scenarios.length < 2) {
     return null;
   }
 
-  const baseline =
-    scenarios.find((item) => item.id === baselineId) ?? defaultBaseline ?? scenarios[0];
   const rankedScenarios = rankScenariosByPreset(scenarios, preset);
-  const summary = buildDecisionSummary(rankedScenarios, baseline);
+  const baseline = baselineId
+    ? rankedScenarios.find((item) => item.id === baselineId) ?? null
+    : null;
+  const comparisonAnchor = baseline ?? rankedScenarios[0] ?? scenarios[0];
+  const summary = buildDecisionSummary(rankedScenarios, comparisonAnchor);
   const activePreset = presets.find((item) => item.id === preset) ?? presets[0];
+  const currentChoice = rankedScenarios[0] ?? null;
 
   const presetWinners = {
     lowest: rankScenariosByPreset(rankedScenarios, "LOWEST_COST")[0]?.id ?? null,
@@ -119,6 +118,11 @@ export function ScenarioComparison({
         <h4>Decision brief</h4>
         <p className="source-badge" role="status">{workspaceBrief.primaryLabel}</p>
         <p>{workspaceBrief.why}</p>
+        <p>
+          {baseline
+            ? `Baseline: ${baseline.name}`
+            : "Baseline: not set yet. Set one to unlock baseline deltas."}
+        </p>
         {workspaceBrief.tradeoffs.length > 0 ? (
           <>
             <p className="status-note">Trade-offs</p>
@@ -131,7 +135,16 @@ export function ScenarioComparison({
         ) : (
           <p className="status-note">No comparable trade-offs are available yet.</p>
         )}
-        <p className="status-note">Next action: keep comparing, or restore this scenario to continue planning.</p>
+        {currentChoice ? (
+          <button
+            type="button"
+            className="primary-button"
+            onClick={() => onRestore(currentChoice.id)}
+          >
+            Continue with recommended scenario
+          </button>
+        ) : null}
+        <p className="status-note">Next action: restore the current choice to continue toward itinerary building.</p>
       </section>
 
       <section className="decision-summary-strip" aria-label="Decision summary">
@@ -145,7 +158,7 @@ export function ScenarioComparison({
           Most comfortable: <strong>{summary.mostComfortable?.name ?? "Not available"}</strong>
         </p>
         <p>
-          Baseline: <strong>{summary.baseline.name}</strong>
+          Baseline: <strong>{baseline ? baseline.name : "Not set"}</strong>
         </p>
         <p>
           Cost spread: <strong>{summary.lowVsHighDifference ?? "Not available"}</strong>
@@ -182,13 +195,21 @@ export function ScenarioComparison({
         <label htmlFor="saved-scenario-baseline">Baseline decision</label>
         <select
           id="saved-scenario-baseline"
-          value={baseline.id}
+          value={baseline?.id ?? "NONE"}
           onChange={(event) => {
+            if (event.target.value === "NONE") {
+              setBaselineId(null);
+              baselineSession.clearBaselineId(comparisonKey);
+              setBaselineStatus("Baseline cleared for this session.");
+              return;
+            }
+
             setBaselineId(event.target.value);
             baselineSession.setBaselineId(comparisonKey, event.target.value);
             setBaselineStatus("Baseline updated for this session.");
           }}
         >
+          <option value="NONE">No baseline selected</option>
           {rankedScenarios.map((scenario) => (
             <option key={scenario.id} value={scenario.id}>
               {scenario.name}
@@ -196,10 +217,88 @@ export function ScenarioComparison({
           ))}
         </select>
       </div>
+
+      <section className="result-card" aria-label="Compact decision matrix">
+        <h4>Decision matrix</h4>
+        <table className="comparison-matrix">
+          <thead>
+            <tr>
+              <th scope="col">Metric</th>
+              {rankedScenarios.map((scenario) => {
+                const roles = buildScenarioRoles(
+                  scenario,
+                  currentChoice,
+                  baseline
+                );
+                return (
+                  <th key={scenario.id} scope="col">
+                    <span>{scenario.name}</span>
+                    <small>{roles.join(" | ")}</small>
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Cost</th>
+              {rankedScenarios.map((scenario) => (
+                <td key={`${scenario.id}-cost`}>
+                  {formatCurrency(scenario.snapshot.estimated_trip_total)}
+                </td>
+              ))}
+            </tr>
+            <tr>
+              <th scope="row">Duration</th>
+              {rankedScenarios.map((scenario) => (
+                <td key={`${scenario.id}-duration`}>
+                  {formatDuration(scenario.snapshot.duration_minutes)}
+                </td>
+              ))}
+            </tr>
+            <tr>
+              <th scope="row">Stops</th>
+              {rankedScenarios.map((scenario) => (
+                <td key={`${scenario.id}-stops`}>
+                  {formatStops(scenario.snapshot.stops)}
+                </td>
+              ))}
+            </tr>
+            <tr>
+              <th scope="row">Preference fit</th>
+              {rankedScenarios.map((scenario) => (
+                <td key={`${scenario.id}-fit`}>
+                  {scenario.snapshot.fit_label ?? "Not available"}
+                </td>
+              ))}
+            </tr>
+            <tr>
+              <th scope="row">Key trade-off</th>
+              {rankedScenarios.map((scenario) => (
+                <td key={`${scenario.id}-tradeoff`}>
+                  {buildTradeoffSummary(scenario, comparisonAnchor)}
+                </td>
+              ))}
+            </tr>
+            <tr>
+              <th scope="row">Baseline delta</th>
+              {rankedScenarios.map((scenario) => (
+                <td key={`${scenario.id}-baseline`}>
+                  {baseline
+                    ? buildTradeoffSummary(scenario, baseline)
+                    : "No baseline set"}
+                </td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
       <div className="comparison-grid" role="list" aria-label="Saved scenario comparison">
         {rankedScenarios.map((scenario) => {
-          const delta = buildWhatChangedLines(scenario, baseline);
-          const isBaseline = scenario.id === baseline.id;
+          const delta = baseline ? buildWhatChangedLines(scenario, baseline) : [];
+          const isBaseline = baseline ? scenario.id === baseline.id : false;
+          const isCurrentChoice = currentChoice ? scenario.id === currentChoice.id : false;
           const signals = buildSignals(
             scenario.id,
             presetWinners.lowest,
@@ -215,7 +314,9 @@ export function ScenarioComparison({
               role="listitem"
             >
               <h4>{scenario.name}</h4>
-              {isBaseline ? <p className="source-badge">Baseline</p> : null}
+              <p className="source-badge">
+                {buildScenarioRoles(scenario, currentChoice, baseline).join(" | ")}
+              </p>
               {signals.length > 0 ? (
                 <p className="status-note">Signals: {signals.join(" | ")}</p>
               ) : null}
@@ -239,13 +340,18 @@ export function ScenarioComparison({
               <p>
                 Estimated total: {scenario.snapshot.estimated_trip_total !== null ? `INR ${Math.round(scenario.snapshot.estimated_trip_total).toLocaleString()}` : "Not available"}
               </p>
+              <p>Duration: {formatDuration(scenario.snapshot.duration_minutes)}</p>
+              <p>Stops: {formatStops(scenario.snapshot.stops)}</p>
               <p>Fit: {scenario.snapshot.fit_label ?? "Not available"}</p>
-              {!isBaseline ? (
+              {baseline && !isBaseline ? (
                 <div className="comparison-delta-list" aria-label="What changed from baseline">
                   {delta.map((line) => (
                     <p key={line}>{line}</p>
                   ))}
                 </div>
+              ) : null}
+              {!baseline && !isCurrentChoice ? (
+                <p className="status-note">Set a baseline to see direct deltas for this alternative.</p>
               ) : null}
             </article>
           );
@@ -293,7 +399,7 @@ function buildSignals(
 
 function buildWorkspaceDecisionBrief(
   rankedScenarios: SavedScenarioDefinition[],
-  baseline: SavedScenarioDefinition,
+  baseline: SavedScenarioDefinition | null,
   presetLabel: string,
   presetWinners: { lowest: string | null; balance: string | null; comfort: string | null },
   valueWinner: string | null
@@ -323,9 +429,11 @@ function buildWorkspaceDecisionBrief(
 
   const signal = labels.length > 0 ? labels.join(" | ") : `Top for ${presetLabel}`;
   const tradeoffs =
-    primary.id === baseline.id
+    baseline && primary.id === baseline.id
       ? ["This scenario is currently your baseline."]
-      : buildWhatChangedLines(primary, baseline);
+      : baseline
+        ? buildWhatChangedLines(primary, baseline)
+        : ["Set a baseline to produce side-by-side baseline deltas."];
 
   return {
     primaryLabel: signal,
@@ -333,3 +441,61 @@ function buildWorkspaceDecisionBrief(
     tradeoffs,
   };
 }
+
+function formatCurrency(value: number | null): string {
+  if (typeof value !== "number") {
+    return "Not captured";
+  }
+  return `INR ${Math.round(value).toLocaleString()}`;
+}
+
+function formatDuration(value: number | null | undefined): string {
+  if (typeof value !== "number" || value <= 0) {
+    return "Not captured";
+  }
+  const hours = Math.floor(value / 60);
+  const minutes = value % 60;
+  if (hours <= 0) {
+    return `${minutes}m`;
+  }
+  return `${hours}h ${minutes}m`;
+}
+
+function formatStops(value: number | null | undefined): string {
+  if (typeof value !== "number" || value < 0) {
+    return "Not captured";
+  }
+  if (value === 0) {
+    return "Non-stop";
+  }
+  return `${value} stop${value === 1 ? "" : "s"}`;
+}
+
+function buildScenarioRoles(
+  scenario: SavedScenarioDefinition,
+  currentChoice: SavedScenarioDefinition | null,
+  baseline: SavedScenarioDefinition | null
+): string[] {
+  const roles: string[] = [];
+  if (currentChoice && scenario.id === currentChoice.id) {
+    roles.push("Current choice");
+  }
+  if (baseline && scenario.id === baseline.id) {
+    roles.push("Baseline");
+  }
+  if (roles.length === 0) {
+    roles.push("Alternative");
+  }
+  return roles;
+}
+
+function buildTradeoffSummary(
+  scenario: SavedScenarioDefinition,
+  anchor: SavedScenarioDefinition
+): string {
+  if (scenario.id === anchor.id) {
+    return "Reference scenario";
+  }
+  return buildWhatChangedLines(scenario, anchor)[0] ?? "No meaningful difference";
+}
+

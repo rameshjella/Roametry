@@ -98,10 +98,10 @@ describe("DecisionWorkspace responsive interaction contract", () => {
       }
 
       const user = userEvent.setup();
-      await user.click(within(firstCard).getByRole("button", { name: /^compare$/i }));
-      await user.click(within(secondCard).getByRole("button", { name: /^compare$/i }));
+      await user.click(within(firstCard).getByRole("button", { name: /compare/i }));
+      await user.click(within(secondCard).getByRole("button", { name: /compare/i }));
 
-      expect(within(firstCard).getByRole("button", { name: /^restore$/i })).toBeVisible();
+      expect(within(firstCard).getByRole("button", { name: /restore and continue/i })).toBeVisible();
       expect(within(firstCard).getByRole("button", { name: /^rename$/i })).toBeVisible();
       expect(within(firstCard).getByRole("button", { name: /^delete$/i })).toBeVisible();
       expect(screen.getByLabelText(/baseline decision/i)).toBeVisible();
