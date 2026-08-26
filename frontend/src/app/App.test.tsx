@@ -409,7 +409,7 @@ describe("App hotel discovery", () => {
     render(<App />);
     await fillAndSubmitTripForm();
 
-    expect(await screen.findByRole("heading", { name: /^value$/i })).toBeVisible();
+    expect(await screen.findByText(/^value$/i)).toBeVisible();
     expect(screen.getByText(/inr 27,650/i)).toBeVisible();
     expect(screen.getByText(/estimated trip total includes flight total/i)).toBeVisible();
     expect(screen.getByText(/strong flight value/i)).toBeVisible();
@@ -658,7 +658,7 @@ describe("App hotel discovery", () => {
     await fillAndSubmitHotelForm();
 
     expect(await screen.findByText(/no hotel options found/i)).toBeVisible();
-    expect(screen.getByText(/try a different destination, date range, or room setup/i)).toBeVisible();
+    expect(screen.getByText(/what to change/i)).toBeVisible();
   });
 
   it("keeps BUILD-04 flight search path available", async () => {

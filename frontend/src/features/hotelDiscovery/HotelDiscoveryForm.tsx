@@ -222,10 +222,8 @@ export function HotelDiscoveryForm() {
       {status === "EMPTY" && response ? (
         <section className="result-card" role="status">
           <h3>No hotel options found</h3>
-          <p>
-            We could not find suitable demo hotel options for this search.
-            Try a different destination, date range, or room setup.
-          </p>
+          <p>We could not find stays matching this destination and date window in the current source.</p>
+          <p>What to change: try nearby areas, adjust stay dates, or reduce room/guest constraints.</p>
           <SourceBadge
             mode={response.source.source_mode}
             providerName={response.source.provider_name}
@@ -248,6 +246,7 @@ export function HotelDiscoveryForm() {
         <section className="status-error" role="alert">
           <h3>Hotel search is unavailable</h3>
           <p>{apiMessage || "Please retry in a moment."}</p>
+          <p className="status-note">Your stay inputs are still available on this form.</p>
         </section>
       ) : null}
     </section>
@@ -255,21 +254,25 @@ export function HotelDiscoveryForm() {
 }
 
 function HotelResultCard({ option }: { option: HotelOption }) {
+  const tradeoff =
+    option.location.distance_from_center_km > 2
+      ? "Lower central access compared with closer options."
+      : "More central location may come with higher nightly price.";
+
   return (
     <article className="result-card hotel-card">
       <div className="hotel-visual" aria-hidden="true">
         <span>{option.category}</span>
       </div>
       <div className="hotel-content">
+        <p className="status-note result-recommendation-label">{option.fit_hints.value_hint}</p>
         <div className="hotel-header">
           <h3>{option.property_name}</h3>
           <p className="price-tag">
             {option.price.currency} {Math.round(option.price.nightly_price).toLocaleString()} / night
           </p>
         </div>
-        <p>
-          {option.location.city} - {option.location.area} - {option.demo_rating.toFixed(1)} demo rating
-        </p>
+        <p>{option.location.city} · {option.location.area} · {option.demo_rating.toFixed(1)} demo rating</p>
         <p>
           {option.room_type} - {option.guests} guests - {option.rooms} room
           {option.rooms > 1 ? "s" : ""}
@@ -279,8 +282,10 @@ function HotelResultCard({ option }: { option: HotelOption }) {
           {Math.round(option.price.total_stay_price).toLocaleString()}
         </p>
         <p>{option.amenities.join(" - ")}</p>
+        <p className="status-note">Why: {option.fit_hints.location_convenience_hint}. {option.fit_hints.amenity_match_hint}.</p>
+        <p className="status-note">Trade-off: {tradeoff}</p>
         <p className="status-note">
-          {option.fit_hints.value_hint} - {option.fit_hints.location_convenience_hint}
+          Provenance: deterministic demo stay data.
         </p>
       </div>
     </article>

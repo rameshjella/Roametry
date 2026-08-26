@@ -117,6 +117,7 @@ export function TripPlanningForm({
   const [apiMessage, setApiMessage] = useState("");
   const [lastPlanRequest, setLastPlanRequest] = useState<TripPlanningRequest | null>(null);
   const [selectedOptionIds, setSelectedOptionIds] = useState<string[]>([]);
+  const [focusedOptionId, setFocusedOptionId] = useState<string | null>(null);
   const [compareOpen, setCompareOpen] = useState(false);
   const [selectionMessage, setSelectionMessage] = useState("");
   const [preferences, setPreferences] = useState<TravelPreferenceProfile>(DEFAULT_PREFERENCES);
@@ -216,6 +217,7 @@ export function TripPlanningForm({
     setApiMessage("");
     setResponse(null);
     setSelectedOptionIds([]);
+    setFocusedOptionId(null);
     setCompareOpen(false);
     setSelectionMessage("");
     setScenarioForm(initialScenarioState);
@@ -525,6 +527,7 @@ export function TripPlanningForm({
         priority: scenario.scenario.priority,
       });
       setSelectedOptionIds(scenario.selected_option_ids);
+      setFocusedOptionId(scenario.selected_option_ids[0] ?? null);
       setPreferences(scenario.preferences ?? DEFAULT_PREFERENCES);
       setLastPlanRequest(scenario.base_request);
 
@@ -603,6 +606,7 @@ export function TripPlanningForm({
       }
 
       setSelectedOptionIds(restoredSelectedIds);
+      setFocusedOptionId(restoredSelectedIds[0] ?? null);
       setRestoredBaselineOptionId(restoredSelectedIds[0] ?? null);
 
       const fingerprint = buildContextFingerprint(
@@ -858,6 +862,8 @@ export function TripPlanningForm({
           <TripOptionsView
             response={currentResult ?? response}
             selectedOptionIds={selectedOptionIds}
+            focusedOptionId={focusedOptionId}
+            onFocusOption={setFocusedOptionId}
             onToggleSelection={onToggleSelection}
             onOpenCompare={() => setCompareOpen(true)}
             selectionMessage={selectionMessage}
@@ -902,8 +908,7 @@ export function TripPlanningForm({
         <section className="result-card" role="status" aria-live="polite">
           <h3>Partial trip results</h3>
           <p>
-            One domain is currently unavailable, so complete trip combinations cannot
-            be generated yet.
+            Some required travel information is incomplete right now, so complete trip combinations are unavailable.
           </p>
           <ul>
             {response.domain_outcomes.map((item) => (
@@ -912,6 +917,7 @@ export function TripPlanningForm({
               </li>
             ))}
           </ul>
+          <p className="status-note">What to try next: adjust dates or destination, then run planning again.</p>
           <p className="status-note">Decision summary is partially available and only includes verified metrics.</p>
         </section>
       ) : null}
@@ -919,10 +925,8 @@ export function TripPlanningForm({
       {status === "EMPTY" && response ? (
         <section className="result-card" role="status" aria-live="polite">
           <h3>No compatible trip options found</h3>
-          <p>
-            Try adjusting destination, trip dates, or room count to unlock more
-            compatible combinations.
-          </p>
+          <p>No options currently satisfy your request and active requirements.</p>
+          <p>What to change: relax must-have limits, shift dates, or broaden destination intent.</p>
           <p className="status-note">Source mode: {response.source.source_mode}</p>
           <p className="status-note">Decision summary is not available yet.</p>
         </section>
@@ -985,6 +989,8 @@ export function TripPlanningForm({
 function TripOptionsView({
   response,
   selectedOptionIds,
+  focusedOptionId,
+  onFocusOption,
   onToggleSelection,
   onOpenCompare,
   selectionMessage,
@@ -993,13 +999,15 @@ function TripOptionsView({
 }: {
   response: TripPlanningResponse;
   selectedOptionIds: string[];
+  focusedOptionId: string | null;
+  onFocusOption: (optionId: string) => void;
   onToggleSelection: (optionId: string) => void;
   onOpenCompare: () => void;
   selectionMessage: string;
   evaluationMap: Map<string, ConstraintAwareDecisionFit>;
   baselineContext: DecisionBriefBaselineContext | null;
 }) {
-  const selectedId = selectedOptionIds[selectedOptionIds.length - 1] ?? null;
+  const selectedId = focusedOptionId ?? selectedOptionIds[selectedOptionIds.length - 1] ?? null;
   const brief = buildSingleTripDecisionBrief(response, evaluationMap, selectedId, baselineContext);
 
   return (
@@ -1030,7 +1038,10 @@ function TripOptionsView({
         <TripOptionCard
           key={option.trip_option_id}
           option={option}
+          decisionFit={evaluationMap.get(option.trip_option_id) ?? null}
+          focused={selectedId === option.trip_option_id}
           selected={selectedOptionIds.includes(option.trip_option_id)}
+          onFocusOption={onFocusOption}
           onToggleSelection={onToggleSelection}
         />
       ))}
@@ -1040,22 +1051,42 @@ function TripOptionsView({
 
 function TripOptionCard({
   option,
+  decisionFit,
+  focused,
   selected,
+  onFocusOption,
   onToggleSelection,
 }: {
   option: TripOption;
+  decisionFit: ConstraintAwareDecisionFit | null;
+  focused: boolean;
   selected: boolean;
+  onFocusOption: (optionId: string) => void;
   onToggleSelection: (optionId: string) => void;
 }) {
+  const whyLines = option.explanation.slice(0, 2);
+  const tradeoffLine = option.explanation[2] ?? option.explanation[1] ?? null;
+
   return (
     <article className={`result-card trip-option-card ${selected ? "trip-option-card-selected" : ""}`}>
+      <p className="status-note result-recommendation-label">{option.fit_summary.label}</p>
       <div className="trip-option-header">
-        <h3>{option.fit_summary.label}</h3>
+        <h3>{focused ? "Current recommendation focus" : "Trip option"}</h3>
         <p className="price-tag">
           {option.pricing_summary.currency}{" "}
           {Math.round(option.pricing_summary.estimated_trip_total).toLocaleString()}
         </p>
       </div>
+      <p className="status-note">
+        {option.flight.stops} stop(s) · {option.flight.duration_text} · {option.stay_summary.nights}-night stay
+      </p>
+      {decisionFit ? (
+        <p className="status-note">
+          {decisionFit.eligible
+            ? "Strong match for your active requirements."
+            : "Not eligible under active must-have requirements."}
+        </p>
+      ) : null}
       <div className="trip-option-actions">
         <button
           type="button"
@@ -1064,6 +1095,14 @@ function TripOptionCard({
           onClick={() => onToggleSelection(option.trip_option_id)}
         >
           {selected ? "Selected for compare" : "Select for compare"}
+        </button>
+        <button
+          type="button"
+          className="secondary-button"
+          aria-pressed={focused}
+          onClick={() => onFocusOption(option.trip_option_id)}
+        >
+          {focused ? "Chosen" : "Choose"}
         </button>
       </div>
       <p>
@@ -1091,11 +1130,13 @@ function TripOptionCard({
         </div>
       </div>
       <p className="status-note">Estimated trip total includes flight total + hotel stay total.</p>
+      <p className="status-note">Why</p>
       <ul>
-        {option.explanation.map((line) => (
+        {whyLines.map((line) => (
           <li key={`${option.trip_option_id}-${line}`}>{line}</li>
         ))}
       </ul>
+      {tradeoffLine ? <p className="status-note">Trade-off: {tradeoffLine}</p> : null}
     </article>
   );
 }

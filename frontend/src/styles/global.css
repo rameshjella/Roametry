@@ -947,6 +947,8 @@ button:focus-visible {
   margin-top: var(--space-4);
   display: grid;
   gap: var(--space-2);
+  border: 1px solid #cfd9ff;
+  background: linear-gradient(180deg, #f9fbff 0%, #ffffff 100%);
 }
 
 .decision-brief h3,
@@ -958,6 +960,22 @@ button:focus-visible {
 
 .decision-brief ul {
   padding-left: 1.1rem;
+}
+
+.decision-brief-kicker {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+  color: #2f3d84;
+}
+
+.result-recommendation-label {
+  margin: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #344495;
+  font-weight: 700;
 }
 
 @media (max-width: 1024px) {

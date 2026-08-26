@@ -104,6 +104,7 @@ export function MultiCityPlanningForm({
   const [validationMessages, setValidationMessages] = useState<ValidationMessage[]>([]);
   const [apiMessage, setApiMessage] = useState("");
   const [selectedOptionIds, setSelectedOptionIds] = useState<string[]>([]);
+  const [focusedOptionId, setFocusedOptionId] = useState<string | null>(null);
   const [selectionMessage, setSelectionMessage] = useState("");
   const [lastPlanRequest, setLastPlanRequest] = useState<MultiCityTripRequest | null>(null);
   const [preferences, setPreferences] = useState<TravelPreferenceProfile>(DEFAULT_PREFERENCES);
@@ -266,6 +267,7 @@ export function MultiCityPlanningForm({
     setApiMessage("");
     setSelectionMessage("");
     setResponse(null);
+    setFocusedOptionId(null);
     setActiveSavedScenarioId(null);
     setActiveSavedScenarioName("");
     setRestoredFingerprint("");
@@ -293,6 +295,7 @@ export function MultiCityPlanningForm({
       setResponse(planningResult);
       setLastPlanRequest(payload);
       setSelectedOptionIds([]);
+      setFocusedOptionId(null);
 
       if (planningResult.planning_status === "PARTIAL_SUCCESS") {
         setStatus("PARTIAL_SUCCESS");
@@ -468,6 +471,7 @@ export function MultiCityPlanningForm({
         restored.trip_options.some((item) => item.multi_city_option_id === id)
       );
       setSelectedOptionIds(validSelected);
+      setFocusedOptionId(validSelected[0] ?? null);
       if (scenario.selected_option_ids.length > 0 && validSelected.length === 0) {
         setSelectionMessage("Previously selected option is no longer available after recalculation.");
       } else {
@@ -850,6 +854,8 @@ export function MultiCityPlanningForm({
           <MultiCityResults
             response={response}
             selectedOptionIds={selectedOptionIds}
+            focusedOptionId={focusedOptionId}
+            onFocusOption={setFocusedOptionId}
             onToggleSelection={onToggleSelection}
             selectionMessage={selectionMessage}
             evaluationMap={new Map(
@@ -891,6 +897,7 @@ export function MultiCityPlanningForm({
               </li>
             ))}
           </ul>
+          <p className="status-note">What to try next: adjust leg order, dates, or stay windows and plan again.</p>
           <p className="status-note">Decision summary is partially available and only includes verified metrics.</p>
         </section>
       ) : null}
@@ -898,10 +905,8 @@ export function MultiCityPlanningForm({
       {status === "EMPTY" && response ? (
         <section className="result-card" role="status" aria-live="polite">
           <h3>No complete journey options found</h3>
-          <p>
-            At least one leg or stay has no compatible options. Adjust dates or city sequence
-            and try again.
-          </p>
+          <p>At least one leg or stay has no compatible options under the current request.</p>
+          <p>What to change: shift dates, update route sequence, or relax must-have limits.</p>
           <ul>
             {response.domain_outcomes.map((item) => (
               <li key={`${item.scope}-${item.sequence}-${item.domain}`}>
@@ -975,6 +980,8 @@ export function MultiCityPlanningForm({
 function MultiCityResults({
   response,
   selectedOptionIds,
+  focusedOptionId,
+  onFocusOption,
   onToggleSelection,
   selectionMessage,
   evaluationMap,
@@ -983,13 +990,15 @@ function MultiCityResults({
 }: {
   response: MultiCityPlanningResponse;
   selectedOptionIds: string[];
+  focusedOptionId: string | null;
+  onFocusOption: (optionId: string) => void;
   onToggleSelection: (optionId: string) => void;
   selectionMessage: string;
   evaluationMap: Map<string, ConstraintAwareDecisionFit>;
   summaryMessage: string;
   baselineContext: DecisionBriefBaselineContext | null;
 }) {
-  const selectedId = selectedOptionIds[selectedOptionIds.length - 1] ?? null;
+  const selectedId = focusedOptionId ?? selectedOptionIds[selectedOptionIds.length - 1] ?? null;
   const brief = buildMultiCityDecisionBrief(response, evaluationMap, selectedId, baselineContext);
 
   return (
@@ -1007,6 +1016,7 @@ function MultiCityResults({
 
       {response.trip_options.map((option) => (
         <article key={option.multi_city_option_id} className="result-card trip-option-card">
+          <p className="status-note result-recommendation-label">{option.fit_summary.label}</p>
           {evaluationMap.get(option.multi_city_option_id) ? (
             <p className="status-note">
               {evaluationMap.get(option.multi_city_option_id)?.eligible
@@ -1017,11 +1027,14 @@ function MultiCityResults({
             </p>
           ) : null}
           <div className="trip-option-header">
-            <h3>{option.fit_summary.label}</h3>
+            <h3>{selectedId === option.multi_city_option_id ? "Current recommendation focus" : "Journey option"}</h3>
             <p className="price-tag">
               INR {Math.round(option.pricing_summary.estimated_trip_total).toLocaleString()}
             </p>
           </div>
+          <p className="status-note">
+            {option.legs.reduce((total, leg) => total + leg.flight.stops, 0)} stop(s) · {option.legs.length} leg(s) · {option.stays.length} stay(s)
+          </p>
           <div className="trip-option-actions">
             <button
               type="button"
@@ -1032,6 +1045,14 @@ function MultiCityResults({
               {selectedOptionIds.includes(option.multi_city_option_id)
                 ? "Selected for compare"
                 : "Select for compare"}
+            </button>
+            <button
+              type="button"
+              className="secondary-button"
+              aria-pressed={selectedId === option.multi_city_option_id}
+              onClick={() => onFocusOption(option.multi_city_option_id)}
+            >
+              {selectedId === option.multi_city_option_id ? "Chosen" : "Choose"}
             </button>
           </div>
           <p>{option.route}</p>
@@ -1064,8 +1085,9 @@ function MultiCityResults({
               ))}
             </ul>
           </details>
+          <p className="status-note">Why</p>
           <ul>
-            {option.explanation.map((line) => (
+            {option.explanation.slice(0, 2).map((line) => (
               <li key={`${option.multi_city_option_id}-${line}`}>{line}</li>
             ))}
           </ul>

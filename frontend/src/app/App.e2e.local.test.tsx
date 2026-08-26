@@ -85,7 +85,7 @@ maybeDescribe("App local e2e discovery", () => {
     await user.click(screen.getByRole("button", { name: /search flights/i }));
 
     expect(await screen.findByText(/demo flight data/i)).toBeVisible();
-    expect(screen.getAllByText(/blr - del/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/blr\s*->\s*del/i).length).toBeGreaterThan(0);
   });
 
   it("E2E-A05 - hotel discovery returns deterministic demo options", async () => {
@@ -372,8 +372,8 @@ maybeDescribe("App local e2e discovery", () => {
     await fillTripPlannerBasics(user, trip);
     await user.click(within(trip).getByRole("button", { name: /find my options/i }));
 
-    expect(await within(trip).findByText(/why this option/i)).toBeVisible();
-    expect(within(trip).getByText(/trade-offs/i)).toBeVisible();
+    expect((await within(trip).findAllByText(/^why$/i)).length).toBeGreaterThan(0);
+    expect(within(trip).getAllByText(/trade-off/i).length).toBeGreaterThan(0);
   });
 
   it("E2E-F03 - decision brief respects hard constraints and marks ineligible outcomes", async () => {
@@ -470,7 +470,7 @@ maybeDescribe("App local e2e discovery", () => {
     await saveCurrentScenario(user, trip);
     await user.click(within(trip).getAllByRole("button", { name: /select for compare/i })[1]);
 
-    expect(await within(trip).findByText(/trade-offs/i)).toBeVisible();
+    expect((await within(trip).findAllByText(/trade-off/i)).length).toBeGreaterThan(0);
     expect(
       within(trip).getAllByText(
         /higher estimated total cost than baseline|lower estimated total cost than baseline|faster than baseline|slower than baseline/i

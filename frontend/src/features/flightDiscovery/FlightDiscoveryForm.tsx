@@ -246,10 +246,8 @@ export function FlightDiscoveryForm() {
       {status === "EMPTY" && response ? (
         <section className="result-card" role="status">
           <h3>No flight options found</h3>
-          <p>
-            We could not find options for this search in the current source.
-            Try another airport pair or date range.
-          </p>
+          <p>We could not find flights matching this route and date combination in the current source.</p>
+          <p>What to change: try nearby airports, adjust dates, or switch trip type.</p>
           <SourceBadge
             mode={response.source.source_mode}
             providerName={response.source.provider_name}
@@ -272,6 +270,7 @@ export function FlightDiscoveryForm() {
         <section className="status-error" role="alert">
           <h3>Flight search is unavailable</h3>
           <p>{apiMessage || "Please retry in a moment."}</p>
+          <p className="status-note">Your flight inputs are still available on this form.</p>
         </section>
       ) : null}
     </section>
@@ -279,29 +278,31 @@ export function FlightDiscoveryForm() {
 }
 
 function FlightResultCard({ option }: { option: FlightOption }) {
+  const stopLabel = option.stops === 0 ? "Non-stop" : `${option.stops} stop(s)`;
+  const tradeoff =
+    option.fit_hints.schedule_quality_hint === "early"
+      ? "Early schedule may require a faster start to your day."
+      : option.fit_hints.schedule_quality_hint === "late"
+        ? "Later schedule can reduce early departures but may arrive later."
+        : "Schedule is balanced for typical daytime travel.";
+
   return (
     <article className="result-card flight-card">
+      <p className="status-note result-recommendation-label">{option.fit_hints.price_rank_hint.toUpperCase()} value signal</p>
       <div className="flight-card-header">
-        <h3>
-          {option.airline.name} {option.flight_number}
-        </h3>
+        <h3>{option.airline.name} {option.flight_number}</h3>
         <p className="price-tag">
           {option.price.currency} {Math.round(option.price.amount).toLocaleString()}
         </p>
       </div>
       <p>
-        {option.origin.code} - {option.destination.code}
+        {option.origin.code} {" -> "} {option.destination.code}
       </p>
-      <p>
-        {formatDateTime(option.departure_time)} to {formatDateTime(option.arrival_time)}
-      </p>
-      <p>
-        {option.duration_text} - {option.stops === 0 ? "Non-stop" : `${option.stops} stop`}
-      </p>
-      <p>{option.baggage}</p>
-      <p className="status-note">
-        Price tier: {option.fit_hints.price_rank_hint} | Schedule: {option.fit_hints.schedule_quality_hint}
-      </p>
+      <p>{stopLabel} · {option.duration_text}</p>
+      <p>{formatDateTime(option.departure_time)} to {formatDateTime(option.arrival_time)}</p>
+      <p className="status-note">Strong for: {option.fit_hints.price_rank_hint} fare + {option.fit_hints.schedule_quality_hint} schedule.</p>
+      <p className="status-note">Trade-off: {tradeoff}</p>
+      <p className="status-note">Baggage: {option.baggage}</p>
     </article>
   );
 }

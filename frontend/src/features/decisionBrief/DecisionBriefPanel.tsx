@@ -17,9 +17,8 @@ export function DecisionBriefPanel({
   return (
     <section className="result-card decision-brief" aria-labelledby="decision-brief-title">
       <h3 id="decision-brief-title">{title ?? "Trip decision brief"}</h3>
-      <p className="source-badge" role="status">
-        {brief.primary_label}
-      </p>
+      <p className="status-note decision-brief-kicker">What Roametry recommends</p>
+      <p className="source-badge" role="status">{brief.primary_label}</p>
       <p>
         {brief.eligible
           ? "Eligible under active must-have constraints."
@@ -27,7 +26,7 @@ export function DecisionBriefPanel({
       </p>
       {brief.score_label ? <p>Preference fit score: {brief.score_label}</p> : null}
 
-      <p className="status-note">Why this option</p>
+      <p className="status-note">Why</p>
       <ul>
         {brief.reasons.slice(0, 4).map((reason) => (
           <li key={`${reason.kind}-${reason.statement}`}>{reason.statement}</li>
@@ -36,7 +35,7 @@ export function DecisionBriefPanel({
 
       {brief.tradeoffs.length > 0 ? (
         <>
-          <p className="status-note">Trade-offs</p>
+          <p className="status-note">Trade-off</p>
           <ul>
             {brief.tradeoffs.map((item) => (
               <li key={`${item.metric}-${item.compared_to}-${item.statement}`}>{item.statement}</li>
@@ -62,7 +61,7 @@ export function DecisionBriefPanel({
 
       {brief.alternatives.length > 0 ? (
         <>
-          <p className="status-note">Alternative signals</p>
+          <p className="status-note">Alternatives</p>
           <ul>
             {brief.alternatives.map((item) => (
               <li key={`${item.signal}-${item.option_id}`}>

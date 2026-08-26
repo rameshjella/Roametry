@@ -273,3 +273,11 @@ Scoring scale: 1 (weak) to 5 (strong).
 - Loading and error states remain truthful and deterministic: no fabricated provider progress and explicit input-preservation guidance on failures.
 - Multi-city route clarity is improved through ordering/date helper guidance, while leg/stay request structure and planning semantics remain unchanged.
 
+## BUILD-29 Results and Discovery Experience Decisions
+- BUILD-29 is a results-surface build: no new ranking/scoring engines are introduced and canonical decision metadata remains authoritative.
+- Result hierarchy prioritizes recommendation signal, total cost, key travel characteristics, preference fit context, trade-offs, provenance, and action affordances.
+- Decision Brief is reframed as a premium narrative capability (`What Roametry recommends`, `Why`, `Trade-off`, `Alternatives`, `Baseline`, `Caveats`) without fabricating certainty.
+- Discovery cards (flight/hotel) remain truthful about deterministic demo provenance and avoid implying live inventory when source mode is demo.
+- Empty/partial/unavailable states must explain both cause and actionable next changes while preserving existing inputs.
+- Comparison semantics remain unchanged; new `Choose` affordances only set recommendation focus and do not mutate canonical ranking logic.
+

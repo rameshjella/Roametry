@@ -29,6 +29,7 @@
 26. BUILD-26 Product Reality Reset and Value Transformation (product hierarchy uplift, stronger conversion-oriented CTAs, and decision-flow coherence).
 27. BUILD-27 World-Class App Shell and Home Experience (premium first-impression shell, clear navigation hierarchy, and stronger home-to-planner continuation path).
 28. BUILD-28 Trip Intent and Planning Experience (intent-first planner flow, clearer MUST/PREFER/AVOID semantics, and confidence-focused planning interactions).
+29. BUILD-29 Results and Discovery Experience (decision-ready result hierarchy, premium brief framing, explicit trade-offs, and provenance-forward discovery surfaces).
 
 ## BUILD-06 Scope Lock
 - Add canonical trip request/response contracts.
@@ -184,6 +185,14 @@
 - Keep MUST/PREFER/AVOID semantics exact; only improve language, grouping, and visual clarity.
 - Add concise pre-plan intent summaries for single-trip and multi-city planners using entered data only.
 - Replace planner primary submit labels with outcome-oriented CTA (`Find my options`) and keep loading/error messaging truthful.
+- Re-run full backend/integration/frontend/live-E2E matrix and unreachable-backend failure semantics before closure.
+
+## BUILD-29 Scope Lock
+- Preserve BUILD-28 intent-first planner flows and all deterministic domain contracts/endpoints.
+- Upgrade results hierarchy across flight/hotel/trip/multi-city and Decision Brief to improve decision speed without duplicating scoring logic.
+- Reuse canonical ranking, preference-fit, eligibility, cost, duration, stops, and provenance metadata exactly as produced today.
+- Improve empty/partial/unavailable states to explain why outcomes are limited and what user changes are actionable.
+- Add focused tests for result hierarchy, decision brief integration cues, provenance visibility, and state messaging.
 - Re-run full backend/integration/frontend/live-E2E matrix and unreachable-backend failure semantics before closure.
 
 ## Dependencies Between Builds
