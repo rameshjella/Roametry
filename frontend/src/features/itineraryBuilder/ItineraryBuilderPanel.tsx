@@ -6,6 +6,7 @@ import {
   type ItineraryStatus,
   type SavedItineraryDefinition,
 } from "./types";
+import { ItineraryMapPanel } from "./ItineraryMapPanel";
 
 export function ItineraryBuilderPanel({
   itinerary,
@@ -18,7 +19,13 @@ export function ItineraryBuilderPanel({
 }) {
   const today = useMemo(() => formatDate(new Date()), []);
   const [expandedDays, setExpandedDays] = useState<Record<number, boolean>>({});
+  const [activeMapDay, setActiveMapDay] = useState<"ALL" | number>("ALL");
+  const [selectedMapPointId, setSelectedMapPointId] = useState<string | null>(null);
   const tripBrief = itinerary.trip_brief;
+  const mapPoints = useMemo(
+    () => [...(itinerary.map_points ?? [])].sort((a, b) => a.sequence - b.sequence),
+    [itinerary.map_points]
+  );
 
   const isExpanded = (dayNumber: number, date: string, state?: Record<number, boolean>) => {
     const snapshot = state ?? expandedDays;
@@ -40,6 +47,20 @@ export function ItineraryBuilderPanel({
       return;
     }
     window.print();
+  };
+
+  const onSelectMapPoint = (pointId: string, dayNumber: number) => {
+    setSelectedMapPointId(pointId);
+    setActiveMapDay(dayNumber);
+    setExpandedDays((current) => ({ ...current, [dayNumber]: true }));
+  };
+
+  const onFocusEventOnMap = (dayNumber: number, eventId: string) => {
+    const point = mapPoints.find((item) => item.day_number === dayNumber && item.event_id === eventId);
+    if (!point) {
+      return;
+    }
+    onSelectMapPoint(point.id, dayNumber);
   };
 
   return (
@@ -119,15 +140,13 @@ export function ItineraryBuilderPanel({
         </section>
       ) : null}
 
-      {itinerary.map_points && itinerary.map_points.length > 0 ? (
-        <section className="result-card" aria-label="Geographic overview">
-          <h4>Geographic overview</h4>
-          <p className="status-note">
-            This view shows approximate spatial spread from available coordinates. It is not turn-by-turn routing.
-          </p>
-          <GeoPreview points={itinerary.map_points} />
-        </section>
-      ) : null}
+      <ItineraryMapPanel
+        itinerary={itinerary}
+        activeDay={activeMapDay}
+        selectedPointId={selectedMapPointId}
+        onDayChange={setActiveMapDay}
+        onSelectPoint={onSelectMapPoint}
+      />
 
       <div className="trip-action-row">
         <div className="field-group">
@@ -304,7 +323,9 @@ export function ItineraryBuilderPanel({
         {itinerary.days.length === 0 ? (
           <p className="status-note">No date range is available to build daily structure yet.</p>
         ) : (
-          itinerary.days.map((day) => (
+          itinerary.days
+            .filter((day) => (activeMapDay === "ALL" ? true : day.day_number === activeMapDay))
+            .map((day) => (
             <article
               key={`${itinerary.id}-day-${day.day_number}`}
               className={`journey-leg-card itinerary-day-card ${day.date === today ? "itinerary-day-current" : ""}`}
@@ -332,13 +353,35 @@ export function ItineraryBuilderPanel({
               {isExpanded(day.day_number, day.date) ? (
                 <ul className="itinerary-day-events">
                   {day.events.map((item) => (
-                    <li key={`${itinerary.id}-${day.day_number}-${item.id}`}>
+                    <li
+                      key={`${itinerary.id}-${day.day_number}-${item.id}`}
+                      className={
+                        selectedMapPointId &&
+                        mapPoints.some(
+                          (point) =>
+                            point.id === selectedMapPointId &&
+                            point.day_number === day.day_number &&
+                            point.event_id === item.id
+                        )
+                          ? "itinerary-day-event-selected"
+                          : ""
+                      }
+                    >
                       <p className={`source-badge itinerary-event-${item.kind.toLowerCase()}`}>
                         {itineraryEventKindLabel(item.kind)}
                       </p>
                       <p>
                         <strong>{item.title}:</strong> {item.detail}
                       </p>
+                      {item.place?.latitude !== null && item.place?.longitude !== null ? (
+                        <button
+                          type="button"
+                          className="ghost-button"
+                          onClick={() => onFocusEventOnMap(day.day_number, item.id)}
+                        >
+                          Show on map
+                        </button>
+                      ) : null}
                       {item.place?.source_url ? (
                         <p className="status-note">
                           <a href={item.place.source_url} target="_blank" rel="noreferrer">
@@ -373,70 +416,6 @@ export function ItineraryBuilderPanel({
   );
 }
 
-function GeoPreview({
-  points,
-}: {
-  points: NonNullable<SavedItineraryDefinition["map_points"]>;
-}) {
-  const latitudes = points.map((item) => item.latitude);
-  const longitudes = points.map((item) => item.longitude);
-  const minLat = Math.min(...latitudes);
-  const maxLat = Math.max(...latitudes);
-  const minLng = Math.min(...longitudes);
-  const maxLng = Math.max(...longitudes);
-  const width = 480;
-  const height = 220;
-  const pad = 20;
-
-  const scale = (value: number, min: number, max: number, size: number) => {
-    if (max === min) {
-      return size / 2;
-    }
-    return ((value - min) / (max - min)) * (size - pad * 2) + pad;
-  };
-
-  const projected = points.map((point) => ({
-    ...point,
-    x: scale(point.longitude, minLng, maxLng, width),
-    y: height - scale(point.latitude, minLat, maxLat, height),
-  }));
-
-  return (
-    <div className="geo-preview" role="img" aria-label="Itinerary geographic spread preview">
-      <svg viewBox={`0 0 ${width} ${height}`}>
-        {projected.slice(1).map((point, index) => {
-          const previous = projected[index];
-          return (
-            <line
-              key={`line-${point.id}`}
-              x1={previous.x}
-              y1={previous.y}
-              x2={point.x}
-              y2={point.y}
-              stroke="#93a5e8"
-              strokeWidth="1.5"
-            />
-          );
-        })}
-        {projected.map((point) => (
-          <g key={point.id}>
-            <circle cx={point.x} cy={point.y} r="4" fill="#3040ad" />
-            <text x={point.x + 6} y={point.y - 6} fontSize="10" fill="#233070">
-              D{point.day_number}
-            </text>
-          </g>
-        ))}
-      </svg>
-      <ul>
-        {points.slice(0, 8).map((point) => (
-          <li key={`legend-${point.id}`}>
-            Day {point.day_number}: {point.label} ({point.category})
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
 
 function formatDate(value: Date): string {
   const year = value.getFullYear();

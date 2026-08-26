@@ -3,11 +3,11 @@
 Roametry is an intelligent travel-planning application focused on explainable, personalized, and adaptable trip planning.
 
 ## Current Status
-BUILD-40 introduces real destination discovery backed by a live external provider.
+BUILD-42 introduces OpenStreetMap-compliant map integration with deterministic geographic planning signals.
 
 Release status: product development has resumed with a narrow real-data focus (no architecture rewrite).
 
-Current decision state: `READY_FOR_BUILD_41`.
+Current decision state: `READY_FOR_BUILD_43`.
 
 Roametry now includes deterministic single-destination and multi-city planning,
 what-if scenario analysis, local-first decision continuity, preference-aware
@@ -32,6 +32,14 @@ React UI -> API client -> FastAPI API -> MultiCityPlanningService + TripPlanning
 - Preserves provenance and freshness metadata (`source_mode`, `provider_name`, `retrieved_at`, `freshness`) on destination responses.
 - Adds planner handoff: `Plan this destination` pre-populates the existing single-trip planner (no second planner introduced).
 - Adds user-safe unavailable/no-result/loading states with no fake destination fallback masquerading as live data.
+
+## What BUILD-42 Implements
+- Adds an OpenStreetMap tile map experience in itinerary build flow using `Leaflet` + `react-leaflet`.
+- Keeps architecture boundaries intact: map UI consumes canonical itinerary data already produced by existing planner and provider paths.
+- Synchronizes itinerary and map interactions: day filtering, stop selection, and map-focused stop details from shared itinerary state.
+- Adds deterministic geographic analysis (cluster count, sequence distance, spread, and possible backtracking) from real coordinates only.
+- Adds explicit geographic states for unavailable/partial/no-coordinate conditions; no fabricated coordinates or route-time claims.
+- Adds map attribution required by OpenStreetMap tiles and preserves source provenance in selected-place details.
 
 ## What BUILD-26 Implements
 - Product reality reset focused on usefulness and first-impression clarity, not additional validation-only scope.

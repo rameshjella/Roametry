@@ -83,5 +83,12 @@ Deliver a premium travel-planning experience centered on clarity, confidence, an
 - Dialog interactions should remain contained and operable on short-height viewports (no accidental scroll traps).
 - If pixel/screenshot tooling is not justified, validation limitations must be documented explicitly rather than hidden.
 
+## BUILD-42 UX Guardrails
+- Map is a planning aid, not decoration: users must understand day structure, stop grouping, and geographic trade-offs.
+- Map and itinerary selections must stay synchronized; controls must not drift into separate state models.
+- Day filtering must be compact and mobile-safe (`All`, `Day N`) without creating long control stacks.
+- Geographic claims must remain truthful: planned sequence and spread are acceptable; turn-by-turn route or travel-time claims require real routing data.
+- Every key geographic signal should remain understandable in text for accessibility, not map-only visuals.
+
 ## Guardrail
 Final product UI must not look like an uncustomized framework default.

@@ -7,6 +7,9 @@ import {
   type BuildSingleTripItineraryInput,
   type ItineraryDay,
   type ItineraryDayEvent,
+  type ItineraryDayGeography,
+  type ItineraryGeographicOverview,
+  type ItineraryMapPoint,
   type SavedItineraryDefinition,
   type TripBriefArtifact,
 } from "./types";
@@ -24,6 +27,7 @@ export function buildSingleTripItinerary(
     dates,
     option,
     input.activityContext?.activity_results ?? [],
+    input.destinationContext ?? null,
     input.preferences,
     input.brief
   );
@@ -82,6 +86,8 @@ export function buildSingleTripItinerary(
     destination_context: input.destinationContext ?? null,
     plan_explanation: planContext.explanation,
     map_points: planContext.mapPoints,
+    day_geography: planContext.dayGeography,
+    geographic_overview: planContext.geographicOverview,
     activity_provenance: {
       source_mode: input.activityContext?.provenance.source_mode ?? "UNAVAILABLE",
       provider_name:
@@ -190,17 +196,32 @@ function buildSingleTripDays(
   dates: string[],
   option: TripOption,
   activities: DestinationActivityRecord[],
+  destinationContext: BuildSingleTripItineraryInput["destinationContext"],
   preferences: TravelPreferenceProfile | undefined,
   brief: DecisionBrief
 ): {
   days: ItineraryDay[];
   mapPoints: SavedItineraryDefinition["map_points"];
+  dayGeography: ItineraryDayGeography[];
+  geographicOverview: ItineraryGeographicOverview;
   explanation: SavedItineraryDefinition["plan_explanation"];
 } {
   if (dates.length === 0) {
     return {
       days: [],
       mapPoints: [],
+      dayGeography: [],
+      geographicOverview: {
+        status: "UNAVAILABLE",
+        fit: "UNAVAILABLE",
+        total_stops: 0,
+        mapped_stops: 0,
+        missing_coordinate_stops: 0,
+        total_sequence_distance_km: null,
+        max_day_spread_km: null,
+        days_with_backtracking: [],
+        tradeoff_notes: ["No trip dates were available, so geographic analysis could not run."],
+      },
       explanation: {
         why: [],
         tradeoffs: [],
@@ -214,6 +235,7 @@ function buildSingleTripDays(
   const schedulePool = [...sortedActivities];
   const usedActivityIds = new Set<string>();
   const mapPoints: NonNullable<SavedItineraryDefinition["map_points"]> = [];
+  let sequenceCounter = 1;
 
   const days = dates.map((date, index) => {
     const dayNumber = index + 1;
@@ -266,14 +288,20 @@ function buildSingleTripDays(
           )
         );
         if (activity.latitude !== null && activity.longitude !== null) {
+          const pointId = `${dayNumber}-${activity.id}`;
           mapPoints.push({
-            id: `${dayNumber}-${activity.id}`,
+            id: pointId,
+            event_id: `d${dayNumber}-activity-${activityIndex + 1}`,
+            sequence: sequenceCounter,
             day_number: dayNumber,
             label: activity.name,
             latitude: activity.latitude,
             longitude: activity.longitude,
             category: activity.category,
+            source: activity.source,
+            source_url: activity.source_url,
           });
+          sequenceCounter += 1;
         }
       });
     } else {
@@ -335,9 +363,34 @@ function buildSingleTripDays(
     };
   });
 
+  if (
+    mapPoints.length === 0 &&
+    typeof destinationContext?.latitude === "number" &&
+    typeof destinationContext?.longitude === "number" &&
+    days.length > 0
+  ) {
+    mapPoints.push({
+      id: "destination-center",
+      event_id: "d1-arrival-flight",
+      sequence: 1,
+      day_number: 1,
+      label: destinationContext.name,
+      latitude: destinationContext.latitude,
+      longitude: destinationContext.longitude,
+      category: "destination",
+      source: destinationContext.source,
+      source_url: null,
+    });
+  }
+
+  const dayGeography = buildDayGeography(days, mapPoints);
+  const geographicOverview = buildGeographicOverview(dayGeography);
+
   return {
     days,
     mapPoints,
+    dayGeography,
+    geographicOverview,
     explanation: {
       why: uniqueLines([
         brief.personalization.headline,
@@ -347,6 +400,7 @@ function buildSingleTripDays(
       tradeoffs: uniqueLines([
         ...brief.tradeoffs.map((item) => item.statement),
         mapPoints.length === 0 ? "Geographic clustering is limited because activity coordinates were unavailable." : "",
+        ...geographicOverview.tradeoff_notes,
       ]),
       assumptions: [
         "Travel effort is estimated using straight-line distance from available coordinates.",
@@ -514,6 +568,7 @@ function buildSingleTripProvenanceNotes(
   input: BuildSingleTripItineraryInput,
   planContext: {
     mapPoints: SavedItineraryDefinition["map_points"];
+    geographicOverview?: SavedItineraryDefinition["geographic_overview"];
     explanation: SavedItineraryDefinition["plan_explanation"];
   }
 ): string[] {
@@ -545,11 +600,220 @@ function buildSingleTripProvenanceNotes(
   } else {
     notes.push("Geographic ordering was limited because no activity coordinates were available.");
   }
+  if (planContext.geographicOverview) {
+    notes.push(
+      `Geographic fit: ${planContext.geographicOverview.fit}. ` +
+        `Mapped stops ${planContext.geographicOverview.mapped_stops}/${planContext.geographicOverview.total_stops}.`
+    );
+  }
   notes.push(
     "This brief captures planning data only. Booking confirmations, ticketing, payments, and live availability are not included."
   );
   notes.push(...(planContext.explanation?.assumptions ?? []));
   return notes;
+}
+
+function buildDayGeography(
+  days: ItineraryDay[],
+  mapPoints: NonNullable<SavedItineraryDefinition["map_points"]>
+): ItineraryDayGeography[] {
+  const pointsByDay = new Map<number, ItineraryMapPoint[]>();
+  mapPoints.forEach((point) => {
+    const current = pointsByDay.get(point.day_number) ?? [];
+    current.push(point);
+    pointsByDay.set(point.day_number, current);
+  });
+
+  return days.map((day) => {
+    const dayPoints = (pointsByDay.get(day.day_number) ?? []).sort((a, b) => a.sequence - b.sequence);
+    const stopEvents = day.events.filter((item) => item.place);
+    const mappedStopCount = dayPoints.length;
+    const stopCount = stopEvents.length;
+    const missingCoordinateCount = Math.max(0, stopCount - mappedStopCount);
+    const spreadKm = dayPoints.length >= 2 ? maxSpreadKm(dayPoints) : null;
+    const sequenceDistanceKm = dayPoints.length >= 2 ? calculateSequenceDistanceKm(dayPoints) : null;
+    const clusterCount = dayPoints.length > 0 ? clusterCountWithinThreshold(dayPoints, 3.0) : 0;
+    const backtracking = hasBacktracking(dayPoints, 2.2);
+
+    const summary =
+      mappedStopCount === 0
+        ? "No reliable coordinates were available for today."
+        : backtracking
+          ? `Possible backtracking detected across ${mappedStopCount} mapped stops.`
+          : clusterCount <= 1
+            ? `Stops are tightly grouped in one area (${mappedStopCount} mapped stops).`
+            : `Stops cover ${clusterCount} nearby area clusters.`;
+
+    return {
+      day_number: day.day_number,
+      stop_count: stopCount,
+      mapped_stop_count: mappedStopCount,
+      missing_coordinate_count: missingCoordinateCount,
+      cluster_count: clusterCount,
+      sequence_distance_km: sequenceDistanceKm,
+      spread_km: spreadKm,
+      possible_backtracking: backtracking,
+      summary,
+    };
+  });
+}
+
+function buildGeographicOverview(dayGeography: ItineraryDayGeography[]): ItineraryGeographicOverview {
+  const totalStops = dayGeography.reduce((total, day) => total + day.stop_count, 0);
+  const mappedStops = dayGeography.reduce((total, day) => total + day.mapped_stop_count, 0);
+  const normalizedTotalStops = Math.max(totalStops, mappedStops);
+  const missingCoordinateStops = Math.max(0, normalizedTotalStops - mappedStops);
+  const distanceByDay = dayGeography
+    .map((item) => item.sequence_distance_km)
+    .filter((item): item is number => typeof item === "number");
+  const spreadByDay = dayGeography
+    .map((item) => item.spread_km)
+    .filter((item): item is number => typeof item === "number");
+  const daysWithBacktracking = dayGeography
+    .filter((item) => item.possible_backtracking)
+    .map((item) => item.day_number);
+
+  const totalSequenceDistanceKm =
+    distanceByDay.length > 0 ? round2(distanceByDay.reduce((total, value) => total + value, 0)) : null;
+  const maxDaySpreadKm = spreadByDay.length > 0 ? round2(Math.max(...spreadByDay)) : null;
+
+  let status: ItineraryGeographicOverview["status"] = "AVAILABLE";
+  if (mappedStops === 0) {
+    status = totalStops > 0 ? "NO_COORDINATES" : "UNAVAILABLE";
+  } else if (missingCoordinateStops > 0) {
+    status = "PARTIAL";
+  }
+
+  const fit = geographicFit(totalSequenceDistanceKm, maxDaySpreadKm, daysWithBacktracking.length, mappedStops);
+  const tradeoffNotes: string[] = [];
+  if (status === "NO_COORDINATES") {
+    tradeoffNotes.push("Some planned stops do not include reliable coordinates.");
+  }
+  if (daysWithBacktracking.length > 0) {
+    tradeoffNotes.push(
+      `Possible backtracking on day ${daysWithBacktracking.join(", day ")}.`
+    );
+  }
+  if (maxDaySpreadKm !== null && maxDaySpreadKm > 10) {
+    tradeoffNotes.push("At least one day has high geographic spread, which may increase travel effort.");
+  }
+  if (tradeoffNotes.length === 0 && mappedStops > 0) {
+    tradeoffNotes.push("Mapped stops are reasonably grouped for this plan.");
+  }
+
+  return {
+    status,
+    fit,
+    total_stops: normalizedTotalStops,
+    mapped_stops: mappedStops,
+    missing_coordinate_stops: missingCoordinateStops,
+    total_sequence_distance_km: totalSequenceDistanceKm,
+    max_day_spread_km: maxDaySpreadKm,
+    days_with_backtracking: daysWithBacktracking,
+    tradeoff_notes: tradeoffNotes,
+  };
+}
+
+function geographicFit(
+  totalSequenceDistanceKm: number | null,
+  maxDaySpreadKm: number | null,
+  backtrackingDays: number,
+  mappedStops: number
+): ItineraryGeographicOverview["fit"] {
+  if (mappedStops < 2 || totalSequenceDistanceKm === null || maxDaySpreadKm === null) {
+    return "UNAVAILABLE";
+  }
+  if (totalSequenceDistanceKm <= 8 && maxDaySpreadKm <= 6 && backtrackingDays === 0) {
+    return "HIGH";
+  }
+  if (totalSequenceDistanceKm <= 16 && maxDaySpreadKm <= 12 && backtrackingDays <= 1) {
+    return "MEDIUM";
+  }
+  return "LOW";
+}
+
+function calculateSequenceDistanceKm(points: ItineraryMapPoint[]): number {
+  let total = 0;
+  for (let index = 1; index < points.length; index += 1) {
+    total += haversineKm(points[index - 1], points[index]);
+  }
+  return round2(total);
+}
+
+function maxSpreadKm(points: ItineraryMapPoint[]): number {
+  let maxDistance = 0;
+  for (let left = 0; left < points.length; left += 1) {
+    for (let right = left + 1; right < points.length; right += 1) {
+      maxDistance = Math.max(maxDistance, haversineKm(points[left], points[right]));
+    }
+  }
+  return round2(maxDistance);
+}
+
+function clusterCountWithinThreshold(points: ItineraryMapPoint[], thresholdKm: number): number {
+  const sorted = [...points].sort((a, b) => a.sequence - b.sequence);
+  const clusters: ItineraryMapPoint[] = [];
+  for (const point of sorted) {
+    const nearest = clusters.find((center) => haversineKm(center, point) <= thresholdKm);
+    if (!nearest) {
+      clusters.push(point);
+    }
+  }
+  return clusters.length;
+}
+
+function hasBacktracking(points: ItineraryMapPoint[], thresholdKm: number): boolean {
+  if (points.length < 3) {
+    return false;
+  }
+  const clusterIndexes: number[] = [];
+  const centers: ItineraryMapPoint[] = [];
+  points
+    .slice()
+    .sort((a, b) => a.sequence - b.sequence)
+    .forEach((point) => {
+      const existingIndex = centers.findIndex((center) => haversineKm(center, point) <= thresholdKm);
+      if (existingIndex >= 0) {
+        clusterIndexes.push(existingIndex);
+      } else {
+        centers.push(point);
+        clusterIndexes.push(centers.length - 1);
+      }
+    });
+
+  for (let index = 2; index < clusterIndexes.length; index += 1) {
+    const current = clusterIndexes[index];
+    const previous = clusterIndexes[index - 1];
+    const first = clusterIndexes[index - 2];
+    if (first === current && first !== previous) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function haversineKm(
+  first: { latitude: number; longitude: number },
+  second: { latitude: number; longitude: number }
+): number {
+  const earthRadiusKm = 6371;
+  const dLat = toRadians(second.latitude - first.latitude);
+  const dLon = toRadians(second.longitude - first.longitude);
+  const lat1 = toRadians(first.latitude);
+  const lat2 = toRadians(second.latitude);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return earthRadiusKm * c;
+}
+
+function toRadians(value: number): number {
+  return (value * Math.PI) / 180;
+}
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
 }
 
 function buildMultiCityProvenanceNotes(input: BuildMultiCityItineraryInput): string[] {

@@ -299,3 +299,10 @@ Scoring scale: 1 (weak) to 5 (strong).
 - Empty/partial/unavailable states must explain both cause and actionable next changes while preserving existing inputs.
 - Comparison semantics remain unchanged; new `Choose` affordances only set recommendation focus and do not mutate canonical ranking logic.
 
+## BUILD-42 Maps and Geographic Experience Decisions
+- Map stack is `Leaflet` + `react-leaflet` with OpenStreetMap tile layer (`https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png`) and required attribution.
+- Map integration remains frontend-only presentation over canonical itinerary data; no provider boundary bypass from frontend to map/geocoder/routing services.
+- Geographic signals are deterministic and explainable from available coordinates only: sequence distance, spread, cluster count, and possible backtracking.
+- Straight-line connections are labeled as planned sequence only; no driving/walking duration claims are made without routing-provider evidence.
+- Missing coordinates and provider-unavailable paths must remain explicit (partial/no-coordinate/unavailable map states), with no fabricated geography fallback.
+

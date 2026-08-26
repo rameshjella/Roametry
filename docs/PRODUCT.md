@@ -18,6 +18,14 @@ Roametry helps travelers move from constraints and preferences to an explainable
 - Cross-domain planning owned by application orchestration.
 - Demo-ready flow with offline-capable deterministic providers.
 
+## Current Capability (BUILD-42)
+- Itinerary Builder now includes an OpenStreetMap-compliant geographic map surface with day-level filtering.
+- Mapped stops are derived from canonical itinerary coordinates only; no fabricated marker coordinates are introduced.
+- Map and itinerary are synchronized through shared state (select stop, focus stop, and day filter alignment).
+- Geographic trade-off signals are deterministic and explicit: sequence distance, spread, cluster count, and possible backtracking.
+- Decision Brief can include additional geographic trade-off lines derived from itinerary geography analysis.
+- When coordinates are missing or provider data is unavailable, the UI shows explicit unavailable/partial messages.
+
 ## Current Capability (BUILD-40)
 - Destination Discovery now provides a real customer-facing discovery entry point in the Explore journey.
 - Destination search uses a real provider path (`POST /api/v1/destinations/search` -> Nominatim) with normalized results.

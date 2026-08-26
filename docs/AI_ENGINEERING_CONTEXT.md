@@ -154,6 +154,13 @@ Compact engineering memory for future AI coding agents working on Roametry.
 - No fake destination fallback should be presented as live provider data.
 - Live provider E2E discovery scenarios are optional/opt-in to protect deterministic default test runs.
 
+## BUILD-42 Lock
+- OpenStreetMap map integration is implemented in itinerary UX via `Leaflet` + `react-leaflet` with required attribution.
+- Map behavior must remain synchronized with canonical itinerary state (day filters, selected stop focus, timeline highlighting).
+- Geographic metrics are deterministic and coordinate-based only (sequence distance, spread, cluster count, possible backtracking).
+- Straight-line sequence is not routing; do not claim walking/driving durations without real routing provider data.
+- If coordinates are missing, surface explicit map limitations; do not fabricate markers or routes.
+
 ## Global Working Rules
 1. Inspect before implementing.
 2. Preserve working functionality.

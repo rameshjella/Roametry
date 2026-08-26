@@ -8,7 +8,7 @@ import type {
   TravelPreferenceProfile,
 } from "../../types/trips";
 
-export const ITINERARY_SCHEMA_VERSION = 3;
+export const ITINERARY_SCHEMA_VERSION = 4;
 
 export type ItineraryStatus = "PLANNING" | "CHOSEN" | "BUILDING" | "READY";
 
@@ -58,11 +58,41 @@ export type TripPlanExplanation = {
 
 export type ItineraryMapPoint = {
   id: string;
+  event_id: string;
+  sequence: number;
   day_number: number;
   label: string;
   latitude: number;
   longitude: number;
   category: string;
+  source: string;
+  source_url: string | null;
+};
+
+export type GeographicFit = "HIGH" | "MEDIUM" | "LOW" | "UNAVAILABLE";
+
+export type ItineraryDayGeography = {
+  day_number: number;
+  stop_count: number;
+  mapped_stop_count: number;
+  missing_coordinate_count: number;
+  cluster_count: number;
+  sequence_distance_km: number | null;
+  spread_km: number | null;
+  possible_backtracking: boolean;
+  summary: string;
+};
+
+export type ItineraryGeographicOverview = {
+  status: "AVAILABLE" | "PARTIAL" | "NO_COORDINATES" | "UNAVAILABLE";
+  fit: GeographicFit;
+  total_stops: number;
+  mapped_stops: number;
+  missing_coordinate_stops: number;
+  total_sequence_distance_km: number | null;
+  max_day_spread_km: number | null;
+  days_with_backtracking: number[];
+  tradeoff_notes: string[];
 };
 
 export type TripBriefDayEvent = {
@@ -130,6 +160,8 @@ export type SavedItineraryDefinition = {
   destination_context?: DestinationRecord | null;
   plan_explanation?: TripPlanExplanation;
   map_points?: ItineraryMapPoint[];
+  day_geography?: ItineraryDayGeography[];
+  geographic_overview?: ItineraryGeographicOverview;
   activity_provenance?: {
     source_mode: "LIVE" | "DEMO" | "UNAVAILABLE";
     provider_name: string;

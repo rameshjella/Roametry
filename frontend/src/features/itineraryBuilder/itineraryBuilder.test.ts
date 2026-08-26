@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { buildMultiCityItinerary, buildSingleTripItinerary } from "./itineraryBuilder";
 import type { DecisionBrief } from "../decisionBrief/decisionBrief";
+import type { DestinationActivityResponse } from "../../types/destinations";
 import type { MultiCityPlanningResponse, TripPlanningResponse } from "../../types/trips";
 
 const brief: DecisionBrief = {
@@ -335,6 +336,104 @@ describe("itineraryBuilder", () => {
     expect(itinerary.trip_brief?.route).toBe("HYD -> DEL -> GOI");
     expect(itinerary.trip_brief?.tradeoffs).toEqual([]);
     expect(itinerary.trip_brief?.provenance_notes.join(" ")).toMatch(/source mode: demo/i);
+  });
+
+  it("computes deterministic geographic backtracking and fit signals from real coordinates", () => {
+    const activityContext: DestinationActivityResponse = {
+      slice: "BUILD-41_DESTINATION_ACTIVITY_CONTEXT",
+      status: "SUCCESS",
+      destination_query: "Goa",
+      activity_results: [
+        {
+          id: "a-1",
+          name: "Alpha Museum",
+          canonical_display_name: "Alpha Museum, Goa",
+          category: "culture",
+          city_or_locality: "Goa",
+          region: "Goa",
+          country: "India",
+          latitude: 15.5001,
+          longitude: 73.8001,
+          distance_from_center_km: 1,
+          source: "OpenStreetMap Nominatim",
+          source_id: "1001",
+          source_url: "https://nominatim.openstreetmap.org/ui/details.html?place_id=1001",
+        },
+        {
+          id: "b-1",
+          name: "Bridge Market",
+          canonical_display_name: "Bridge Market, Goa",
+          category: "culture",
+          city_or_locality: "Goa",
+          region: "Goa",
+          country: "India",
+          latitude: 15.535,
+          longitude: 73.9,
+          distance_from_center_km: 1,
+          source: "OpenStreetMap Nominatim",
+          source_id: "1002",
+          source_url: "https://nominatim.openstreetmap.org/ui/details.html?place_id=1002",
+        },
+        {
+          id: "a-2",
+          name: "Zoo Point",
+          canonical_display_name: "Zoo Point, Goa",
+          category: "culture",
+          city_or_locality: "Goa",
+          region: "Goa",
+          country: "India",
+          latitude: 15.5006,
+          longitude: 73.8006,
+          distance_from_center_km: 1,
+          source: "OpenStreetMap Nominatim",
+          source_id: "1003",
+          source_url: "https://nominatim.openstreetmap.org/ui/details.html?place_id=1003",
+        },
+      ],
+      metadata: {
+        result_count: 3,
+        result_limit: 18,
+        ordering_strategy: ["distance_from_center_asc_when_available"],
+        generated_at: "2026-08-27T10:00:00Z",
+      },
+      provenance: {
+        provider_id: "nominatim",
+        provider_name: "OpenStreetMap Nominatim",
+        source_mode: "LIVE",
+        freshness: "RETRIEVED",
+        retrieved_at: "2026-08-27T10:00:00Z",
+        attribution: "https://www.openstreetmap.org/copyright",
+      },
+      message: "ok",
+      warnings: [],
+    };
+
+    const itinerary = buildSingleTripItinerary({
+      scenarioId: "scenario-geo",
+      scenarioName: "Goa - Geo",
+      response: singleTripResponse,
+      selectedOption: singleTripResponse.trip_options[0],
+      brief,
+      activityContext,
+      preferences: {
+        priority: "LOWEST_COST",
+        hard_constraints: {
+          maximum_budget_inr: null,
+          maximum_flight_stops: null,
+          maximum_hotel_nightly_price: null,
+          minimum_hotel_rating: null,
+          maximum_flight_duration_minutes: null,
+          maximum_rooms: null,
+        },
+        soft_preferences: [],
+        avoid_preferences: [],
+      },
+    });
+
+    expect((itinerary.map_points?.length ?? 0)).toBeGreaterThanOrEqual(3);
+    expect(itinerary.day_geography?.some((item) => item.possible_backtracking)).toBe(true);
+    expect((itinerary.geographic_overview?.days_with_backtracking.length ?? 0)).toBeGreaterThan(0);
+    expect(itinerary.geographic_overview?.fit).toMatch(/MEDIUM|LOW/);
   });
 });
 

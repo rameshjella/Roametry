@@ -1105,3 +1105,26 @@
 - Limitation: live-provider E2E discovery scenarios are opt-in to avoid default-suite flakiness from external provider/network variability.
 - Decision: `READY_FOR_BUILD_41`.
 
+## BUILD-42 Objective
+- Deliver OpenStreetMap-compliant map integration that materially improves itinerary understanding through synchronized day-level geography and deterministic trade-off signals.
+
+## BUILD-42 Validation Evidence
+- Frontend focused itinerary logic: `npm --prefix frontend run test -- --run src/features/itineraryBuilder/itineraryBuilder.test.ts` -> PASS (`3 passed`).
+- Frontend focused itinerary map UI: `npm --prefix frontend run test -- --run src/features/itineraryBuilder/ItineraryBuilderPanel.test.tsx` -> PASS (`8 passed`).
+- Frontend Decision Brief regression: `npm --prefix frontend run test -- --run src/features/decisionBrief/DecisionBriefPanel.test.tsx` -> PASS (`2 passed`).
+- Frontend local E2E spec compile/skip gate: `npm --prefix frontend run test -- --run src/app/App.e2e.local.test.tsx` -> PASS (`27 skipped` as designed when local E2E env gate is off).
+- Backend geographic source stability: `python -u -m pytest -q tests/unit/test_destination_activity_service.py` -> PASS.
+
+## BUILD-42 Product Notes
+- Replaced static itinerary geo preview with an OpenStreetMap tile map (`Leaflet` + `react-leaflet`) and required attribution.
+- Added map-itinerary synchronization across day filters, selected-stop focus, and timeline highlighting.
+- Added deterministic day/plan geographic analysis from real coordinates: sequence distance, spread, cluster count, possible backtracking, and fit (`HIGH`/`MEDIUM`/`LOW`/`UNAVAILABLE`).
+- Added explicit map states for unavailable provider data, partial coordinates, no coordinates, and empty day filters.
+- Preserved deterministic planner core and architecture boundaries; no routing-time claims are made without routing-provider data.
+- Added opt-in live E2E map scenario under existing real-destination gate: `E2E-I01/I02/I03/I05`.
+
+## BUILD-42 Final Status
+- Status: `PASS_WITH_LIMITATION`.
+- Limitation: full interactive map E2E requires real-destination provider gate (`ROAMETRY_RUN_REAL_DESTINATION_E2E=true`) and network availability.
+- Decision: `READY_FOR_BUILD_43`.
+

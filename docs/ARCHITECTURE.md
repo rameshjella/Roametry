@@ -297,6 +297,20 @@ Key properties:
 - provider relevance order preserved
 - explicit unavailable/no-result states with no fake-live fallback data
 
+## BUILD-42 Maps and Geographic Experience Realization
+BUILD-42 adds map utility and deterministic geographic analysis without changing orchestration ownership:
+
+React itinerary builder
+-> canonical saved itinerary data (`map_points`, day timeline, provenance)
+-> OpenStreetMap tile map rendering (`Leaflet` + `react-leaflet`)
+-> deterministic geography signals (cluster count, spread, sequence distance, backtracking)
+-> synchronized day filtering and selected-stop focus across map and timeline
+
+Key properties:
+- no direct frontend calls to map/geocoding/routing providers beyond tile rendering
+- no planner/ranking/recovery service rewrites
+- no fabricated geographic coordinates or route-time claims
+
 ## BUILD-22 Visual Confidence and Responsive Validation Realization
 BUILD-22 strengthens release confidence without architecture expansion:
 

@@ -1,9 +1,33 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ItineraryBuilderPanel } from "./ItineraryBuilderPanel";
 import type { SavedItineraryDefinition } from "./types";
+
+vi.mock("react-leaflet", () => ({
+  MapContainer: ({ children }: { children: ReactNode }) => (
+    <div data-testid="mock-map">{children}</div>
+  ),
+  TileLayer: () => null,
+  Polyline: () => <div data-testid="mock-polyline" />,
+  Popup: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  CircleMarker: ({
+    children,
+    eventHandlers,
+  }: {
+    children: ReactNode;
+    eventHandlers?: { click?: () => void };
+  }) => (
+    <button type="button" onClick={() => eventHandlers?.click?.()}>
+      {children}
+    </button>
+  ),
+  useMap: () => ({
+    fitBounds: vi.fn(),
+  }),
+}));
 
 function today(): string {
   const value = new Date();
@@ -16,7 +40,7 @@ function today(): string {
 function itineraryFixture(): SavedItineraryDefinition {
   return {
     id: "it-1",
-    schema_version: 2,
+    schema_version: 4,
     scenario_id: "scenario-1",
     journey_kind: "MULTI_CITY",
     trip_name: "HYD to GOI - Multi-City",
@@ -76,6 +100,56 @@ function itineraryFixture(): SavedItineraryDefinition {
       ],
     },
     status: "CHOSEN",
+    map_points: [
+      {
+        id: "point-1",
+        event_id: "d1-leg1",
+        sequence: 1,
+        day_number: 1,
+        label: "Leg 1",
+        latitude: 28.61,
+        longitude: 77.21,
+        category: "transport",
+        source: "OpenStreetMap Nominatim",
+        source_url: "https://nominatim.openstreetmap.org/ui/details.html?place_id=1",
+      },
+      {
+        id: "point-2",
+        event_id: "d2-placeholder",
+        sequence: 2,
+        day_number: 2,
+        label: "DEL market",
+        latitude: 28.62,
+        longitude: 77.22,
+        category: "culture",
+        source: "OpenStreetMap Nominatim",
+        source_url: "https://nominatim.openstreetmap.org/ui/details.html?place_id=2",
+      },
+    ],
+    day_geography: [
+      {
+        day_number: 1,
+        stop_count: 1,
+        mapped_stop_count: 1,
+        missing_coordinate_count: 0,
+        cluster_count: 1,
+        sequence_distance_km: null,
+        spread_km: null,
+        possible_backtracking: false,
+        summary: "Stops are tightly grouped in one area (1 mapped stops).",
+      },
+    ],
+    geographic_overview: {
+      status: "AVAILABLE",
+      fit: "HIGH",
+      total_stops: 2,
+      mapped_stops: 2,
+      missing_coordinate_stops: 0,
+      total_sequence_distance_km: null,
+      max_day_spread_km: null,
+      days_with_backtracking: [],
+      tradeoff_notes: ["Mapped stops are reasonably grouped for this plan."],
+    },
     days: [
       {
         day_number: 1,
@@ -88,6 +162,15 @@ function itineraryFixture(): SavedItineraryDefinition {
             kind: "CONFIRMED",
             title: "City transition",
             detail: "Leg 1: HYD to DEL",
+            place: {
+              name: "DEL",
+              category: "transport",
+              latitude: 28.61,
+              longitude: 77.21,
+              distance_from_center_km: 0,
+              source: "OpenStreetMap Nominatim",
+              source_url: "https://nominatim.openstreetmap.org/ui/details.html?place_id=1",
+            },
           },
           {
             id: "d1-context",
@@ -108,6 +191,15 @@ function itineraryFixture(): SavedItineraryDefinition {
             kind: "PLACEHOLDER",
             title: "Planning placeholder",
             detail: "Add day plans once bookings are confirmed.",
+            place: {
+              name: "DEL market",
+              category: "culture",
+              latitude: 28.62,
+              longitude: 77.22,
+              distance_from_center_km: 2,
+              source: "OpenStreetMap Nominatim",
+              source_url: "https://nominatim.openstreetmap.org/ui/details.html?place_id=2",
+            },
           },
         ],
       },
@@ -147,6 +239,7 @@ describe("ItineraryBuilderPanel", () => {
     expect(screen.getByRole("heading", { name: /trip brief/i })).toBeVisible();
     expect(screen.getByRole("heading", { name: /day-by-day itinerary/i })).toBeVisible();
     expect(screen.getByRole("heading", { name: /data and provenance notes/i })).toBeVisible();
+    expect(screen.getByRole("heading", { name: /trip map/i })).toBeVisible();
     expect(screen.getAllByText(/location: hyd to del/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/current day/i)).toBeVisible();
     expect(screen.getAllByText(/confirmed/i).length).toBeGreaterThan(0);
@@ -174,6 +267,38 @@ describe("ItineraryBuilderPanel", () => {
 
     await user.click(within(firstDay).getByRole("button", { name: /expand day/i }));
     expect(within(firstDay).getByText(/leg 1: hyd to del/i)).toBeVisible();
+  });
+
+  it("syncs itinerary item actions with selected map place details", async () => {
+    render(
+      <ItineraryBuilderPanel
+        itinerary={itineraryFixture()}
+        onStatusChange={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    const user = userEvent.setup();
+    await user.click(screen.getAllByRole("button", { name: /show on map/i })[0]);
+
+    expect(await screen.findByRole("heading", { name: /leg 1/i })).toBeVisible();
+    expect(screen.getByText(/day 1 planned stop/i)).toBeVisible();
+  });
+
+  it("applies day filtering across map and itinerary timeline", async () => {
+    render(
+      <ItineraryBuilderPanel
+        itinerary={itineraryFixture()}
+        onStatusChange={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("tab", { name: /day 2/i }));
+
+    expect(screen.getByRole("heading", { name: /day 2 -/i })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: /day 1 -/i })).not.toBeInTheDocument();
   });
 
   it("invokes browser print for shareable trip brief export", async () => {

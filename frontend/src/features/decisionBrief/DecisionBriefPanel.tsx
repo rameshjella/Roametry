@@ -3,9 +3,11 @@ import type { DecisionBrief } from "./decisionBrief";
 export function DecisionBriefPanel({
   brief,
   title,
+  extraTradeoffs = [],
 }: {
   brief: DecisionBrief;
   title?: string;
+  extraTradeoffs?: string[];
 }) {
   const nextStep =
     brief.primary_signal === "UNAVAILABLE"
@@ -70,6 +72,18 @@ export function DecisionBriefPanel({
           <ul>
             {brief.tradeoffs.map((item) => (
               <li key={`${item.metric}-${item.compared_to}-${item.statement}`}>{item.statement}</li>
+            ))}
+            {extraTradeoffs.map((line) => (
+              <li key={`geo-${line}`}>{line}</li>
+            ))}
+          </ul>
+        </>
+      ) : extraTradeoffs.length > 0 ? (
+        <>
+          <p className="status-note">Trade-off</p>
+          <ul>
+            {extraTradeoffs.map((line) => (
+              <li key={`geo-${line}`}>{line}</li>
             ))}
           </ul>
         </>

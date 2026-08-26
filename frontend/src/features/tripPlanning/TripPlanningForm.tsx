@@ -10,7 +10,7 @@ import {
   planTripWithPreferences,
 } from "../../services/tripPlanningApi";
 import { fetchWeatherContext } from "../../services/weatherContextApi";
-import type { DestinationRecord } from "../../types/destinations";
+import type { DestinationActivityResponse, DestinationRecord } from "../../types/destinations";
 import type { ValidationMessage } from "../../types/planning";
 import type {
   ScenarioPriority,
@@ -131,6 +131,8 @@ export function TripPlanningForm({
   const [response, setResponse] = useState<TripPlanningResponse | null>(null);
   const [selectedDestinationContext, setSelectedDestinationContext] =
     useState<DestinationRecord | null>(prefillDestination);
+  const [activityContext, setActivityContext] =
+    useState<DestinationActivityResponse | null>(null);
   const [validationMessages, setValidationMessages] = useState<ValidationMessage[]>([]);
   const [apiMessage, setApiMessage] = useState("");
   const [lastPlanRequest, setLastPlanRequest] = useState<TripPlanningRequest | null>(null);
@@ -719,6 +721,7 @@ export function TripPlanningForm({
 
       setWorkspaceMessage("");
       setStatus("LOADING");
+      setActivityContext(null);
       setForm({
         origin: scenario.base_request.origin,
         destination: scenario.base_request.destination,
@@ -1106,6 +1109,7 @@ export function TripPlanningForm({
             weatherContext={weatherContext}
             weatherMessage={weatherMessage}
             onRetryWeatherContext={onRetryWeatherContext}
+            geographicTradeoffs={activeItinerary?.geographic_overview?.tradeoff_notes ?? []}
           />
           {activeItinerary ? (
             <ItineraryBuilderPanel
@@ -1235,6 +1239,7 @@ function TripOptionsView({
   weatherContext,
   weatherMessage,
   onRetryWeatherContext,
+  geographicTradeoffs,
 }: {
   response: TripPlanningResponse;
   selectedOptionIds: string[];
@@ -1250,13 +1255,18 @@ function TripOptionsView({
   weatherContext: WeatherContextResponse | null;
   weatherMessage: string;
   onRetryWeatherContext: () => void;
+  geographicTradeoffs: string[];
 }) {
   const selectedId = focusedOptionId ?? selectedOptionIds[selectedOptionIds.length - 1] ?? null;
   const brief = buildSingleTripDecisionBrief(response, evaluationMap, selectedId, baselineContext);
 
   return (
     <section className="trip-results" aria-live="polite">
-      <DecisionBriefPanel brief={brief} title="Trip decision brief" />
+      <DecisionBriefPanel
+        brief={brief}
+        title="Trip decision brief"
+        extraTradeoffs={geographicTradeoffs}
+      />
       <p className="status-note">
         {response.metadata.option_count} options ready for comparison. Ordered by
         estimated trip total.
