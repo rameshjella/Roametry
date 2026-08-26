@@ -3,7 +3,11 @@
 Roametry is an intelligent travel-planning application focused on explainable, personalized, and adaptable trip planning.
 
 ## Current Status
-BUILD-26 is complete.
+BUILD-37 is complete and marked as the final build in the current product-development sequence.
+
+Release status: feature development is frozen pending any future, separately approved roadmap.
+
+Final decision for this sequence: `MVP_RELEASE_READY`.
 
 Roametry now includes deterministic single-destination and multi-city planning,
 what-if scenario analysis, local-first decision continuity, preference-aware
@@ -182,6 +186,18 @@ React UI -> API client -> FastAPI API -> MultiCityPlanningService + TripPlanning
 - No database persistence.
 - No LLM or agent framework integration.
 
+## MVP Scope and Non-Goals (Release Freeze)
+- Scope: deterministic trip planning, multi-city planning, scenario comparison, local-first decision workspace, itinerary/timeline/trip brief, and explicit recovery flows.
+- Non-goals: booking/ticketing, transaction confirmations, paid provider integrations, cross-device sync, and AI-runtime-generated recommendations.
+- Architecture: React frontend + FastAPI API boundary + modular application services + provider interfaces.
+- Budget constraint: designed to run under `INR 0` operating assumptions (no paid infrastructure requirements introduced by the app itself).
+
+## Provenance and Data-Truth Notes
+- Demo travel options come from deterministic sample providers and are clearly marked as demo/trusted sample data.
+- Pricing/totals are planning estimates and must not be interpreted as booking confirmations.
+- Trip brief output is planning guidance, not an airline/hotel reservation artifact.
+- Restore/recalculate paths replay canonical planning requests to avoid stale fabricated outcomes.
+
 ## Prerequisites
 - Python 3.12+
 - Node.js 20+
@@ -298,10 +314,28 @@ Current local quality-gate E2E scenarios are emitted as named IDs (for example `
 python -m pytest
 ```
 
+### Backend integration tests
+```powershell
+python -m pytest tests/integration
+```
+
 ### Frontend tests
 ```powershell
 Set-Location frontend
 npm run test
+```
+
+### Full local release validation (recommended)
+```powershell
+python -u -m pytest -q -rA
+python -u -m pytest -q tests/integration -rA
+npm --prefix frontend run test
+./scripts/run-local-e2e.ps1 -StartBackend
+```
+
+### Backend-unreachable failure semantics check
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-local-e2e.ps1 -BackendUrl http://127.0.0.1:8999
 ```
 
 ## Project Structure
@@ -311,6 +345,9 @@ npm run test
 - `docs/` product/architecture/decision/governance/ledger documents.
 - `data/` demo/cache placeholders.
 
-## Next Major Capability Direction
-Post-BUILD-11, Roametry now supports coherent multi-city journey design.
-The next milestone should focus on expanding decision value beyond planning composition (for example, multi-city scenario integration) while preserving deterministic and ₹0 architecture constraints.
+## Demo Journey
+- See `docs/DEMO_JOURNEY_BUILD35.md` for a 3-5 minute script that follows the full product path: HOME -> PLAN -> EXPLORE -> DECIDE -> SAVE -> BUILD TRIP -> TIMELINE -> TRIP BRIEF.
+
+## Roadmap State
+- This repository is currently in MVP release freeze for the BUILD-37 closeout.
+- Do not add new features solely for build progression; only accept fixes backed by validation evidence.

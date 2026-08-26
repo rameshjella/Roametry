@@ -1031,3 +1031,27 @@
 | AC-17-18 Local E2E command reliability | Script + E2E | `scripts/run-local-e2e.ps1` | Health-check + env setup + non-silent failures | PASS |
 | AC-17-19 Accessibility selector discipline | E2E + Frontend tests | `E2E-*`, existing component tests | Role/label driven interactions remain valid | PASS |
 | AC-17-20 Demo readiness from clean local path | E2E + Docs | `./scripts/run-local-e2e.ps1`, README/docs updates | Repeatable local demo command path and coverage map | PASS |
+
+## BUILD-37 Objective
+- Execute final MVP release-freeze validation and make a single GO/NO-GO decision based on product behavior, deterministic trust boundaries, and complete test evidence.
+
+## BUILD-37 Validation Evidence
+- Backend full suite: `python -u -m pytest -q -rA` -> PASS (`103 passed`).
+- Backend integration suite: `python -u -m pytest -q tests/integration -rA` -> PASS (`[100%]`, all integration tests green).
+- Frontend full suite: `npm --prefix frontend run test` -> PASS (`19 passed suites, 1 skipped`, `108 passed, 24 skipped`).
+- Live local E2E: `./scripts/run-local-e2e.ps1 -StartBackend` -> PASS (`24/24` scenarios in `App.e2e.local.test.tsx`).
+- Backend-unreachable semantics: `powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\run-local-e2e.ps1 -BackendUrl http://127.0.0.1:8999` -> FAIL-AS-DESIGNED with explicit message and `EXITCODE:1`.
+
+## BUILD-37 Product Validation Notes
+- Core journey validated in live local E2E: HOME -> PLAN -> EXPLORE -> DECIDE -> SAVE -> BUILD TRIP -> TIMELINE -> TRIP BRIEF (`E2E-G01` plus supporting A-F scenarios).
+- Determinism gates remain green across planning, recovery, and repeated multi-city requests.
+- Trust/provenance boundaries remain explicit: demo/sample data messaging, no booking confirmation claims, and planning-only brief language.
+- Accessibility/responsive confidence remains strong at semantic interaction-contract level; formal pixel-diff and full WCAG certification tooling remains out of scope.
+- Regression confidence for BUILD-03..BUILD-36 is represented through cumulative suite coverage and preserved scenario IDs; no backward compatibility regression detected in BUILD-37 validation pass.
+
+## BUILD-37 Final Status
+- Status: `PASS_WITH_LIMITATION`.
+- Limitation: no screenshot/pixel-diff visual-certification harness and no formal external accessibility audit pipeline.
+- Final decision: `MVP_RELEASE_READY`.
+- Release state: feature development frozen at BUILD-37 closeout.
+
