@@ -1,0 +1,71 @@
+import type { DecisionBrief } from "./decisionBrief";
+
+export function DecisionBriefPanel({
+  brief,
+  title,
+}: {
+  brief: DecisionBrief;
+  title?: string;
+}) {
+  return (
+    <section className="result-card decision-brief" aria-labelledby="decision-brief-title">
+      <h3 id="decision-brief-title">{title ?? "Trip decision brief"}</h3>
+      <p className="source-badge" role="status">
+        {brief.primary_label}
+      </p>
+      <p>
+        {brief.eligible
+          ? "Eligible under active must-have constraints."
+          : "Not eligible under active must-have constraints."}
+      </p>
+      {brief.score_label ? <p>Preference fit score: {brief.score_label}</p> : null}
+      <p className="status-note">Why this option</p>
+      <ul>
+        {brief.reasons.slice(0, 4).map((reason) => (
+          <li key={`${reason.kind}-${reason.statement}`}>{reason.statement}</li>
+        ))}
+      </ul>
+
+      {brief.tradeoffs.length > 0 ? (
+        <>
+          <p className="status-note">Trade-offs</p>
+          <ul>
+            {brief.tradeoffs.map((item) => (
+              <li key={`${item.metric}-${item.compared_to}-${item.statement}`}>{item.statement}</li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="status-note">No comparable trade-offs are available yet.</p>
+      )}
+
+      <p className="status-note">Baseline</p>
+      <p>{brief.baseline.summary}</p>
+
+      {brief.alternatives.length > 0 ? (
+        <>
+          <p className="status-note">Alternative signals</p>
+          <ul>
+            {brief.alternatives.map((item) => (
+              <li key={`${item.signal}-${item.option_id}`}>
+                {item.label}: {item.option_id}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+
+      {brief.warnings.length > 0 ? (
+        <>
+          <p className="status-note">Caveats</p>
+          <ul>
+            {brief.warnings.map((warning) => (
+              <li key={warning}>{warning}</li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+    </section>
+  );
+}
+

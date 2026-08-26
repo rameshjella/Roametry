@@ -23,6 +23,7 @@
 20. BUILD-20 Product Experience and UX Elevation (coherent journey-first UX polish, visual hierarchy consistency, and demo storytelling improvements without domain expansion).
 21. BUILD-21 Visual Quality, Responsive Assurance and Release Polish (targeted visual consistency and narrow-screen hardening with full regression evidence).
 22. BUILD-22 Visual Confidence and Responsive Validation Hardening (zero-dependency visual/responsive validation uplift plus bounded CSS hardening without domain changes).
+23. BUILD-23 Deterministic Trip Decision Brief (primary signal, reasons, trade-offs, baseline-aware decision context, and compare-safe decision guidance without new scoring engines).
 
 ## BUILD-06 Scope Lock
 - Add canonical trip request/response contracts.
@@ -139,6 +140,14 @@
 - Prefer zero-dependency validation hardening when pixel tooling would create more burden than value.
 - Improve responsive/visual reliability on highest-value surfaces (planner/workspace/preferences/recovery/comparison/dialog actions) with minimal CSS and test changes.
 - Re-run full backend/integration/frontend/live E2E matrix plus unreachable-backend failure semantics and record AC-22/GATE evidence in existing docs.
+
+## BUILD-23 Scope Lock
+- Reuse canonical planning/preference/constraint data already available in existing trip and multi-city responses.
+- Add a typed deterministic Decision Brief derivation contract and UI surface; do not add AI/LLM behavior.
+- Keep hard-constraint eligibility absolute in decision signaling (ineligible options cannot be framed as primary recommendations).
+- Integrate Decision Brief into single-trip results, multi-city results, and Decision Workspace saved-scenario comparison flow.
+- Preserve existing endpoints/contracts and avoid backend architecture/persistence rewrites unless strictly required.
+- Add deterministic Decision Brief unit tests and additive local E2E scenarios (`E2E-F*`) while preserving existing `E2E-A..E` coverage.
 
 ## Dependencies Between Builds
 - BUILD-06 depends on BUILD-04 and BUILD-05 domain services and provider boundaries.

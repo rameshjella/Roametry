@@ -343,6 +343,100 @@ maybeDescribe("App local e2e discovery", () => {
     expect(secondRoute.length).toBeGreaterThan(0);
     expect(within(multi).getByText(/demo travel data/i)).toBeVisible();
   });
+
+  it("E2E-F01 - deterministic decision brief appears for eligible single-trip result", async () => {
+    render(<App />);
+    const user = userEvent.setup();
+    const trip = sectionByHeading(/trip planning/i);
+
+    await fillTripPlannerBasics(user, trip);
+    await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
+
+    expect(await within(trip).findByRole("heading", { name: /trip decision brief/i })).toBeVisible();
+    expect(within(trip).getByText(/eligible under active must-have constraints/i)).toBeVisible();
+  });
+
+  it("E2E-F02 - decision brief explains fit and trade-offs deterministically", async () => {
+    render(<App />);
+    const user = userEvent.setup();
+    const trip = sectionByHeading(/trip planning/i);
+
+    await fillTripPlannerBasics(user, trip);
+    await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
+
+    expect(await within(trip).findByText(/why this option/i)).toBeVisible();
+    expect(within(trip).getByText(/trade-offs/i)).toBeVisible();
+  });
+
+  it("E2E-F03 - decision brief respects hard constraints and marks ineligible outcomes", async () => {
+    render(<App />);
+    const user = userEvent.setup();
+    const trip = sectionByHeading(/trip planning/i);
+
+    await fillTripPlannerBasics(user, trip);
+    await user.type(
+      within(trip).getByRole("spinbutton", { name: /maximum hotel nightly price/i }),
+      "5500"
+    );
+    await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
+
+    expect(
+      (await within(trip).findAllByText(/ineligible under active must-have constraints/i)).length
+    ).toBeGreaterThan(0);
+  });
+
+  it("E2E-F05 - decision brief shows no-baseline state when baseline is unavailable", async () => {
+    render(<App />);
+    const user = userEvent.setup();
+    const trip = sectionByHeading(/trip planning/i);
+
+    await fillTripPlannerBasics(user, trip);
+    await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
+
+    expect(
+      await within(trip).findByText(/no baseline is currently available for this decision summary/i)
+    ).toBeVisible();
+  });
+
+  it("E2E-F07 - mixed journey-type decision comparison remains protected", async () => {
+    render(<App />);
+    const user = userEvent.setup();
+    const trip = sectionByHeading(/trip planning/i);
+
+    await fillTripPlannerBasics(user, trip);
+    await user.click(within(trip).getByRole("button", { name: /plan my trip/i }));
+    await saveCurrentScenario(user, trip);
+
+    const multi = sectionByHeading(/multi-city journey planner/i);
+    await fillMultiCityDates(user, multi);
+    await user.click(within(multi).getByRole("button", { name: /^plan journey$/i }));
+    await saveCurrentScenario(user, multi);
+
+    const workspace = sectionByHeading(/decision workspace/i);
+    const singleCard = (
+      await screen.findByRole("heading", {
+        name: /goi - balanced/i,
+      })
+    ).closest("article");
+    const multiCard = (
+      await screen.findByRole("heading", {
+        name: /hyd to goi - multi-city/i,
+      })
+    ).closest("article");
+
+    if (!singleCard || !multiCard) {
+      throw new Error("Expected saved scenario cards for mixed-type protection.");
+    }
+
+    await user.click(within(singleCard).getByRole("button", { name: /^compare$/i }));
+    await user.click(within(multiCard).getByRole("button", { name: /^compare$/i }));
+
+    expect(
+      await within(workspace).findByRole("heading", {
+        name: /comparison is unavailable for mixed journey types/i,
+      })
+    ).toBeVisible();
+  });
 });
 
 function sectionByHeading(name: RegExp): HTMLElement {

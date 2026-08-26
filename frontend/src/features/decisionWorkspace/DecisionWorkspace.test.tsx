@@ -354,7 +354,9 @@ describe("DecisionWorkspace", () => {
 
     expect(screen.getByLabelText(/baseline decision/i)).toBeVisible();
     expect(screen.getAllByText(/baseline/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/same estimated total|more than your baseline|less than your baseline/i)).toBeVisible();
+    expect(
+      screen.getAllByText(/same estimated total|more than your baseline|less than your baseline/i).length
+    ).toBeGreaterThan(0);
   });
 
   it("stores and restores baseline during the same session", async () => {

@@ -107,11 +107,26 @@ Compact engineering memory for future AI coding agents working on Roametry.
 - Keep existing local E2E IDs and coverage intent unchanged; update assertions only when UX structure changes legitimately.
 - Preference and recovery messaging must stay truthful and explicit (no fabricated AI behavior, no automatic recovery apply semantics).
 
+## BUILD-21 Lock
+- Preserve BUILD-20 architecture/contracts and all deterministic planning/scoring/recovery/workspace behavior.
+- Evaluate screenshot/pixel tooling explicitly before adding dependencies; do not add visual tooling by default.
+- If screenshot tooling adds disproportionate maintenance burden under ₹0 constraints, prefer zero-dependency responsive/interaction validation and document limitations honestly.
+- Keep local E2E runner semantics unchanged, including fail-fast backend-unreachable behavior with non-zero exit.
+
 ## BUILD-22 Lock
 - Preserve BUILD-21 architecture/contracts and all deterministic planning/scoring/recovery/workspace behavior.
 - Evaluate screenshot/pixel tooling explicitly before adding dependencies; do not add visual tooling by default.
 - If screenshot tooling adds disproportionate maintenance burden under ₹0 constraints, prefer zero-dependency responsive/interaction validation and document limitations honestly.
 - Keep local E2E runner semantics unchanged, including fail-fast backend-unreachable behavior with non-zero exit.
+
+## BUILD-23 Lock
+- Decision Brief must be deterministic and derived only from canonical planner/preference/comparison outputs.
+- Do not introduce a second scoring engine; reuse existing canonical preference score and eligibility semantics.
+- Hard-constraint violations must block positive recommendation framing (`INELIGIBLE` state is explicit).
+- Trade-off statements must reference valid deterministic comparators only (cost, duration, stops, preference score).
+- Baseline context must be explicit: valid baseline comparison only when comparable context exists, otherwise no-baseline state.
+- Preserve API and persistence contracts; prefer deriving Decision Brief at render-time rather than persisting stale computed summaries.
+- No AI/LLM runtime, no paid dependency, no architecture rewrite.
 
 ## Global Working Rules
 1. Inspect before implementing.

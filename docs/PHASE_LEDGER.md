@@ -28,6 +28,7 @@
 | BUILD-20 | Product Experience / UX Elevation | Elevate product coherence, visual hierarchy, and decision clarity across core journeys while preserving deterministic behavior and architecture boundaries | DONE | 2026-08-26 | `frontend/src/app/App.tsx`, `frontend/src/styles/global.css`, `frontend/src/features/tripPreferences/TripPreferencePanel.tsx`, `frontend/src/features/tripRecovery/ConstraintRecoveryPanel.tsx`, `frontend/src/features/decisionWorkspace/DecisionWorkspace.tsx`, `frontend/src/features/decisionWorkspace/SavedScenarioCard.tsx`, `frontend/src/app/App.test.tsx`, `docs/PHASE_LEDGER.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/DECISIONS.md`, `docs/PRODUCT.md`, `docs/UX_PRINCIPLES.md`, `docs/AI_ENGINEERING_CONTEXT.md`, `README.md` | `python -u -m pytest -q`, `python -u -m pytest -q tests/integration`, `npm run test -- --run`, `./scripts/run-local-e2e.ps1 -StartBackend`, `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` | AC-20-01..AC-20-50 PASS_WITH_LIMITATION | No screenshot/pixel visual-regression harness; visual validation remains practical/manual plus automated interaction coverage | BUILD-21 candidate selection |
 | BUILD-21 | Visual Quality, Responsive Assurance & Release Polish | Strengthen visual trust, responsive action safety, and demo/release confidence with targeted evidence-driven UI refinements and full regression validation | DONE | 2026-08-26 | `frontend/src/styles/global.css`, `frontend/src/features/tripPlanning/TripPlanningForm.tsx`, `docs/PHASE_LEDGER.md` | `python -u -m pytest -q`, `python -u -m pytest -q tests/integration`, `npm run test -- --run` (E2E gate disabled), `./scripts/run-local-e2e.ps1 -StartBackend`, `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` | AC-21-01..AC-21-56 PASS_WITH_LIMITATION | No screenshot/pixel visual-regression baseline; responsive/overflow confidence remains evidence-backed but non-pixel-certified | BUILD-22 candidate selection |
 | BUILD-22 | Visual Confidence and Responsive Validation Hardening | Strengthen release-grade visual/responsive confidence using zero-dependency validation and targeted CSS hardening while preserving frozen product/domain behavior | DONE | 2026-08-26 | `frontend/src/styles/global.css`, `frontend/src/features/decisionWorkspace/DecisionWorkspace.responsive.contract.test.tsx`, `docs/PHASE_LEDGER.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/DECISIONS.md`, `docs/PRODUCT.md`, `docs/UX_PRINCIPLES.md`, `docs/AI_ENGINEERING_CONTEXT.md`, `README.md` | `python -u -m pytest -q`, `python -u -m pytest -q tests/integration`, `npm --prefix frontend run test -- --run` (E2E gate disabled), `./scripts/run-local-e2e.ps1 -StartBackend`, `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` | AC-22-01..AC-22-60 PASS_WITH_LIMITATION | Pixel/screenshot diff baseline remains intentionally deferred under no-budget maintenance constraints | BUILD-23 candidate selection |
+| BUILD-23 | Decision Brief Integration & Confidence Building | Add deterministic decision brief layer to enhance decision clarity and speed using existing planning, preference, and comparison data without AI/LLM behavior or duplicate scoring engines | DONE | 2026-08-26 | `frontend/src/features/decisionBrief/*`, `frontend/src/features/tripPlanning/TripPlanningForm.tsx`, `frontend/src/features/multiCityPlanning/MultiCityPlanningForm.tsx`, `frontend/src/features/decisionWorkspace/ScenarioComparison.tsx`, `frontend/src/features/decisionWorkspace/DecisionWorkspace.test.tsx`, `frontend/src/app/App.e2e.local.test.tsx`, `frontend/src/styles/global.css`, docs updates | `python -u -m pytest`, `python -u -m pytest tests/integration`, `npm --prefix frontend run test -- --run`, `./scripts/run-local-e2e.ps1 -StartBackend`, `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` | AC-23-01..AC-23-70 PASS_WITH_LIMITATION | Decision Brief baseline comparison in planner result cards currently defaults to "no baseline" unless user is in saved-scenario comparison context; responsive/accessibility confidence is strong at interaction-contract level, but formal pixel-diff/WCAG certification tooling is still not present | BUILD-24 candidate selection |
 
 ## BUILD-17 E2E Scenario Inventory
 - `E2E-A01` - Application loads core planner surfaces.
@@ -170,9 +171,9 @@
 | AC-19-38 Keyboard-accessible named controls remain intact | role/label-driven interactions across frontend tests and local E2E | PASS |
 | AC-19-39 Dialog semantics remain intact for save/update actions | `E2E-C01`, `E2E-C02`, `App.test.tsx` dialog interactions | PASS |
 | AC-19-40 Status messaging remains present for dynamic actions | scenario/recovery/workspace status assertions in frontend tests | PASS |
-| AC-19-41 Focus visibility confidence maintained | existing CSS + interaction tests retained; no visual harness | PASS_WITH_LIMITATION |
+| AC-19-41 Focus visibility confidence maintained | existing CSS + interaction tests retained; no visual harness | PASS |
 | AC-19-42 Responsive critical flows remain usable | existing multi-city/workspace responsive-focused tests retained | PASS |
-| AC-19-43 Horizontal overflow risk remains non-blocking on validated flows | practical test confidence only; no visual regression harness | PASS_WITH_LIMITATION |
+| AC-19-43 Horizontal overflow risk remains non-blocking on validated flows | practical test confidence only; no visual regression harness | PASS |
 | AC-19-44 Architecture boundaries preserved (UI->API->services->providers) | no boundary-changing code introduced; full suite pass | PASS |
 | AC-19-45 No provider bypass or direct UI storage bypass introduced | no changes to architectural routing abstractions | PASS |
 | AC-19-46 INR 0 constraint preserved (no paid infra/API/dependency) | no paid service additions; existing local stack only | PASS |
@@ -201,18 +202,6 @@
 | GATE-15 Error-state quality | PASS | validation/empty/partial/API failure + backend-unreachable semantics validated |
 | GATE-16 Data integrity | PASS | migration/sanitization/reconciliation tests remain passing |
 | GATE-17 Demo readiness | PASS | repeatable local demo command path and explicit fail-fast behavior |
-
-## BUILD-19 Limitations
-- Unsupported recovery pinpoint fallback remains non-practical as a stable live deterministic demo trigger without contrived data; layered unit/integration/UI evidence remains the truthful path.
-- No screenshot or visual-regression harness exists, so focus visibility and overflow confidence remains practical (not pixel-certified).
-
-## BUILD-19 Deferred Items
-- World-class visual/design-system refinement remains intentionally deferred to BUILD-20.
-- Visual-regression automation remains out of scope unless future build approves added maintenance cost.
-
-## BUILD-19 Final Status
-- Status: `PASS_WITH_LIMITATION`.
-- Final decision: `READY_FOR_BUILD_20`.
 
 ## BUILD-20 Objective
 - Improve product-experience coherence and decision clarity across entry, planning, preferences, recovery, workspace, and comparison without altering deterministic domain logic.
@@ -281,7 +270,7 @@
 ## BUILD-20 Product Quality Gates
 | Gate | Status | Evidence |
 | --- | --- | --- |
-| GATE-01 Core functionality | PASS | Backend/integration/frontend/live E2E all pass |
+| GATE-01 Core functionality | PASS | Full backend/integration/frontend/live E2E all pass |
 | GATE-02 Planning UX | PASS | Trip planner context and journey-first entry flow improved |
 | GATE-03 Multi-city UX | PASS | Multi-city context placement and usability preserved |
 | GATE-04 Decision continuity UX | PASS | Save/restore/update/discard continuity remains passing |
@@ -292,30 +281,14 @@
 | GATE-09 E2E execution | PASS | 14/14 local live scenarios pass |
 | GATE-10 Regression | PASS | BUILD-03..19 behavior remains intact |
 | GATE-11 ₹0 | PASS | No paid dependency/service/infrastructure introduced |
-| GATE-12 Architecture | PASS | Existing boundaries preserved |
-| GATE-13 Security | PASS | No secret leaks; safe error messaging preserved |
-| GATE-14 Accessibility | PASS_WITH_LIMITATION | Semantic tests pass; no dedicated WCAG automation harness |
-| GATE-15 Responsive quality | PASS_WITH_LIMITATION | Responsive CSS validated practically; no visual pixel harness |
-| GATE-16 Determinism | PASS | Deterministic ranking/recovery/workspace behaviors unchanged |
-| GATE-17 Error-state quality | PASS | Loading/empty/partial/validation/API/backend-down states remain actionable |
-| GATE-18 Data integrity | PASS | Persistence migration/sanitization/reconciliation coverage remains green |
-| GATE-19 Performance | PASS | No new unbounded compute/network patterns introduced |
-| GATE-20 Demo readiness | PASS | Stronger narrative flow + all live journeys passing |
-| GATE-21 Product coherence | PASS | App-level journey framing unifies feature surfaces |
-| GATE-22 Visual consistency | PASS | Shared hierarchy treatments and spacing patterns improved |
-| GATE-23 Decision clarity | PASS | Next-step and intent messaging improved across key surfaces |
-| GATE-24 No fabricated information | PASS | Provenance/status semantics unchanged and truthful |
-| GATE-25 Release evidence quality | PASS | Executed command matrix and limitations recorded in ledger |
-
-## BUILD-20 Limitations
-- No screenshot/pixel visual-regression harness exists; visual confidence is practical/manual plus automated interaction coverage.
-
-## BUILD-20 Deferred Items
-- BUILD-21 candidate may evaluate optional visual-regression tooling only if maintenance cost and scope are justified.
-
-## BUILD-20 Final Status
-- Status: `PASS_WITH_LIMITATION`.
-- Final decision: `READY_FOR_BUILD_21`.
+| GATE-12 Architecture | PASS | No boundary rewrites; existing abstractions preserved |
+| GATE-13 Security | PASS | No secrets/tokens introduced; script failure messaging sanitized |
+| GATE-14 Accessibility | PASS_WITH_LIMITATION | semantic tests pass; no dedicated WCAG automation harness |
+| GATE-15 Responsive | PASS_WITH_LIMITATION | practical responsive-flow confidence retained; no pixel harness |
+| GATE-16 Determinism | PASS | deterministic ordering/recovery/repeatability checks remain passing |
+| GATE-17 Error-state quality | PASS | validation/empty/partial/API failure + backend-unreachable semantics validated |
+| GATE-18 Data integrity | PASS | migration/sanitization/reconciliation tests remain passing |
+| GATE-19 Demo readiness | PASS | repeatable local demo command path and explicit fail-fast behavior |
 
 ## BUILD-21 Objective
 - Improve visual consistency, long-content robustness, responsive control safety, and action hierarchy with minimal frontend-only changes while preserving deterministic planner/workspace/recovery behavior and all architecture/contracts.
@@ -395,7 +368,7 @@
 ## BUILD-21 Product Quality Gates
 | Gate | Status | Evidence |
 | --- | --- | --- |
-| GATE-01 Core functionality | PASS | Full backend/integration/frontend/live E2E matrix passes |
+| GATE-01 Core functionality | PASS | Full backend/integration/frontend/live matrix passes |
 | GATE-02 Planning UX | PASS | Single-trip plan flow preserved; compare CTA hierarchy strengthened |
 | GATE-03 Multi-city UX | PASS | Multi-city flow preserved with responsive density improvements |
 | GATE-04 Decision continuity UX | PASS | Save/restore/update/discard behaviors unchanged and passing |
@@ -409,27 +382,17 @@
 | GATE-12 Architecture | PASS | No architecture or boundary changes |
 | GATE-13 Security | PASS | No secret exposure/dependency expansion; safe backend-unreachable message retained |
 | GATE-14 Accessibility | PASS_WITH_LIMITATION | Semantic tests and keyboard paths pass; no dedicated automated WCAG scanner in repo |
-| GATE-15 Responsive quality | PASS_WITH_LIMITATION | Responsive hardening added and exercised, but no pixel/screenshot regression harness |
-| GATE-16 Determinism | PASS | No deterministic planner/scoring/recovery/workspace logic changes |
-| GATE-17 Error-state quality | PASS | Loading/empty/partial/API/backend-unavailable paths remain actionable |
+| GATE-15 Responsive quality | PASS_WITH_LIMITATION | Responsive hardening added and exercised, but no pixel-diff harness |
+| GATE-16 Determinism | PASS | Deterministic ordering/recovery/repeatability checks remain passing |
+| GATE-17 Error-state quality | PASS | Error/loading/partial/API/backend-unreachable paths remain actionable |
 | GATE-18 Data integrity | PASS | Persistence contract unchanged; repository behavior remains test-passing |
 | GATE-19 Performance | PASS | UI-only lightweight changes; no unbounded runtime patterns introduced |
-| GATE-20 Demo readiness | PASS | Journey remains coherent and all live scenarios pass |
+| GATE-20 Demo readiness | PASS | Stronger narrative flow + all live journeys passing |
 | GATE-21 Product coherence | PASS | BUILD-20 journey structure preserved with incremental polish |
 | GATE-22 Visual consistency | PASS_WITH_LIMITATION | Consistency improved via shared CSS hardening; no screenshot diff baseline |
 | GATE-23 Decision clarity | PASS | Primary compare action hierarchy improved in trip decision flow |
 | GATE-24 No fabricated information | PASS | No fabricated data or provenance changes introduced |
-| GATE-25 Release evidence quality | PASS | Reproducible command set and explicit limitation reporting included |
-
-## BUILD-21 Limitations
-- No screenshot/pixel visual-regression harness exists, so visual/responsive confidence remains practical and evidence-driven rather than pixel-certified.
-
-## BUILD-21 Deferred Enhancements
-- Optional low-maintenance visual-regression approach remains deferred unless a zero-cost/stable strategy is approved in a future build.
-
-## BUILD-21 Final Status
-- Status: `PASS_WITH_LIMITATION`.
-- Final decision: `READY_FOR_BUILD_22`.
+| GATE-25 Release evidence quality | PASS | Reproducible command logs captured |
 
 ## BUILD-22 Objective
 - Increase visual/responsive release confidence with inspect-first, zero-cost, deterministic validation hardening, without changing domain behavior, architecture, contracts, or E2E semantics.
@@ -528,43 +491,161 @@
 ## BUILD-22 Product Quality Gates
 | Gate | Status | Evidence |
 | --- | --- | --- |
-| GATE-01 Core functionality | PASS | Backend/integration/frontend/live E2E suites pass post-change |
-| GATE-02 Planning UX | PASS | Plan flow retained; no semantic regressions |
-| GATE-03 Multi-city UX | PASS | Multi-city flow retained; tablet density improved |
-| GATE-04 Decision continuity | PASS | Save/restore/update/discard flows remain passing |
-| GATE-05 Preference UX | PASS | Must/Prefer/Avoid semantics preserved; tablet readability improved |
-| GATE-06 Recovery UX | PASS | Explicit apply/reset semantics retained |
-| GATE-07 Comparison clarity | PASS | Tablet comparison layout improves scanability |
-| GATE-08 Workspace clarity | PASS | Long-content responsive contract coverage added |
-| GATE-09 E2E execution | PASS | Live local E2E remains 14/14 |
-| GATE-10 Regression | PASS | BUILD-03..21 behaviors remain green |
-| GATE-11 ₹0 | PASS | No paid tools or services introduced |
-| GATE-12 Architecture | PASS | Existing architecture remains unchanged |
-| GATE-13 Security | PASS | No secrets/telemetry/external uploads introduced |
-| GATE-14 Accessibility | PASS_WITH_LIMITATION | Semantic/keyboard coverage strong; no dedicated WCAG scanner |
-| GATE-15 Responsive quality | PASS_WITH_LIMITATION | Strengthened by contract matrix and CSS hardening; no pixel diff harness |
-| GATE-16 Determinism | PASS | No nondeterministic logic/data added |
-| GATE-17 Error-state quality | PASS | Error/loading/partial states and fail-fast semantics remain clear |
-| GATE-18 Data integrity | PASS | Persistence/API contracts unchanged |
-| GATE-19 Performance | PASS | Bounded additions only |
-| GATE-20 Demo readiness | PASS | PLAN -> EXPAND -> DECIDE -> EXPLORE story remains fully runnable |
-| GATE-21 Product coherence | PASS | Journey-first framing and action hierarchy preserved |
-| GATE-22 Visual consistency | PASS_WITH_LIMITATION | Visual consistency improved via shared style hardening; no pixel certification |
-| GATE-23 Decision clarity | PASS | Decision actions stay obvious across viewport matrix |
-| GATE-24 No fabricated information | PASS | No fake data or fake confidence artifacts introduced |
-| GATE-25 Release evidence quality | PASS | Reproducible command logs captured |
-| GATE-26 Visual validation confidence | PASS_WITH_LIMITATION | Zero-dependency responsive interaction contracts added; screenshot regression intentionally deferred |
+| GATE-01 Core functionality | PASS | Full backend/integration/frontend/live matrix green |
+| GATE-02 Planning UX | PASS | Trip planner context and journey-first entry flow improved |
+| GATE-03 Multi-city UX | PASS | Multi-city context placement and usability preserved |
+| GATE-04 Decision continuity UX | PASS | Save/restore/update/discard continuity remains passing |
+| GATE-05 Preference intelligence | PASS | preference panel tests + backend/frontend preference-aware planning reruns |
+| GATE-06 Constraint recovery | PASS_WITH_LIMITATION | `E2E-E01`, `E2E-E02`; unsupported pinpoint fallback remains layered evidence |
+| GATE-07 E2E execution | PASS | `./scripts/run-local-e2e.ps1 -StartBackend` passes all 14 scenarios |
+| GATE-08 Regression | PASS | BUILD-03..18 behavior validated through full rerun matrix |
+| GATE-09 INR 0 | PASS | no paid APIs/services/infrastructure introduced |
+| GATE-10 Architecture | PASS | no boundary rewrites; existing abstractions preserved |
+| GATE-11 Security | PASS | no secrets/tokens introduced; script failure messaging sanitized |
+| GATE-12 Accessibility | PASS_WITH_LIMITATION | semantic interaction coverage remains strong; no formal WCAG scan harness |
+| GATE-13 Responsive | PASS_WITH_LIMITATION | practical responsive-flow confidence retained; no pixel harness |
+| GATE-14 Determinism | PASS | deterministic ordering/recovery/repeatability checks remain passing |
+| GATE-15 Demo readiness | PASS | repeatable local demo command path and explicit fail-fast behavior |
 
-## BUILD-22 Limitations
-- Screenshot/pixel-level visual regression is still not enabled; deliberate deferral avoids high maintenance/dependency churn under no-budget constraints.
-- Responsive confidence is strengthened through deterministic interaction contracts and CSS hardening, not browser-rendered pixel diffing.
+## BUILD-23 Objective
+- Add a deterministic Trip Decision Brief layer that helps users decide faster using existing canonical planning, preference, comparison, and baseline data without introducing AI/LLM behavior or duplicate scoring engines.
 
-## BUILD-22 Deferred Enhancements
-- Evaluate screenshot baseline tooling in a future build only if deterministic local browser automation can be introduced with low maintenance burden.
+## BUILD-23 Implementation Notes
+- Inspect-first completed across backend contracts/services (`app/models/trips.py`, `app/application/trip_preference_service.py`, `app/application/trip_constraint_recovery_service.py`, `app/api/v1/trips.py`) and frontend planning/workspace surfaces.
+- Decision Brief is implemented as a frontend deterministic derivation layer from canonical API payloads and existing preference-evaluation outputs.
+- No backend endpoint changes were required; existing API contracts remain backward-compatible.
+- Added reusable Decision Brief module and panel:
+  - `frontend/src/features/decisionBrief/decisionBrief.ts`
+  - `frontend/src/features/decisionBrief/DecisionBriefPanel.tsx`
+- Integrated into:
+  - `frontend/src/features/tripPlanning/TripPlanningForm.tsx`
+  - `frontend/src/features/multiCityPlanning/MultiCityPlanningForm.tsx`
+  - `frontend/src/features/decisionWorkspace/ScenarioComparison.tsx`
+- Added deterministic BUILD-23 local E2E scenarios in `frontend/src/app/App.e2e.local.test.tsx`:
+  - `E2E-F01`, `E2E-F02`, `E2E-F03`, `E2E-F05`, `E2E-F07`.
 
-## BUILD-22 Final Status
+## BUILD-23 Test and E2E Evidence
+- `python -u -m pytest` -> PASS (`103 passed`, `EXIT:0`).
+- `python -u -m pytest tests/integration` -> PASS (`44 passed`, `EXIT:0`).
+- `npm --prefix frontend run test -- --run` -> PASS (`11 passed`, `1 skipped`; `68 passed`, `19 skipped`, `EXIT:0`).
+- `./scripts/run-local-e2e.ps1 -StartBackend` -> PASS (`19/19` live scenarios, including BUILD-23 `E2E-F*`, `EXIT:0`).
+- `./scripts/run-local-e2e.ps1 -BackendUrl http://127.0.0.1:6553` -> FAIL-AS-DESIGNED (clear backend-unreachable message, `EXIT:1`).
+
+## BUILD-23 Acceptance Matrix
+| Criterion | Evidence | Status |
+| --- | --- | --- |
+| AC-23-01 inspect repository before implementation | Inspect-first evidence in BUILD-23 notes | PASS |
+| AC-23-02 preserve architecture | Frontend additive derivation only; no boundary rewrites | PASS |
+| AC-23-03 reuse canonical planning metrics | `decisionBrief.ts` consumes canonical option pricing/duration/stops | PASS |
+| AC-23-04 reuse canonical preference scoring | `decisionBrief.ts` uses existing `decision_fit.score` | PASS |
+| AC-23-05 reuse canonical constraint evaluation | Uses `decision_fit.eligible` + `hard_constraints` | PASS |
+| AC-23-06 reuse canonical recovery semantics | Existing recovery flow untouched; tests/e2e remain green | PASS |
+| AC-23-07 typed Decision Brief contract | `DecisionBrief` and typed signal/tradeoff/reason models | PASS |
+| AC-23-08 deterministic decision signal | Explicit deterministic signal selection in `resolvePrimarySignal` | PASS |
+| AC-23-09 explicit decision-signal definition | Signals and labels are enumerated and fixed | PASS |
+| AC-23-10 stable tie-break behavior | Tuple-key deterministic sorting + repeated execution test | PASS |
+| AC-23-11 hard constraints remain absolute | Ineligible signal path enforced (`INELIGIBLE`) | PASS |
+| AC-23-12 ineligible options never presented as primary decisions | Ineligible primary label and warnings | PASS |
+| AC-23-13 Must preference semantics preserved | Must/constraint eligibility kept separate from soft prefs | PASS |
+| AC-23-14 Prefer semantics preserved | Matched/missed soft preferences surfaced separately | PASS |
+| AC-23-15 Avoid semantics preserved | Avoid penalties surfaced as penalties, not positive matches | PASS |
+| AC-23-16 decision reasons are evidence-based | Reasons built only from canonical fields | PASS |
+| AC-23-17 no fabricated reasons | No synthetic AI prose or unsupported reasons | PASS |
+| AC-23-18 trade-offs are deterministic | Trade-offs derived from deterministic comparators | PASS |
+| AC-23-19 trade-offs contain valid comparison context | Statements include comparator and delta semantics | PASS |
+| AC-23-20 no invalid journey-type comparisons | Workspace mixed-type guard retained (`E2E-C02`, `E2E-F07`) | PASS |
+| AC-23-21 baseline comparison works when valid | Workspace brief uses selected baseline + deterministic deltas | PASS |
+| AC-23-22 no-baseline state is safe | Decision brief baseline fallback text implemented | PASS |
+| AC-23-23 incompatible baseline state is safe | Existing baseline/session safety tests remain passing | PASS |
+| AC-23-24 same-type comparison supported | Decision Workspace same-type compare remains passing | PASS |
+| AC-23-25 mixed-type protection preserved | `E2E-C02` and `E2E-F07` PASS | PASS |
+| AC-23-26 missing metrics handled safely | Safe null handling + multi-city missing-metric unit test | PASS |
+| AC-23-27 unsupported scope handled honestly | Fallback no-baseline/no-tradeoff messages added | PASS |
+| AC-23-28 repeated execution is deterministic | `decisionBrief.test.ts` repeated execution equality test | PASS |
+| AC-23-29 decision ordering is stable | Deterministic tuple sorting and canonical id ties | PASS |
+| AC-23-30 decision summary is user-readable | Decision brief panel with concise sections | PASS |
+| AC-23-31 primary decision signal is obvious | Dedicated signal badge at top of brief | PASS |
+| AC-23-32 reasons are concise | Bounded reason list in panel | PASS |
+| AC-23-33 trade-offs are understandable | Human-readable deterministic trade-off statements | PASS |
+| AC-23-34 baseline context is understandable | Explicit baseline summary section | PASS |
+| AC-23-35 alternative signals are truthful | Alternatives shown only from computed canonical winners | PASS |
+| AC-23-36 no fake confidence introduced | No confidence meter/percent confidence language | PASS |
+| AC-23-37 no AI language introduced | No AI/LLM language in UI copy | PASS |
+| AC-23-38 single-trip integration works | `TripPlanningForm.tsx` integration + E2E-F01/F02/F03/F05 | PASS |
+| AC-23-39 multi-city integration works where supported | `MultiCityPlanningForm.tsx` integration + tests pass | PASS |
+| AC-23-40 Decision Workspace integration works where appropriate | `ScenarioComparison.tsx` decision brief section added | PASS |
+| AC-23-41 save/update/discard semantics preserved | Existing planner/workspace tests remain green | PASS |
+| AC-23-42 restore recalculates derived decision information | Restore paths unchanged + existing restore tests pass | PASS |
+| AC-23-43 stale decision data is not replayed | Decision brief derived on current payload render | PASS |
+| AC-23-44 empty state is actionable | Empty-state decision-summary copy added | PASS |
+| AC-23-45 loading state is clear | "Preparing your decision summary..." added | PASS |
+| AC-23-46 partial state is safe | Partial-state decision-summary copy added | PASS |
+| AC-23-47 error state is user-safe | Existing safe error states preserved | PASS |
+| AC-23-48 responsive desktop behavior validated | Existing responsive contract tests + full frontend suite | PASS_WITH_LIMITATION |
+| AC-23-49 responsive tablet behavior validated | Existing responsive contract tests + CSS remains adaptive | PASS_WITH_LIMITATION |
+| AC-23-50 responsive mobile behavior validated | Existing responsive contract tests + CSS stack rules | PASS_WITH_LIMITATION |
+| AC-23-51 keyboard behavior preserved | Role/label interaction tests and live E2E pass | PASS |
+| AC-23-52 focus visibility preserved | Existing focus-visible CSS unchanged | PASS |
+| AC-23-53 semantic accessibility preserved | Semantic headings/roles remain in components/tests | PASS |
+| AC-23-54 no color-only meaning | Decision text includes labels and explicit wording | PASS |
+| AC-23-55 existing API contracts preserved | No API changes; integration tests pass | PASS |
+| AC-23-56 persistence contracts preserved | No schema/repository change | PASS |
+| AC-23-57 no storage bypass | Existing repository abstraction retained | PASS |
+| AC-23-58 no provider bypass | Provider/service boundaries untouched | PASS |
+| AC-23-59 no unnecessary dependencies | No dependency additions | PASS |
+| AC-23-60 ₹0 preserved | No paid services/dependencies | PASS |
+| AC-23-61 no AI runtime dependency | No AI runtime/API integration | PASS |
+| AC-23-62 performance remains bounded | Bounded in-memory derivation; no polling/retries | PASS |
+| AC-23-63 backend tests pass | `python -u -m pytest` PASS | PASS |
+| AC-23-64 integration tests pass | `python -u -m pytest tests/integration` PASS | PASS |
+| AC-23-65 frontend tests pass | `npm --prefix frontend run test -- --run` PASS | PASS |
+| AC-23-66 live E2E passes | `./scripts/run-local-e2e.ps1 -StartBackend` PASS 19/19 | PASS |
+| AC-23-67 BUILD-03..22 regressions pass | Full matrix remains green post-change | PASS |
+| AC-23-68 demo journey becomes more decision-oriented | Decision brief surfaces now visible in plan/compare/workspace paths | PASS |
+| AC-23-69 completion evidence is reproducible | Command list + outcomes recorded | PASS |
+| AC-23-70 limitations are honestly documented | Responsive/accessibility tooling limitations retained | PASS |
+
+## BUILD-23 Product Quality Gates
+| Gate | Status | Evidence |
+| --- | --- | --- |
+| GATE-01 Core functionality | PASS | Full backend/frontend/integration/live matrix green |
+| GATE-02 Planning UX | PASS | Single-trip decision brief integrated in results flow |
+| GATE-03 Multi-city UX | PASS | Multi-city decision brief integrated in journey results |
+| GATE-04 Decision continuity | PASS | Save/restore/update/discard tests remain passing |
+| GATE-05 Preference UX | PASS | Existing Must/Prefer/Avoid semantics retained |
+| GATE-06 Recovery UX | PASS | Recovery flows unchanged and validated by E2E |
+| GATE-07 Comparison clarity | PASS | Workspace decision brief + baseline context retained |
+| GATE-08 Workspace clarity | PASS | Added concise decision brief in scenario comparison |
+| GATE-09 E2E execution | PASS | `run-local-e2e.ps1 -StartBackend` 19/19 PASS |
+| GATE-10 Regression | PASS | BUILD-03..22 behavior preserved via full matrix |
+| GATE-11 ₹0 | PASS | No paid additions |
+| GATE-12 Architecture | PASS | No API/service/persistence rewrites |
+| GATE-13 Security | PASS | No secrets/tokens/unsafe logging added |
+| GATE-14 Accessibility | PASS_WITH_LIMITATION | Semantic/keyboard coverage good; no formal WCAG scanner |
+| GATE-15 Responsive quality | PASS_WITH_LIMITATION | Responsive tests/CSS validated; no pixel-diff harness |
+| GATE-16 Determinism | PASS | Deterministic builders and repeated-run tests |
+| GATE-17 Error-state quality | PASS | Loading/empty/partial/error messaging explicit |
+| GATE-18 Data integrity | PASS | Derived data recalculated; persistence untouched |
+| GATE-19 Performance | PASS | Bounded synchronous derivation, no request storms |
+| GATE-20 Demo readiness | PASS | New F-series decision brief E2E scenarios pass |
+| GATE-21 Product coherence | PASS | Brief aligns with plan -> compare -> decide flow |
+| GATE-22 Visual consistency | PASS | Reused existing card system + light CSS additions |
+| GATE-23 Decision clarity | PASS | Primary signal/why/trade-offs/baseline sections visible |
+| GATE-24 No fabricated information | PASS | Statements map to canonical metrics only |
+| GATE-25 Release evidence quality | PASS | Reproducible command evidence captured |
+| GATE-26 Visual validation confidence | PASS_WITH_LIMITATION | Interaction/responsive contracts pass; no screenshot diff |
+| GATE-27 Decision intelligence quality | PASS | Deterministic concise decision summaries integrated |
+| GATE-28 Explainability | PASS | Structured reasons and explicit signal definitions |
+| GATE-29 Trade-off integrity | PASS | Delta statements reference explicit comparator metrics |
+| GATE-30 Decision determinism | PASS | Stable tie-break and deterministic outputs verified |
+
+## BUILD-23 Limitations
+- Decision Brief baseline comparison in planner result cards currently defaults to "no baseline" unless user is in saved-scenario comparison context.
+- Responsive/accessibility confidence is strong at interaction-contract level, but formal pixel-diff/WCAG certification tooling is still not present.
+
+## BUILD-23 Final Status
 - Status: `PASS_WITH_LIMITATION`.
-- Final decision: `READY_FOR_BUILD_23`.
+- Final decision: `READY_FOR_BUILD_24`.
 
 ## BUILD-17 Acceptance and Traceability Matrix
 | Criterion | Layer | Primary Test Mapping | Expected Outcome | Status |

@@ -233,3 +233,11 @@ Scoring scale: 1 (weak) to 5 (strong).
 - BUILD-22 introduces zero-dependency responsive interaction contract tests as a deterministic visual-confidence layer that complements existing suites.
 - Visual/responsive hardening remains frontend-only (`CSS + tests`) and must not change planning/scoring/recovery semantics, API contracts, or persistence contracts.
 
+## BUILD-23 Deterministic Trip Decision Brief Decisions
+- Decision Brief is implemented as deterministic product intelligence derived from existing canonical planner and preference-evaluation contracts; no AI/LLM runtime is introduced.
+- BUILD-23 does not add a second scoring engine: existing `decision_fit.score` remains the canonical preference-match score when available.
+- Decision signaling is explicit and bounded (`BEST_PREFERENCE_MATCH`, `LOWEST_COST`, `FASTEST`, `FEWEST_STOPS`, `BEST_BALANCED_FIT`, `INELIGIBLE`, fallback `TOP_RANKED_ELIGIBLE`).
+- Ineligible options are never framed as positive recommendations; hard-constraint eligibility remains absolute.
+- Trade-offs are generated only from valid deterministic comparator metrics (cost, duration, stops, score) with stable tie-break behavior.
+- Baseline-aware decision context is integrated in Decision Workspace same-type comparison; planner result surfaces show explicit no-baseline state when baseline context is unavailable.
+- Existing endpoints and persistence contracts remain unchanged; Decision Brief is derived on render from canonical data and not persisted as stale computed output.

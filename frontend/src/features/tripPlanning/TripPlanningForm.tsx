@@ -28,6 +28,9 @@ import {
 } from "../tripPreferences/preferenceProfile";
 import { SaveScenarioDialog } from "../decisionWorkspace/SaveScenarioDialog";
 import { ConstraintRecoveryPanel } from "../tripRecovery/ConstraintRecoveryPanel";
+import { DecisionBriefPanel } from "../decisionBrief/DecisionBriefPanel";
+import { buildSingleTripDecisionBrief } from "../decisionBrief/decisionBrief";
+
 import { LocalDecisionWorkspaceRepository } from "../decisionWorkspace/localDecisionWorkspaceRepository";
 import { type DecisionWorkspaceRepository } from "../decisionWorkspace/scenarioRepository";
 import { normalizeScenarioName } from "../decisionWorkspace/scenarioValidation";
@@ -761,7 +764,7 @@ export function TripPlanningForm({
 
       {status === "LOADING" ? (
         <p className="status-note" role="status">
-          Building your trip options...
+          Building your trip options. Preparing your decision summary...
         </p>
       ) : null}
 
@@ -799,6 +802,7 @@ export function TripPlanningForm({
             onToggleSelection={onToggleSelection}
             onOpenCompare={() => setCompareOpen(true)}
             selectionMessage={selectionMessage}
+            evaluationMap={evaluationMap}
           />
         </>
       ) : null}
@@ -832,6 +836,7 @@ export function TripPlanningForm({
               </li>
             ))}
           </ul>
+          <p className="status-note">Decision summary is partially available and only includes verified metrics.</p>
         </section>
       ) : null}
 
@@ -843,6 +848,7 @@ export function TripPlanningForm({
             compatible combinations.
           </p>
           <p className="status-note">Source mode: {response.source.source_mode}</p>
+          <p className="status-note">Decision summary is not available yet.</p>
         </section>
       ) : null}
 
@@ -904,15 +910,21 @@ function TripOptionsView({
   onToggleSelection,
   onOpenCompare,
   selectionMessage,
+  evaluationMap,
 }: {
   response: TripPlanningResponse;
   selectedOptionIds: string[];
   onToggleSelection: (optionId: string) => void;
   onOpenCompare: () => void;
   selectionMessage: string;
+  evaluationMap: Map<string, ConstraintAwareDecisionFit>;
 }) {
+  const selectedId = selectedOptionIds[0] ?? null;
+  const brief = buildSingleTripDecisionBrief(response, evaluationMap, selectedId);
+
   return (
     <section className="trip-results" aria-live="polite">
+      <DecisionBriefPanel brief={brief} title="Trip decision brief" />
       <p className="status-note">
         {response.metadata.option_count} options ready for comparison. Ordered by
         estimated trip total.

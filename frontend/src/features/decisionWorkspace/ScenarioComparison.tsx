@@ -95,6 +95,14 @@ export function ScenarioComparison({
     ? rankScenariosByPreset(rankedScenarios, "BEST_VALUE")[0]?.id ?? null
     : null;
 
+  const workspaceBrief = buildWorkspaceDecisionBrief(
+    rankedScenarios,
+    baseline,
+    activePreset?.label ?? "Best Balance",
+    presetWinners,
+    valueWinner
+  );
+
   return (
     <section className="comparison-workspace" aria-labelledby="saved-scenario-compare-title">
       <h3 id="saved-scenario-compare-title">Compare saved scenarios</h3>
@@ -106,6 +114,25 @@ export function ScenarioComparison({
           {baselineStatus}
         </p>
       ) : null}
+
+      <section className="result-card decision-brief" aria-label="Saved scenario decision brief">
+        <h4>Decision brief</h4>
+        <p className="source-badge" role="status">{workspaceBrief.primaryLabel}</p>
+        <p>{workspaceBrief.why}</p>
+        {workspaceBrief.tradeoffs.length > 0 ? (
+          <>
+            <p className="status-note">Trade-offs</p>
+            <ul>
+              {workspaceBrief.tradeoffs.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="status-note">No comparable trade-offs are available yet.</p>
+        )}
+        <p className="status-note">Next action: keep comparing, or restore this scenario to continue planning.</p>
+      </section>
 
       <section className="decision-summary-strip" aria-label="Decision summary">
         <p>
@@ -262,4 +289,47 @@ function buildSignals(
     result.push("Best Value");
   }
   return result;
+}
+
+function buildWorkspaceDecisionBrief(
+  rankedScenarios: SavedScenarioDefinition[],
+  baseline: SavedScenarioDefinition,
+  presetLabel: string,
+  presetWinners: { lowest: string | null; balance: string | null; comfort: string | null },
+  valueWinner: string | null
+): { primaryLabel: string; why: string; tradeoffs: string[] } {
+  const primary = rankedScenarios[0];
+  if (!primary) {
+    return {
+      primaryLabel: "Decision summary is not available yet",
+      why: "Save and compare at least two scenarios to generate a decision brief.",
+      tradeoffs: [],
+    };
+  }
+
+  const labels: string[] = [];
+  if (primary.id === presetWinners.lowest) {
+    labels.push("Lowest Cost");
+  }
+  if (primary.id === presetWinners.balance) {
+    labels.push("Best Balance");
+  }
+  if (primary.id === presetWinners.comfort) {
+    labels.push("Comfort");
+  }
+  if (primary.id === valueWinner) {
+    labels.push("Best Value");
+  }
+
+  const signal = labels.length > 0 ? labels.join(" | ") : `Top for ${presetLabel}`;
+  const tradeoffs =
+    primary.id === baseline.id
+      ? ["This scenario is currently your baseline."]
+      : buildWhatChangedLines(primary, baseline);
+
+  return {
+    primaryLabel: signal,
+    why: `Selected by ${presetLabel} preset using deterministic tie-break rules over saved scenario metrics.`,
+    tradeoffs,
+  };
 }

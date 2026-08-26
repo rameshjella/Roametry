@@ -31,6 +31,8 @@ import {
   hasActivePreferences,
 } from "../tripPreferences/preferenceProfile";
 import { ConstraintRecoveryPanel } from "../tripRecovery/ConstraintRecoveryPanel";
+import { DecisionBriefPanel } from "../decisionBrief/DecisionBriefPanel";
+import { buildMultiCityDecisionBrief } from "../decisionBrief/decisionBrief";
 
 type UiStatus =
   | "IDLE"
@@ -763,7 +765,7 @@ export function MultiCityPlanningForm({
 
       {status === "LOADING" ? (
         <p className="status-note" role="status">
-          Planning your multi-city journey...
+          Planning your multi-city journey. Preparing your decision summary...
         </p>
       ) : null}
 
@@ -822,6 +824,7 @@ export function MultiCityPlanningForm({
               </li>
             ))}
           </ul>
+          <p className="status-note">Decision summary is partially available and only includes verified metrics.</p>
         </section>
       ) : null}
 
@@ -839,6 +842,7 @@ export function MultiCityPlanningForm({
               </li>
             ))}
           </ul>
+          <p className="status-note">Decision summary is not available yet.</p>
         </section>
       ) : null}
 
@@ -914,8 +918,12 @@ function MultiCityResults({
   evaluationMap: Map<string, ConstraintAwareDecisionFit>;
   summaryMessage: string;
 }) {
+  const selectedId = selectedOptionIds[0] ?? null;
+  const brief = buildMultiCityDecisionBrief(response, evaluationMap, selectedId);
+
   return (
     <section className="trip-results" aria-live="polite">
+      <DecisionBriefPanel brief={brief} title="Multi-city decision brief" />
       <p className="status-note">
         {response.metadata.option_count} journey option(s). Bounded by top {response.metadata.max_flights_per_leg} flights per leg and top {response.metadata.max_hotels_per_stay} hotels per stay.
       </p>
